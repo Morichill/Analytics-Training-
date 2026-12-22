@@ -15,7 +15,7 @@ function render(){
  right.innerHTML='<h2>'+t('Справочник|Handbook|手册')+'</h2><p>'+t(lessons[method][1])+'</p><h3>'+t('Задание|Exercise|练习')+'</h3><p>'+t(lessons[method][2])+'</p>'
  if(page===1)return gallery()
  if(['XRD','EDS','SEM','SPM'].includes(method))right.innerHTML+='<a href="scope/'+method+'_simulator.html" target="_blank">MyScope · '+method+' (EN) ↗</a>'
- if(method==='XRD')return scan()
+ if(method==='XRD')return scan();experiment()
  let root='scope/images/simulator/',files=method==='SEM'?['wood','rock','steel','pollen'].flatMap(x=>['SE','BSE'].map(y=>root+'SEM/'+x+'_'+y+'.jpg')):method==='EDS'?['bse','Ca-map','Si-map','Al-map','Fe-map','O-map','composite'].map(x=>root+'microanalysis/'+x+'.jpg'):atlas[method].map(x=>x.path)
  view.innerHTML='<h2>'+t(lessons[method][0])+'</h2><div id="film"><img></div><label><select id="sample">'+options(files.map((x,i)=>x.startsWith('scope')?x.split('/').pop().split('.')[0]:String(i+1)))+'</select><button id="reset">'+t('Сброс|Reset|重置')+'</button></label>'
  if(!files.length)return
@@ -135,4 +135,55 @@ function diffraction(){
  update()
 }
 render()
+
+// Simplified teaching models for methods without the full original instrument.
+function experiment(){
+ const units={
+ TEM:['U (kV)',80,300,200,'L (mm)',100,1000,500],
+ LM:['NA',0.2,1.4,0.8,'λ (nm)',400,700,520],
+ FIB:['I (pA)',1,500,40,'t (s)',1,300,60],
+ APT:['U (kV)',2,15,5,'L (mm)',50,200,100]
+ }[method]
+ if(!units)return
+ let block=document.createElement('div')
+ block.innerHTML='<h3>'+t('Учебная модель|Teaching model|教学模型')+'</h3><canvas width="500" height="270"></canvas>'+[0,4].map(i=>'<label>'+units[i]+'<input type="range" min="'+units[i+1]+'" max="'+units[i+2]+'" step="'+(units[i]==='NA'?.01:1)+'" value="'+units[i+3]+'"><output></output></label>').join('')+'<p></p>'
+ right.append(block)
+ let ctx=block.querySelector('canvas').getContext('2d'),inputs=[...block.querySelectorAll('input')]
+ function draw(){
+ let [u,l]=inputs.map(i=>+i.value)
+ inputs.forEach(i=>i.nextSibling.value=i.value)
+ ctx.fillStyle='#0b1c38';ctx.fillRect(0,0,500,270)
+ ctx.strokeStyle='#50e6db';ctx.fillStyle='#50e6db';ctx.lineWidth=3;ctx.font='20px Segoe UI'
+ let note=''
+ if(method==='TEM'){
+ let lines=reflections('Si',1.5406,u,l)
+ for(let {radius} of lines){
+ ctx.beginPath();ctx.arc(250,135,radius*10,0,2*Math.PI);ctx.stroke()
+ }
+ note='Si · 10 px/mm · R₁₁₁ = '+lines[0].radius.toFixed(2)+' mm'
+ }else if(method==='APT'){
+ for(let [i,m] of [12,16,27,28,56].entries()){
+ let ns=l*1e6*Math.sqrt(m*1.66054e-27/(2*1.60218e-19*u*1000))
+ let x=25+ns*.18
+ ctx.fillRect(x,50+i*25,3,185-i*25);ctx.fillText(m,x-9,43+i*25)
+ if(m===56)note='⁵⁶Fe⁺ · t = L√(m/2eU) = '+ns.toFixed(1)+' ns'
+ }
+ ctx.fillText('m/z (u/e) · 1 px ≈ 5.56 ns',15,260)
+ }else if(method==='FIB'){
+ let ions=u*l*1e-12/1.60218e-19,depth=ions*2/5e10
+ ctx.fillStyle='#6383ac';ctx.fillRect(0,55,500,215);ctx.fillStyle='#0b1c38';ctx.fillRect(150,55,200,Math.min(215,depth*5))
+ ctx.fillStyle='#50e6db';ctx.fillRect(246,0,8,Math.min(270,55+depth*5))
+ note=t('Si, площадь 1 мкм², условный выход 2 атома/ион. Глубина|Si, area 1 µm², assumed yield 2 atoms/ion. Depth|硅，面积 1 µm²，假设产额为每离子 2 个原子。深度')+' ≈ '+depth.toFixed(3)+' µm · 5 px/µm'
+ }else{
+ let d=.61*l/u
+ for(let x of [190,310]){
+ let g=ctx.createRadialGradient(x,135,0,x,135,d*.32);g.addColorStop(0,'#83ffbd');g.addColorStop(1,'#10ed7700')
+ ctx.fillStyle=g;ctx.fillRect(0,0,500,270)
+ }
+ note=t('Критерий Рэлея, схема|Rayleigh criterion, schematic|瑞利判据示意')+' · 0.61 λ/NA = '+d.toFixed(0)+' nm'
+ }
+ block.querySelector('p').textContent=note
+ }
+ inputs.forEach(i=>i.oninput=draw);draw()
+}
 
