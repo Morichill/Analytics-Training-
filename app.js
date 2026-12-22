@@ -52,7 +52,7 @@ function gallery(){
  let a=atlas[method],x=a[photo]
  view.innerHTML='<h2>'+method+' · '+(x?photo+1:0)+' / '+a.length+'</h2>'
  if(!x)return
- view.innerHTML+='<article><a target="_blank" href="'+x.path+'"><img src="'+x.path+'"></a><h3>'+esc(localText(x.title))+'</h3><p>'+esc(localText(x.cap))+'</p>'+esc(x.authorString)+' · <a href="https://europepmc.org/articles/'+x.id+'">'+x.id+'</a> · <a href="https://'+x.license+'">CC BY</a></article><div id="list">'+a.map((y,i)=>'<button class="'+(photo===i?'on':'')+'" onclick="photo='+i+';render()"><img loading="lazy" src="'+y.path+'"></button>').join('')+'</div>'
+ view.innerHTML+='<article><a target="_blank" href="'+x.path+'"><img src="'+x.path+'"></a><h3>'+esc(localText(x.title))+'</h3><p>'+esc(localText(x.cap))+'</p>'+(lang.selectedIndex===1?'':'<details><summary>'+t('Оригинал|Original|英文原文')+'</summary><h4>'+esc(x.title)+'</h4><p>'+esc(x.cap)+'</p></details>')+esc(x.authorString)+' · <a href="https://europepmc.org/articles/'+x.id+'">'+x.id+'</a> · <a href="https://'+x.license+'">CC BY</a></article><div id="list">'+a.map((y,i)=>'<button class="'+(photo===i?'on':'')+'" onclick="photo='+i+';render()"><img loading="lazy" src="'+y.path+'"></button>').join('')+'</div>'
 }
 function scan(){
  let samples=['ABS · 3D','316','Al','Cu','BN',t('Углеволокно|Carbon fibre|碳纤维'),t('Стекло|Glass|玻璃'),t('Стеклоуглерод|Glassy carbon|玻璃碳'),'HOPG','Ni WC',t('Бумага|Paper|纸'),'PE','PP','PS','NaCl',t('Песок|Sand|沙'),'Si',t('Сахар|Sugar|糖'),'TiC','TiO']

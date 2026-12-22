@@ -89,9 +89,10 @@ addEventListener('DOMContentLoaded',()=>{
  const screen=document.getElementById('smlm-canvas-left')
  if(!screen||!['ru','zh'].includes(lang))return
  const times=new WeakMap()
- for(const id of ['smlm_10_1','smlm_10_5']){
-  const video=document.getElementById(id)
-  if(!video?.requestVideoFrameCallback)continue
+ const active=new WeakSet()
+ function follow(video){
+  if(active.has(video)||!video.requestVideoFrameCallback)return
+  active.add(video)
   function presented(now,meta){
    times.set(video,meta.mediaTime)
    video.requestVideoFrameCallback(presented)
@@ -103,6 +104,7 @@ addEventListener('DOMContentLoaded',()=>{
  ctx.drawImage=function(frame,...args){
   draw(frame,...args)
   if(!['smlm_10_1','smlm_10_5'].includes(frame.id))return
+  follow(frame)
   const time=times.get(frame)
   const index=Math.abs(time-frame.currentTime)<.08?Math.round(time*30):Math.floor(frame.currentTime*30)
   acquisitionLabel(ctx,frame.id,index,lang)

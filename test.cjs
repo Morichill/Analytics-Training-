@@ -187,3 +187,24 @@ assert.equal(crystal.bounds(3,200,100),null)
  assert.throws(()=>T.run({...p,cut:0}))
  console.log('3D geometry, elastic limit, energy, vacuum, reproducibility OK')
 }
+
+{
+ const vm=require('node:vm'),ctx={window:{}}
+ for(const code of ['ru','zh'])vm.runInNewContext(require('node:fs').readFileSync('scope/locale-'+code+'.js','utf8'),ctx)
+ const {ruText,zhText}=ctx.window
+ assert.deepEqual(Object.keys(ruText).sort(),Object.keys(zhText).sort())
+ assert(Object.values(zhText).every(s=>s.trim()&&!s.includes('⁇')))
+ assert.equal(zhText['Sample Stage'],'样品台')
+ assert.equal(ruText['Milling'],'Ионное травление')
+ const calls=[],canvas={canvas:{width:510,height:510},save(){},restore(){},setTransform(){},fillRect(){},fillText(s){calls.push(s)}}
+ vm.runInNewContext(require('node:fs').readFileSync('scope/video.js','utf8'),ctx)
+ for(const [id,n] of [['smlm_10_1',469],['smlm_10_5',1875]])for(let i=0;i<n;i++){
+  for(const [lang,unit] of [['ru','с'],['zh','秒']]){
+   ctx.acquisitionLabel(canvas,id,i,lang)
+   assert.equal(calls.pop(),Math.floor(i/3.75)+' '+unit)
+  }
+  ctx.acquisitionLabel(canvas,id,i,'en')
+  assert.equal(calls.length,0)
+ }
+ console.log('Trilingual SMLM timers and dictionary keys OK')
+}
