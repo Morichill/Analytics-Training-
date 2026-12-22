@@ -1,9 +1,14 @@
-const {_electron}=require('playwright')
+const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright')
 const assert=require('node:assert')
 ;(async()=>{
  const app=await _electron.launch({executablePath:require('node:path').resolve(process.argv[2]),args:['--disable-gpu'],timeout:45000})
  try{
+  const platform=await app.evaluate(()=>[process.platform,process.arch])
+  console.log('Electron platform',...platform)
+  if(process.argv[3])assert.equal(platform.join('-'),process.argv[3])
   const page=await app.firstWindow()
+  await page.context().setOffline(true)
+  await page.reload()
   await page.waitForSelector('nav button')
   console.log('studio',page.url(),await page.title())
   let failures=[]
