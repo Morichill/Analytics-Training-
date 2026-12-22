@@ -27,9 +27,17 @@ const assert=require('node:assert/strict')
     assert.equal(await p.evaluate(()=>document.activeElement.id),'rawFrame')
     await p.keyboard.press('Space')
     assert(await p.locator('#rawFrame').isChecked())
+    const clipped=await p.evaluate(()=>{
+     const selectors=['[data-clip]','#leaveVideo','#clipInfo','#prevFrame','#nextFrame','#currentFrame','#rawFrame']
+     return [...document.querySelectorAll(selectors.join(','))].filter(el=>{
+      const r=el.getBoundingClientRect()
+      return !r.width||!r.height||r.left<-.5||r.right>innerWidth+.5||el.scrollWidth>el.clientWidth+1
+     }).map(el=>el.id||el.dataset.clip)
+    })
+    assert.deepEqual(clipped,[])
     await p.locator('#leaveVideo').press('Enter')
     await p.waitForSelector('#videos')
-    console.log(zoom,i,'keyboard and seek OK')
+    console.log(zoom,['ru','en','zh'][i],'keyboard, seeking and control bounds OK')
    }
   }
  }finally{await app.close()}
