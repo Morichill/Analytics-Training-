@@ -25,6 +25,8 @@ function render(){
  right.innerHTML='<h2>'+t('Справочник|Handbook|手册')+'</h2><p>'+t(lessons[method][1])+'</p><h3>'+t('Задание|Exercise|练习')+'</h3><p>'+t(lessons[method][2])+'</p>'
  if(page===1)return gallery()
  right.innerHTML+='<a href="scope/'+(method==='LM'?'LFM':method)+'_simulator.html?lang='+document.documentElement.lang+'" class="instrument" target="_blank">▶ '+t('Тренажёр|Simulator|模拟器')+'  · '+method+' ↗</a>'
+ right.innerHTML+='<button id="videos">'+t('Покадровый просмотр|Frame inspection|逐帧查看')+' →</button>'
+ $('#videos').onclick=videoLab
  quiz();if(method==='XRD')return scan();experiment()
  let root='scope/images/simulator/',files=method==='SEM'?['wood','rock','steel','pollen'].flatMap(x=>['SE','BSE'].map(y=>root+'SEM/'+x+'_'+y+'.jpg')):method==='EDS'?['bse','Ca-map','Si-map','Al-map','Fe-map','O-map','composite'].map(x=>root+'microanalysis/'+x+'.jpg'):atlas[method].map(x=>x.path)
  view.innerHTML='<h2>'+t(lessons[method][0])+'</h2><div id="film"><img></div><label><select id="sample">'+options(files.map((x,i)=>x.startsWith('scope')?sampleLabel(x.split('/').pop().split('.')[0]):String(i+1)))+'</select><button id="reset">'+t('Сброс|Reset|重置')+'</button></label>'

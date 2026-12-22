@@ -88,17 +88,24 @@ addEventListener('DOMContentLoaded',()=>{
  const lang=new URLSearchParams(location.search).get('lang')
  const screen=document.getElementById('smlm-canvas-left')
  if(!screen||!['ru','zh'].includes(lang))return
+ const times=new WeakMap()
+ for(const id of ['smlm_10_1','smlm_10_5']){
+  const video=document.getElementById(id)
+  if(!video?.requestVideoFrameCallback)continue
+  function presented(now,meta){
+   times.set(video,meta.mediaTime)
+   video.requestVideoFrameCallback(presented)
+  }
+  video.addEventListener('seeking',()=>times.delete(video))
+  video.requestVideoFrameCallback(presented)
+ }
  const ctx=screen.getContext('2d'),draw=ctx.drawImage.bind(ctx)
  ctx.drawImage=function(frame,...args){
   draw(frame,...args)
   if(!['smlm_10_1','smlm_10_5'].includes(frame.id))return
-  const w=screen.width,h=screen.height
-  ctx.save()
-  ctx.setTransform(1,0,0,1,0,0)
-  ctx.fillStyle='#111';ctx.fillRect(0,0,w*.215,h*.095)
-  ctx.fillStyle='#fff';ctx.font=(w*.048)+'px sans-serif';ctx.textAlign='left'
-  ctx.fillText(Math.floor(frame.currentTime*8)+(lang==='ru'?' с':' 秒'),w*.035,h*.071)
-  ctx.restore()
+  const time=times.get(frame)
+  const index=Math.abs(time-frame.currentTime)<.08?Math.round(time*30):Math.floor(frame.currentTime*30)
+  acquisitionLabel(ctx,frame.id,index,lang)
  }
 })
 // Localized UI layers. The underlying scientific image files remain unchanged.

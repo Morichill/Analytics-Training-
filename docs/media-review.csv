@@ -2594,15 +2594,15 @@ TEM/micrographs/stigmator/ronchigram_stigmator_98.jpg;OCR · слова не п�
 TEM/micrographs/stigmator/ronchigram_stigmator_99.jpg;OCR · слова не подтверждены;Требуется визуальная проверка
 TEM/micrographs/stigmator/stigmator-align.jpg;OCR · слова не подтверждены;Требуется визуальная проверка
 XRD/XRD_UI.jpg;OCR · найдены слова;XRD · перевод панели
-LM/micrographs/confocal/zstack_1.mp4;OCR · 1 кадр/с · 6;Требуется сплошной просмотр
-LM/micrographs/confocal/zstack_2.mp4;OCR · 1 кадр/с · 6;Требуется сплошной просмотр
-LM/micrographs/confocal/zstack_3.mp4;OCR · 1 кадр/с · 6;Требуется сплошной просмотр
-LM/micrographs/smlm/smlm_10_1.mp4;OCR · 1 кадр/с · 16;Счётчик времени на холсте
-LM/micrographs/smlm/smlm_10_2.mp4;OCR · 1 кадр/с · 16;Требуется сплошной просмотр
-LM/micrographs/smlm/smlm_10_3.mp4;OCR · 1 кадр/с · 4;Требуется сплошной просмотр
-LM/micrographs/smlm/smlm_10_4.mp4;OCR · 1 кадр/с · 4;Требуется сплошной просмотр
-LM/micrographs/smlm/smlm_10_5.mp4;OCR · 1 кадр/с · 63;Счётчик времени на холсте
-LM/micrographs/smlm/smlm_10_6.mp4;OCR · 1 кадр/с · 63;Требуется сплошной просмотр
-LM/micrographs/smlm/smlm_10_7.mp4;OCR · 1 кадр/с · 16;Требуется сплошной просмотр
-LM/micrographs/smlm/smlm_10_8.mp4;OCR · 1 кадр/с · 16;Требуется сплошной просмотр
-TEM/micrographs/fft_1.mp4;OCR · 1 кадр/с · 33;Требуется сплошной просмотр
+LM/micrographs/confocal/zstack_1.mp4;Покадровый OCR · 51;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/confocal/zstack_2.mp4;Покадровый OCR · 51;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/confocal/zstack_3.mp4;Покадровый OCR · 51;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/smlm/smlm_10_1.mp4;Покадровый OCR · 469;Время накопления · с / s / 秒
+LM/micrographs/smlm/smlm_10_2.mp4;Покадровый OCR · 160;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/smlm/smlm_10_3.mp4;Покадровый OCR · 117;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/smlm/smlm_10_4.mp4;Покадровый OCR · 40;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/smlm/smlm_10_5.mp4;Покадровый OCR · 1875;Время накопления · с / s / 秒
+LM/micrographs/smlm/smlm_10_6.mp4;Покадровый OCR · 630;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/smlm/smlm_10_7.mp4;Покадровый OCR · 469;Текст не выявлен при OCR и разборе срабатываний
+LM/micrographs/smlm/smlm_10_8.mp4;Покадровый OCR · 160;Текст не выявлен при OCR и разборе срабатываний
+TEM/micrographs/fft_1.mp4;Покадровый OCR · 973;Текст не выявлен при OCR и разборе срабатываний
