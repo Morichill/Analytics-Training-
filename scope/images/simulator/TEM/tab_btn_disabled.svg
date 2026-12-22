@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="201px" height="61px" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <!-- Generator: Sketch 51.1 (57501) - http://www.bohemiancoding.com/sketch -->
+    <title>tab_btn_disabled</title>
+    <desc>Created with Sketch.</desc>
+    <defs>
+        <linearGradient x1="0%" y1="100%" x2="0%" y2="0%" id="linearGradient-1">
+            <stop stop-color="#000000" stop-opacity="0.07" offset="0%"></stop>
+            <stop stop-color="#FFFFFF" stop-opacity="0.07" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="0%" y1="0%" x2="0%" y2="100%" id="linearGradient-2">
+            <stop stop-color="#000000" stop-opacity="0.08" offset="0%"></stop>
+            <stop stop-color="#FFFFFF" stop-opacity="0.08" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="tab_btn_disabled" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <path d="M13,0 L188,0 C195.179702,-1.31888981e-15 201,5.82029825 201,13 L201,50.63 L1.42108547e-14,50.63 L1.42108547e-14,13 C1.33315948e-14,5.82029825 5.82029825,1.31888981e-15 13,0 Z" id="Rectangle-path-Copy-4" fill="#D8D8D8"></path>
+        <path d="M13,0 L188,0 C195.179702,-1.31888981e-15 201,5.82029825 201,13 L201,50.63 L0,50.63 L1.77635684e-15,13 C8.97096963e-16,5.82029825 5.82029825,1.31888981e-15 13,0 Z" id="Rectangle-path-Copy-5" fill="#D8D8D8" style="mix-blend-mode: multiply;"></path>
+        <g id="Group" opacity="0.6" style="mix-blend-mode: multiply;">
+            <path d="M200.647278,50.63 L0.338775424,50.63 C0.117122746,49.6716086 0,48.6734312 0,47.648 L0,13.236 C0,5.926 5.952,0 13.294,0 L187.693,0 C195.035,0 200.986,5.926 200.986,13.236 L200.986,47.648 C200.986,48.6734312 200.868897,49.6716086 200.647278,50.63 Z" id="Combined-Shape" fill="#C2C2C2"></path>
+            <path d="M0.338775424,50.63 C0.117122746,49.6716086 0,48.6734312 0,47.648 L0,13.236 C0,5.926 5.952,0 13.294,0 L187.693,0 C195.035,0 200.986,5.926 200.986,13.236 L200.986,47.648 C200.986,48.6734312 200.868897,49.6716086 200.647278,50.63 L0.338775424,50.63 Z" id="Combined-Shape" fill="url(#linearGradient-1)" fill-rule="nonzero"></path>
+            <path d="M193.542001,50.63 L7.44493829,50.63 C6.04305905,48.6789229 5.218,46.2889129 5.218,43.707 L5.218,17.148 C5.218,10.569 10.575,5.236 17.182,5.236 L183.804,5.236 C190.412,5.236 195.769,10.569 195.769,17.148 L195.769,43.707 C195.769,46.2889129 194.943941,48.6789229 193.542001,50.63 Z" id="Combined-Shape" fill-opacity="0" fill="#E1E0E0"></path>
+            <path d="M193.542001,50.63 L7.44493829,50.63 C6.04305905,48.6789229 5.218,46.2889129 5.218,43.707 L5.218,17.148 C5.218,10.569 10.575,5.236 17.182,5.236 L183.804,5.236 C190.412,5.236 195.769,10.569 195.769,17.148 L195.769,43.707 C195.769,46.2889129 194.943941,48.6789229 193.542001,50.63 Z" id="Combined-Shape" fill="url(#linearGradient-2)" fill-rule="nonzero"></path>
+        </g>
+    </g>
+</svg>

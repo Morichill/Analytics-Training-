@@ -3,3 +3,7 @@
 *.tmp.cjs
 scope/
 atlas/
+.cache/
+dist/
+Analytics-Studio.zip
+__pycache__/

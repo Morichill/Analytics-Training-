@@ -1,0 +1,24 @@
+name: MyScope data
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/data.txt','tools/fetch.py','.github/workflows/data.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install requests && python tools/fetch.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: myscope
+          path: |
+            scope/
+            data.sha256
+          compression-level: 1
+          retention-days: 14
