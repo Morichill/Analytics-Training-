@@ -2836,8 +2836,17 @@ $('.btn').click(function (e) {
             e.target.disabled = false;
             $("#capture-sted-lightpath").toggleClass("btn-active", false);
             let a = document.createElement('a');
-            a.href = sted_lightpath_imgName;
-            a.download = "lightpath";
+            const localized = ['ru','zh'].includes(document.documentElement.lang);
+            if (localized) {
+                const diagram = sted_lightPath.cloneNode(true);
+                diagram.querySelectorAll('script,foreignObject').forEach(el => el.remove());
+                diagram.setAttribute('width','1240');
+                diagram.setAttribute('height','1120');
+                const xml = new XMLSerializer().serializeToString(diagram);
+                a.href = URL.createObjectURL(new Blob([xml], {type:'image/svg+xml'}));
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            } else a.href = sted_lightpath_imgName;
+            a.download = localized ? 'STED.svg' : 'lightpath';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
