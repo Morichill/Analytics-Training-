@@ -101,6 +101,56 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/jSEMPMC10412647-41598_2023_40161_Fig1_HTML.jpg",
+   "title": "Towards REPO<sub>4</sub> nanocrystal-doped optical fibers for distributed sensing applications.",
+   "authorString": "Fuertes V, Grégoire N, Labranche P, Gagnon S, LaRochelle S, Messaddeq Y.",
+   "doi": "10.1038/s41598-023-40161-1",
+   "id": "PMC10412647",
+   "cap": " Representative SEM micrographs of the core of: ( a ) preform #1; ( b ) preform #2 and ( c ) preform #3. The insets show an enlargement of the corresponding marked area in which the morphology and size of nanoparticles are displayed in more detail. Rod-shaped and cubic-shaped nanoparticles are marked with light blue and yellow arrows, respectively, in the preform core micrographs. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10412647.1/41598_2023_40161_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jSEMPMC10447510-41598_2023_40668_Fig3_HTML.jpg",
+   "title": "Recycling of silver nanoparticles from electronic waste via green synthesis and application of AgNPs-chitosan based nanocomposite on textile material.",
+   "authorString": "Mondal MS, Paul A, Rhaman M.",
+   "doi": "10.1038/s41598-023-40668-7",
+   "id": "PMC10447510",
+   "cap": " ( a ) Indicate nanoparticle size of Ag through SEM, ( b ) Surface morphology observation through SEM (Green Synthesis), ( c ) Surface morphology observation through SEM (Chemical Synthesis). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10447510.1/41598_2023_40668_Fig3_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jSEMPMC10488070-ijms-24-13102-g001.jpg",
+   "title": "Dual-Dewetting Process for Self-Assembled Nanoparticle Clusters in Wafer Scale.",
+   "authorString": "Kim M, Ahn HJ, Silalahi VC, Heo D, Adhikari S, Jang Y, Lee J, Lee D.",
+   "doi": "10.3390/ijms241713102",
+   "id": "PMC10488070",
+   "cap": " ( a ) Schematic diagram of the dual-dewetting process. ( b , c ) SEM images of gold nanoparticles immediately after the ( b ) first and ( c ) second dewetting. ( d ) Optical image of a 6-inch Si wafer with gold nanoparticles produced through the dual-dewetting process. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10488070.1/ijms-24-13102-g001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jSEMPMC10449819-41598_2023_39982_Fig1_HTML.jpg",
+   "title": "Coating the surface of interconnected Cu<sub>2</sub>O nanowire arrays with HKUST-1 nanocrystals via electrochemical oxidation.",
+   "authorString": "Caddeo F, Himmelstein F, Mahmoudi B, Araújo-Cordero AM, Eberhart D, Zhang H, Lindenberg T, Hähnel A, Hagendorf C, Maijenburg AW.",
+   "doi": "10.1038/s41598-023-39982-x",
+   "id": "PMC10449819",
+   "cap": " Preparation of interconnected Cu 2 O nanowire arrays. ( a – d ) Schematic representation of the synthetic steps used for the preparation of the Cu 2 O nanowires: ( a ) polycarbonate membrane; ( b ) sputtering of Au and Cu on one side of the membrane and electrodeposition of Cu on the same side; ( c ) electrodeposition of Cu 2 O inside the pores of the membrane; ( d ) dissolution of the membrane to obtain standing Cu 2 O nanowires; ( e ) chronoamperogram obtained during the electrodeposition of the Cu 2 O nanowires at − 0.4 V versus a Cu counter electrode; ( f ) XRD pattern of the Cu 2 O nanowires (Au reference card: ICSD code: 44,362; Cu 2 O reference card: ICSD code: 180,846) (with the inset showing a representation of the sample measured, i.e. Cu 2 O nanowires within the polycarbonate membrane, with only a 200 nm gold layer on the back side of the membrane); ( g ) enlarged area of the XRD pattern in ( f ); ( h ) top-view SEM image of the Cu 2 O nanowires; ( k ) side-view SEM image of the nanowires; ( i ) high-magnification SEM image of the same nanowires. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10449819.1/41598_2023_39982_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jSEMPMC10469198-41598_2023_40916_Fig1_HTML.jpg",
+   "title": "Peptide nucleic acid-zirconium coordination nanoparticles.",
+   "authorString": "Öztürk Ö, Lessl AL, Höhn M, Wuttke S, Nielsen PE, Wagner E, Lächelt U.",
+   "doi": "10.1038/s41598-023-40916-w",
+   "id": "PMC10469198",
+   "cap": " Representative SEM images of PNA-Zr nanoparticles. The sequences of individual PNA linkers is specified in the upper left corner of the images. TPA leading to the formation of UiO-66 was used as a reference (scale bars = 3    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$\\upmu$$\\end{document}   μ     m). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10469198.1/41598_2023_40916_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
    "path": "atlas/SEMPMC12801301-bm5c01884_0001.jpg",
    "title": "Antitumor Activity of Death Receptor 5-Targeted Camptothecin-Loaded Nanoparticles in Murine Syngeneic Models.",
    "authorString": "Boland AJ, Greene MK, Herron ÚM, Johnston MC, Smyth P, Yagita H, Longley DB, Scott CJ.",
@@ -148,26 +198,6 @@ const atlas={
    "id": "PMC12788117",
    "cap": " SEM micrographs of ( a , b ) umodified ZrO 2  nanoparticles, ( c , d ) VTES-coated n-ZrO 2 , and ( e , f ) EDS analysis used for the production of composite laminate materials. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12788117.1/polymers-18-00070-g005.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
-  },
-  {
-   "path": "atlas/SEMPMC12786756-materials-19-00126-g005.jpg",
-   "title": "Comparison of the Effectiveness of Paper Strengthening with Gelatin, Klucel G, and Tylose Solutions in Combination with Deacidification Using Magnesium Hydroxide Nanoparticles.",
-   "authorString": "Wojech R, Kwiatkowska A, Cofta G, Wójciak A.",
-   "doi": "10.3390/ma19010126",
-   "id": "PMC12786756",
-   "cap": " SEM-BSE image of magnesium compounds deposits on paper surface after deacidifying washing with 0.025%. Mg(OH) 2  dispersion in 2-propanol and strengthening with Tylose (magnification ×550). ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12786756.1/materials-19-00126-g005.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
-  },
-  {
-   "path": "atlas/SEMPMC12579399-12903_2025_7063_Fig4_HTML.jpg",
-   "title": "Comparative analysis of hydroxyapatite and zinc oxide nanoparticles for effective dentinal tubule occlusion in dentin hypersensitivity management: a profilometric and scanning electron microscopic investigation.",
-   "authorString": "Hassaan MH, Rashad NA, El Sawa AA, Eldesouky LM, Sedik AS.",
-   "doi": "10.1186/s12903-025-07063-2",
-   "id": "PMC12579399",
-   "cap": " Scanning electron micrograph. SEM (Group I) shows a demineralized dentin surface with open DTs, and collapsed collagen network, resembling the characteristics of hypersensitive dentin. (x5000) ( a ). SEM (Group II) displays DTs sealed by HANP plugs and mineral deposits, with only a few tubules still open. (x5000) ( b ). SEM (Group III) reveals superior tubular occlusion due to retained ZnO NPs within the DTs. Spherical-shaped ZnO NPs effectively blocked the majority of the DTs. Some DTs remained partially open, with crystal formations or mineral deposits surrounding their openings ( c ) ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12579399.1/12903_2025_7063_Fig4_HTML.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
@@ -273,6 +303,76 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/jTEMPMC10521204-d3na00448a-f1.jpg",
+   "title": "Variable temperature <i>in situ</i> TEM mapping of the thermodynamically stable element distribution in bimetallic Pt-Rh nanoparticles.",
+   "authorString": "Jensen M, Kierulf-Vieira W, Kooyman PJ, Sjåstad AO.",
+   "doi": "10.1039/d3na00448a",
+   "id": "PMC10521204",
+   "cap": " Temperature program used in the  in situ  TEM heating experiments of the Rh(core)–Pt(shell) nanoparticles ( D  avg  = 9.0 ± 2.5 nm) heated to 650 °C. The experiment is divided into 4 zones. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10521204.1/d3na00448a-f1.jpg",
+   "license": "creativecommons.org/licenses/by/3.0/"
+  },
+  {
+   "path": "atlas/jTEMPMC10433512-la3c00799_0002.jpg",
+   "title": "The Effect of the Pd Precursors on the Shape of Hollow Ag-Pd Alloy Nanoparticles Using Ag Nanocubes as Seeds.",
+   "authorString": "Wen X, Nazemi SA, da Silva RR, Moth-Poulsen K.",
+   "doi": "10.1021/acs.langmuir.3c00799",
+   "id": "PMC10433512",
+   "cap": " Schematic illustration of the synthesis process of hollow\nAg–Ag–Pd\nnanodendrites and Ag–Ag–Pd nanoboxes. TEM images of\nAg nanocubes, hollow Ag–Pd nanodendrites, and hollow Ag–Pd\nnanoboxes are inserted next to their models. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10433512.1/la3c00799_0002.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jTEMPMC10490240-nanomaterials-13-02401-g003.jpg",
+   "title": "Amplitude-Resolved Single Particle Spectrophotometry: A Robust Tool for High-Throughput Size Characterization of Plasmonic Nanoparticles.",
+   "authorString": "Calvo R, Pini V, Thon A, Saad A, Salvador-Matar A, Manso Silván M, Ahumada Ó.",
+   "doi": "10.3390/nano13172401",
+   "id": "PMC10490240",
+   "cap": " Spectral analysis and theoretical dependence of the scattering amplitude on the nanoparticle size. ( a ) Thousands of individual normalized particle spectra are obtained for each batch using the AR-SPS technique, with the mean value represented by the black line. The dotted line marks the spectral shift between batches, and all data have been normalized to the sample background. ( b ) This graph shows the normalized mean amplitude values for different batches of nanoparticles measured using AR-SPS, with each point value corresponding to a different nanoparticle size. Every point is normalized to a reference batch of 90 nm. The associated error bars show the standard deviation for each measurement. The nanoparticle sizes shown represent the mean values obtained by TEM characterization. A black dashed line on the graph illustrates the theoretical amplitude-to-reference ratio ( A/Aref ) as a function of the nanoparticle size, as derived from Equation (1). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10490240.1/nanomaterials-13-02401-g003.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jTEMPMC10436270-ja3c03019_0002.jpg",
+   "title": "Suppression of Cation Intermixing Highly Boosts the Performance of Core-Shell Lanthanide Upconversion Nanoparticles.",
+   "authorString": "Huang F, Bagheri N, Wang L, Ågren H, Zhang J, Pu R, Zhan Q, Jing Y, Xu W, Widengren J, Liu H.",
+   "doi": "10.1021/jacs.3c03019",
+   "id": "PMC10436270",
+   "cap": " TEM images\nof different upconversion nanoparticles after post-annealing\ntreatment at different temperatures in a mixture of OA (6 mL) and\nODE (15 mL) for different times. (a1–a4) and (b1–b4)\nD25 nanoparticles (NaYF 4 : 20% Yb, 2% Er, ∼25 nm\nin diameter), (c1,c2) NaYF 4  nanoparticles, (d1,d2) NaGdF 4  nanoparticles, and (e1,e2) NaYF 4 : 20% Yb, 2% Er@NaLuF 4  core–shell (CS) nanoparticles. Upconversion emission\nspectra of (a5) post-annealed D25 nanoparticles in a1–a4 and\n(b5) post-annealed D25 nanoparticles in panels (b1–b4) under\ncontinuous-wave (CW) 980 nm excitation (2 W cm –2 ). A histogram for particle size distribution was not added in panels\n(a3), (a4), (b4), (d2), and (e2) due to the breadth of the distribution.\nThe used nanoparticle number density was ∼4.3 × 10 13  mL –1  for panels (a1–a4) and (b1–b4). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10436270.1/ja3c03019_0002.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jTEMPMC10455748-materials-16-05503-g002.jpg",
+   "title": "Self-Assembly of Polymer-Modified FePt Magnetic Nanoparticles and Block Copolymers.",
+   "authorString": "Hartmann F, Bitsch M, Niebuur BJ, Koch M, Kraus T, Dietz C, Stark RW, Everett CR, Müller-Buschbaum P, Janka O, Gallei M.",
+   "doi": "10.3390/ma16165503",
+   "id": "PMC10455748",
+   "cap": " TEM images of the BCP films with FePt-NPs compositions of 0 wt% ( a ), 0.1 wt% ( b ), 0.5 wt% ( c ), and 1.0 wt% ( d ). Within the morphology, the PS domains appear electron opaque (dark) and the PMMA domains are light. The NPs are represented by dark dots. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10455748.1/materials-16-05503-g002.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jTEMPMC10444937-11671_2023_3882_Fig1_HTML.jpg",
+   "title": "Effect of nanoparticle size on their distribution and retention in chronic inflammation sites.",
+   "authorString": "Aldayel AM, Hufnagel S, O'Mary HL, Valdes SA, Alzhrani RF, Xu H, Cui Z.",
+   "doi": "10.1186/s11671-023-03882-w",
+   "id": "PMC10444937",
+   "cap": " PK of 2 nm, 10 nm, 100 nm, and 200 nm fluorescently labeled gold nanoparticles in the inflamed foot in mice.  A  In vivo longitudinal bioluminescence imaging of chronic inflammation of the right foot pad. Local inflammation was induced by s.c. injection of 50 μg LPS in the hind footpad, and mice were given an i.p. injection of lucigenin (25 mg/kg, i.p.) on day 8.  B  Representative TEM images of the 10 nm PEGylated gold nanoparticles.  C  Representative TEM images of the 100 nm PEGylated gold nanoparticles. (D) Shown are in vivo fluorescence intensity-time profiles. Data are mean ± S.E. (n = 3–5). (a-c,  p  &lt; 0.05) ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10444937.1/11671_2023_3882_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/jTEMPMC10442771-d3ra03254j-f3.jpg",
+   "title": "Synthesis of niobium(iv) carbide nanoparticles <i>via</i> an alkali-molten-method at a spatially-limited surface of mesoporous carbon.",
+   "authorString": "Tashiro K, Kobayashi S, Inoue H, Yanagita A, Shimoda S, Satokawa S.",
+   "doi": "10.1039/d3ra03254j",
+   "id": "PMC10442771",
+   "cap": " (a–d and g–j) TEM images of synthesized NbC particles with (a and b) graphite, (c and d) MPC-150, (g and h) MPC-30, and (i and j) MPC-10 as carbon sources. (e, f, k and l) size distributions of the NbC nanoparticles synthesized with (e) graphite, (f) MPC-150, (k) MPC-30, and (l) MPC-10. The distribution was estimated by the measuring particle sizes of NbC in TEM images. The terms RSD and RSE indicate “relative standard deviation” and “relative standard error”, respectively. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10442771.1/d3ra03254j-f3.jpg",
+   "license": "creativecommons.org/licenses/by/3.0/"
+  },
+  {
    "path": "atlas/TEMPMC12753759-41467_2025_66827_Fig1_HTML.jpg",
    "title": "Kinetically controlled hetero-fusion is a systems-level behaviour of polymer nanoparticle populations.",
    "authorString": "Fielden SDP, Collins SM, Derry MJ, Ducati C, Fairclough SM, Miller AJ, O'Reilly RK, Topham PD.",
@@ -301,26 +401,6 @@ const atlas={
    "cap": " (A) FSEM (20.00 KX), (B–D) FSEM (50.00 KX), (E) TEM (27.800 KX) (F) TEM (10.00 KX) images of nanoparticles without CTAB as stabilizer. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12679610.1/d5ra08649c-f3.jpg",
    "license": "creativecommons.org/licenses/by/3.0/"
-  },
-  {
-   "path": "atlas/TEMPMC12735685-nanomaterials-15-01839-g006.jpg",
-   "title": "SnO&lt;sub&gt;2&lt;/sub&gt; Nanoparticles for Sensing and Bone Regeneration Application: Wet-Chemical and Plant-Based Green Synthesis, Spectroscopic Characterization, Photocatalytic, and SERS Activities.",
-   "authorString": "Proniewicz E, Surma O, Gajewska M, Molenda M.",
-   "doi": "10.3390/nano15241839",
-   "id": "PMC12735685",
-   "cap": " ( a ) TEM image, ( b ) high-resolution TEM (HRTEM) image, ( c ) selected area electron diffraction (SAED) pattern, ( d ) circularly averaged intensity from SAED as a function of the scattering vector, and ( e ) EDS analysis of SnO 2  nanoparticles (SnO 2 NPs) synthesized via the wet-chemistry method and calcined at 400 °C ( I ) and at 600 °C ( II ). ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12735685.1/nanomaterials-15-01839-g006.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
-  },
-  {
-   "path": "atlas/TEMPMC12667170-40779_2025_673_Fig1_HTML.jpg",
-   "title": "Dual-locked targeted alpha-emitter enhanced tumor immunotherapy via Diels-Alder reaction-based self-immolative molecular cage strategy.",
-   "authorString": "Yang MD, Fang K, Zhang XY, Yang G, Yi HQ, Cai L, Qin SS, Yang XD, Rong R, Shi S, Yu F.",
-   "doi": "10.1186/s40779-025-00673-5",
-   "id": "PMC12667170",
-   "cap": " Characterization of pretargeted delivery system HAQ@HNPs.  a \n 1 H-NMR spectra of Pt IV .  b  DLS result of HNPs-COOH, Pt IV @HNPs, and HAQ@HNPs.  c  Zeta potential value of HNPs-COOH, Pt IV @HNPs, and HAQ@HNPs.  d  Infrared spectrum of BCN, HA, and HAQ.  e \n 1 H-NMR spectra of HA and HAQ.  f  UV–vis absorption spectra of HAQ, Pt IV , HNPs-COOH, Pt IV @HNPs, and HAQ@HNPs.  g  TEM images of HNPs-COOH, Pt IV @HNPs, and HAQ@HNPs. Scale bar = 200 nm. Data are expressed as mean ± SD.  1 H-NMR  1 H-nuclear magnetic resonance, DLS dynamic light scattering, UV–vis ultraviolet–visible, TEM transmission electron microscopy, SD standard deviation, HNPs-COOH carboxyl group-modified nanoparticles, Pt IV @HNPs Pt IV -loaded hydrogel nanoparticles, HAQ@HNPs Pt IV -loaded hydrogel nanoparticles with HAQ, BCN bicyclo[6.1.0]nonyne, HA hyaluronic acid, HAQ BCN-modified HA, Pt IV  platinum IV  ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12667170.1/40779_2025_673_Fig1_HTML.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
  "SPM": [
@@ -455,6 +535,26 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/hSPMPMC11191246-12906_2024_4552_Fig5_HTML.jpg",
+   "title": "Black seed assisted synthesis, characterization, free radical scavenging, antimicrobial and anti-inflammatory activity of iron oxide nanoparticles.",
+   "authorString": "Shanmugam R, Tharani M, Abullais SS, Patil SR, Karobari MI.",
+   "doi": "10.1186/s12906-024-04552-9",
+   "id": "PMC11191246",
+   "cap": " AFM images of INPs synthesized using  Nigella sativa  ( a ) 01:01 ( b ) 01:04 ( c ) 02:04 ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11191246.1/12906_2024_4552_Fig5_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hSPMPMC11274445-biomimetics-09-00396-g003.jpg",
+   "title": "Morphological Characteristics of Biopolymer Thin Films Swollen-Rich in Solvent Vapors.",
+   "authorString": "Băbuțan M, Botiz I.",
+   "doi": "10.3390/biomimetics9070396",
+   "id": "PMC11274445",
+   "cap": " ( a – i ) AFM height ( a – f ) and phase ( g – i ) micrographs illustrating the morphology observed on the surface of a thin film of gelatin before ( right side ) and after ( left side ) being exposed to ultrapure water vapors via C-SVA. After C-SVA exposure, gelatin films display a morphology comprising granular-like structures of elongated shape randomly distributed over the whole surface. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11274445.1/biomimetics-09-00396-g003.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
    "path": "atlas/SPMPMC12612968-ao5c01977_0003.jpg",
    "title": "Quantitative SERS-Based Sandwich-Hybridization Assay for Nucleic Acid Detection.",
    "authorString": "Shahsavar K, Mostafa A, Mahdi-Joest D, Zverev AS, Kogikoski S, Hosseini M, Bald I.",
@@ -503,16 +603,6 @@ const atlas={
    "cap": " Characterization of galectin conjugated nanoparticles. (A) UV spectra of mGal@mal@AuNP show a 280 nm characteristic signal of protein conjugates. (B) IR spectra of mGal@mal@AuNP show prominent characteristics of both mGal and mal@AuNP. (C) TEM images of mGal@mal@AuNP show presence of 50 nm particles and other small particles. (D) AFM images of naked AuNP, mal@AuNP and mGal@mal@AuNP, respectively. The mGal@mal@AuNP show oval shaped structures of size 50 nm. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12507049.1/d5md00539f-f2.jpg",
    "license": "creativecommons.org/licenses/by/3.0/"
-  },
-  {
-   "path": "atlas/SPMPMC12670486-nl5c04675_0003.jpg",
-   "title": "Low-Temperature Fabrication of Refractory Thin Films via Electric Field and Contact Stress-Activated Sintering of Nanoparticles: An &lt;i&gt;In Situ&lt;/i&gt; Study.",
-   "authorString": "Tomar B, Nautiyal P.",
-   "doi": "10.1021/acs.nanolett.5c04675",
-   "id": "PMC12670486",
-   "cap": " AFM\ncharacterization of WC-Co thin films manufactured under varying\nelectric field conditions. AFM images of WC-Co films generated at  a,  0 A,  b,  2 A, and  c,  5 A test\nconditions. ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12670486.1/nl5c04675_0003.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
  "XRD": [
@@ -627,6 +717,26 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/hXRDPMC11206415-nanomaterials-14-01015-g004.jpg",
+   "title": "Radiation-Induced Synthesis and Superparamagnetic Properties of Ferrite Fe<sub>3</sub>O<sub>4</sub> Nanoparticles.",
+   "authorString": "Zorai A, Souici A, Adjei D, Dragoe D, Rivière E, Ouhenia S, Mostafavi M, Belloni J.",
+   "doi": "10.3390/nano14121015",
+   "id": "PMC11206415",
+   "cap": " XRD spectra of coprecipitated Fe 3 O 4  nanoparticles. From bottom to top: 0, 0.1, 0.2, 0.3, and 0.5 mol L −1  PA in a 10 −2  mol L −1  Fe III  solution. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11206415.1/nanomaterials-14-01015-g004.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hXRDPMC11238340-cm4c01009_0001.jpg",
+   "title": "Phase-Controlled Synthesis and Phase-Change Properties of Colloidal Cu-Ge-Te Nanoparticles.",
+   "authorString": "Kumaar D, Can M, Weigand H, Yarema O, Wintersteller S, Grange R, Wood V, Yarema M.",
+   "doi": "10.1021/acs.chemmater.4c01009",
+   "id": "PMC11238340",
+   "cap": " Synthesis and different phases of Cu–Ge–Te\nnanoparticles.\n(A) Reaction scheme of amide-promoted synthesis. (B) Scanning TEM\nimage and (C) STEM–EDX composition map of CGT nanoparticles.\n(D–F) X-ray diffractograms of CGT nanoparticles with different\nphases of the product. The absence of any Bragg reflections in (D)\nindicates the amorphous CGT structure, while XRD patterns in (E,F)\npoint to trigonal α-GeTe and tetragonal Cu 2 GeTe 3  phases, respectively. Insets (D–F) illustrate the\nstructural motifs of the Cu–Ge–Te phases. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11238340.1/cm4c01009_0001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
    "path": "atlas/XRDPMC12788037-nanomaterials-16-00041-g003.jpg",
    "title": "Graphene-Driven Formation of Ferromagnetic Metallic Cobalt Nanoparticles.",
    "authorString": "Al-Kamiyani S, Al Bahri M, Mohiuddin T, Saavedra E, Al Habsi AM.",
@@ -693,16 +803,6 @@ const atlas={
    "id": "PMC12631658",
    "cap": " (a) XRD patterns of the uncoated Fe 3 O 4  NPs measured in the first week and three years later. (b) Williamson–Hall\nplots for the uncoated Fe 3 O 4  nanoparticles,\nrecorded during the first week (square markers) and after three years\nof storage (circle markers), illustrating the evolution of crystallite\nsize and microstrain. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12631658.1/ao5c08246_0006.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
-  },
-  {
-   "path": "atlas/XRDPMC12693448-nanomaterials-15-01825-g006.jpg",
-   "title": "Correction: Huang et al. Electrosprayed Ultra-Thin Coating of Ethyl Cellulose on Drug Nanoparticles for Improved Sustained Release. &lt;i&gt;Nanomaterials&lt;/i&gt; 2020, &lt;i&gt;10&lt;/i&gt;, 1758.",
-   "authorString": "Huang WD, Xu X, Wang HL, Huang JX, Zuo XH, Lu XJ, Liu XL, Yu DG.",
-   "doi": "10.3390/nano15231825",
-   "id": "PMC12693448",
-   "cap": " The XRD patterns of the crude materials and also their nanoparticles. ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12693448.1/nanomaterials-15-01825-g006.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
@@ -836,6 +936,75 @@ const atlas={
    "cap": " EDS elemental maps and corresponding element identification for the chitosan/nanoAg/nanoZn sample. The pictures are representative of three analyzed specimens for each group. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12694157.1/polymers-17-03136-g002.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11211490-41598_2024_65793_Fig5_HTML.jpg",
+   "title": "One-step hydrothermal synthesis of CeVO<sub>4</sub>/bentonite nanocomposite as a dual-functional photocatalytic adsorbent for the removal of methylene blue from aqueous solutions.",
+   "authorString": "Farhadi H, Mousavi-Kamazani M, Keramati N, Alamdari S.",
+   "doi": "10.1038/s41598-024-65793-9",
+   "id": "PMC11211490",
+   "cap": " EDS spectra of the as-synthesized products ( a ) CeVO 4 , ( b ) CeVO 4 /bt 0.5 and ( c ) EDS spectrum and elemental analysis mapping of CeVO 4 /mbt nanocomposite. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11211490.1/41598_2024_65793_Fig5_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11207708-polymers-16-01739-g006.jpg",
+   "title": "Quantitative Analysis of Morphology and Surface Properties of Poly(lactic acid)/Poly(ε-caprolactone)/Hydrophilic Nano-Silica Blends",
+   "authorString": "Mahović Poljaček S, Priselac D, Tomašegović T, Leskovac M, Šoster A, Stanković Elesini U.",
+   "id": "PMC11207708",
+   "cap": " The SEM – EDS line-scan profile of sample PLA/PLC/SiO 2  100/0/1 (light – colored graph represents the raw signal intensity line, whereas the dark – colored graph denotes the averaged intensity line). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11207708.1/polymers-16-01739-g006.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11178181-pone.0304333.g008.jpg",
+   "title": "Adsorption of magnetic manganese ferrites to simulated monomeric mercury in flue gases.",
+   "authorString": "Sun L, Zhang X, Wang Z, Liu M.",
+   "doi": "10.1371/journal.pone.0304333",
+   "id": "PMC11178181",
+   "cap": " EDS plot of MnFe 2 O 4  nanoparticles after adsorption. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11178181.1/pone.0304333.g008.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11207945-plants-13-01611-g003.jpg",
+   "title": "Green Synthesis of Silver Nanoparticles with <i>Hyssopus officinalis</i> and <i>Salvia officinalis</i> Extracts, Their Properties, and Antifungal Activity on <i>Fusarium</i> spp.",
+   "authorString": "Dėnė L, Chrapačienė S, Laurinaitytė G, Rudinskaitė A, Viškelis J, Viškelis P, Balčiūnaitienė A.",
+   "doi": "10.3390/plants13121611",
+   "id": "PMC11207945",
+   "cap": " SEM images and EDS spectra of AgNPs synthesized using extract of  H. officinalis . ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11207945.1/plants-13-01611-g003.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11180632-216_2024_5320_Fig1_HTML.jpg",
+   "title": "In vivo assessment of TiO<sub>2</sub> based wear nanoparticles in periprosthetic tissues.",
+   "authorString": "Gregar F, Gallo J, Milde D, Hegrová J, Kučerová P, Grepl J, Pluháček T.",
+   "doi": "10.1007/s00216-024-05320-x",
+   "id": "PMC11180632",
+   "cap": " Scheme of the multimodal approach used for the elucidation of the titanium nature in the periprosthetic tissues (spICP-QQQ-MS: single-particle mode triple quadrupole ICP-MS, SEM-EDS : scanning electron microscopy-energy-dispersive X-ray spectroscopy) ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11180632.1/216_2024_5320_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11178921-41467_2024_49434_Fig1_HTML.jpg",
+   "title": "Direct in-situ imaging of electrochemical corrosion of Pd-Pt core-shell electrocatalysts.",
+   "authorString": "Shi F, Tieu P, Hu H, Peng J, Zhang W, Li F, Tao P, Song C, Shang W, Deng T, Gao W, Pan X, Wu J.",
+   "doi": "10.1038/s41467-024-49434-3",
+   "id": "PMC11178921",
+   "cap": " In-situ electrochemical liquid cell technique and the rapid electrochemical corrosion of Pd@Pt core-shell octahedral nanoparticles.   a  Schematic diagram of an electrochemical liquid cell assembled by two E-chips.  b  Schematic illustration of the top electrochemical E-chip, which integrates a three-electrode system.  c  TEM image of Pd@Pt core-shell octahedral nanoparticles on Si x N y  window.  d  Atomic-resolution STEM image of a Pd@Pt octahedron.  e–g  EDS mapping of a Pd@Pt octahedron. The green and red colors correspond to Pd and Pt elements, respectively.  h  Time-sequential in-situ TEM images of electrochemical corrosion process under the CV potential from −0.5 V to 0.5 V vs. Pt. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11178921.1/41467_2024_49434_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hEDSPMC11216123-cureus-0016-00000061492-i02.jpg",
+   "title": "Facile Fabrication of Titanium Carbide (Ti3C2)-Bismuth Vanadate (BiVO4) Nano-Coupled Oxides for Anti-cancer Activity.",
+   "authorString": "Lakshmi Anvitha N, A G, S V, S B, I G K I.",
+   "doi": "10.7759/cureus.61492",
+   "id": "PMC11216123",
+   "cap": " EDS analysis of Ti3C2 and BiVO4  EDS: energy-dispersive spectroscopy, Ti 3 C 2 : titanium carbide; BiVO 4 : bismuth vanadate; O: oxygen; Ti: titanium; C: carbon; Bi: bismuth; V: vanadium ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11216123.1/cureus-0016-00000061492-i02.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
  "APT": [
@@ -887,6 +1056,156 @@ const atlas={
    "id": "PMC11603297",
    "cap": " FESEM in-operando observation of the evolution of APT-specimen geometry during final low-keV milling at the investigated temperatures and Ga-concentration in the resulting APT-specimens utilising a Pt-protection layer.  a  FESEM-SE screen-grabs from during the final low-keV APT-specimen milling step utilising 5 keV ion accelerating voltage and 16 pA FIB current. The dashed lines mark the respective Pt–Sn interfaces. The specimen evolution during the final milling step is shown at 25 °C, -30 °C and -60 °C for four timesteps. The respectively last panels show the final APT-specimens for each milling temperature. Scale bar of 500 nm is valid for all images.  b  3D Ga-concentration distributions from the APT reconstructions for specimens prepared at 25 °C, -30 °C and -60 °C, alongside the respective Ga-concentration profiles along the direction of evaporation. The correspondence of datapoints in the Ga-concentration profiles with the Ga-concentration distributions is exemplarily sketched for the 25 °C-specimen. Scale bars of 100 nm are valid for all images. The Ga-concentration distributions are scaled from 0.0 to 2.0 at.% Ga. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11603297.1/41598_2024_79753_Fig3_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10290712-41467_2023_39458_Fig6_HTML.jpg",
+   "title": "Formation mechanism of high-index faceted Pt-Bi alloy nanoparticles by evaporation-induced growth from metal salts.",
+   "authorString": "Koo K, Shen B, Baik SI, Mao Z, Smeets PJM, Cheuk I, He K, Dos Reis R, Huang L, Ye Z, Hu X, Mirkin CA, Dravid VP.",
+   "doi": "10.1038/s41467-023-39458-6",
+   "id": "PMC10290712",
+   "cap": " Elemental analysis of THH nanoparticles after dealloying using atom-probe tomography.   a  HAADF image of an atom-probe specimen. The yellow dashed box indicates actual APT reconstruction volume. Scale bar = 100 nm.  b  Reconstructed total atomic map with green Ni, blue Bi, and red Pt atoms. Yellow dashed lines indicate the cross-section position for ( f ).  c  Proximity histograms of elemental profiles showing composition variations from interior to surface.  d ,  e  Reconstructed Bi and Pt volume.  f \n xy  cross-sectional image normal to the Bi segregation plane. The interval between the cross-sections is 5 nm. Ni, Bi, and Pt atoms are marked with green, blue, and red color, respectively. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10290712.1/41467_2023_39458_Fig6_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10143746-nanomaterials-13-01341-g001.jpg",
+   "title": "Nanoscale Clustering in an Additively Manufactured Zr-Based Metallic Glass Evaluated by Atom Probe Tomography.",
+   "authorString": "Goetz IK, Sälker JA, Hans M, Hjörvarsson B, Schneider JM.",
+   "doi": "10.3390/nano13081341",
+   "id": "PMC10143746",
+   "cap": " ( a , b ): Local  90 Zr and  63 Cu isotope distribution in pure zirconium and copper: mean ( a ) and std/avg ( b ) of the local isotope concentration versus voxel size in nm 3 . For Zr, only Zr 3+  ions are considered due to ambiguity related to ZrH complex ions for other charge states. ( c – f ) APT measurements for Amloy powder ( c ) and printed parts ( d – f ). Std/avg for the local elemental concentrations of the main alloy components Zr, Cu, and Al versus voxel size in nm 3 . ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10143746.1/nanomaterials-13-01341-g001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC11356029-materials-17-03999-g006.jpg",
+   "title": "Microstructure and Mechanical Properties of As-Cast Al-10Ce-3Mg-xZn Alloys.",
+   "authorString": "Zhang H, Wu M, Li Z, Xiao D, Huang Y, Huang L, Liu W.",
+   "doi": "10.3390/ma17163999",
+   "id": "PMC11356029",
+   "cap": " A 3D-APT analysis of the as-cast Al-10Ce-3Mg-5Zn: ( a ) 3-D reconstruction with individual atoms shown, and 20 at% Zn isoconcentration surfaces are delineated in blue; ( b ) 3-D atom maps showing the distribution of each individual atomic species; ( c ) a proximity histogram showing the elemental distributions across a Zn-rich precipitate interface, as indicated by the red arrow in ( a ). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11356029.1/materials-17-03999-g006.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10973454-41467_2024_46475_Fig3_HTML.jpg",
+   "title": "Creation of flexible spin-caloritronic material with giant transverse thermoelectric conversion by nanostructure engineering.",
+   "authorString": "Gautam R, Hirai T, Alasli A, Nagano H, Ohkubo T, Uchida KI, Sepehri-Amin H.",
+   "doi": "10.1038/s41467-024-46475-6",
+   "id": "PMC10973454",
+   "cap": " Atom probe tomography analysis of annealed Nanomet samples.  APT elemental maps of Fe (blue), P (red), B (green), and Cu (orange) in different samples: ( a ) as-quenched, ( b ) annealed at 623 K, ( c ) annealed at 653 K, and ( d ) annealed at 723 K. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10973454.1/41467_2024_46475_Fig3_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10654683-41467_2023_43314_Fig1_HTML.jpg",
+   "title": "Quantitative three-dimensional imaging of chemical short-range order via machine learning enhanced atom probe tomography.",
+   "authorString": "Li Y, Wei Y, Wang Z, Liu X, Colnaghi T, Han L, Rao Z, Zhou X, Huber L, Dsouza R, Gong Y, Neugebauer J, Marek A, Rampp M, Bauer S, Li H, Baker I, Stephenson LT, Gault B.",
+   "doi": "10.1038/s41467-023-43314-y",
+   "id": "PMC10654683",
+   "cap": " APT data of Fe-18Al alloy annealing at 523 K for 14 days.   a  APT reconstruction along the [002] zone axis.  b  two-dimensional detector hit map. Four crystallographic poles were indexed, corresponding to (002),    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$(\\bar{1}02)$$\\end{document}    (     1   ¯   02   )      ,    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$(\\bar{1}\\bar{1}2)$$\\end{document}    (     1   ¯     1   ¯   2   )      , (   \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$1\\bar{1}4$$\\end{document}   1    1   ¯   4     ), respectively.  c  A close-up of a thin slice in  a  along [002].  d  The z-SDMs of Fe-Fe, Fe-Al, Al-Al pairs in a 2 × 2 × 2 nm 3  voxel in  a . This signature corresponds to the BCC structure. Typical APT analysis methods:  e ,  f  K-nearest neighbour (KNN) distance analysis (k = 1, 2, and 3) of Fe-Fe and Al-Al atoms, respectively, and Exp and Ran refer to the results obtained from experimental and random-labelled datasets, respectively;  g  Frequency distribution analysis of Fe and Al atoms in comparison to the theoretical binomial random distribution. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10654683.1/41467_2023_43314_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC11558133-ADVS-11-2407442-g001.jpg",
+   "title": "Atomistic Compositional Details and Their Importance for Spin Qubits in Isotope-Purified Silicon Quantum Wells.",
+   "authorString": "Klos J, Tröger J, Keutgen J, Losert MP, Abrosimov NV, Knoch J, Bracht H, Coppersmith SN, Friesen M, Cojocaru-Mirédin O, Schreiber LR, Bougeard D.",
+   "doi": "10.1002/advs.202407442",
+   "id": "PMC11558133",
+   "cap": " a) High resolution HAADF STEM image of the  28 Si/SiGe heterostructure with an intensity profile obtained on all detected atomic columns. b) APT tip and two schematic tip configurations used to probe the top interface (bottom–up) and bottom interface (top–down) of the QW. c) Ge concentration profile obtained by APT across the QW, fitted by Equation ( 2 ) (model1) and by Equation ( 2 ) and Equation ( 3 ) (model2) respectively (see Experimental Section). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11558133.1/ADVS-11-2407442-g001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC11631979-41467_2024_53062_Fig4_HTML.jpg",
+   "title": "Upcycled high-strength aluminum alloys from scrap through solid-phase alloying.",
+   "authorString": "Wang T, Li X, Li Z, Liu T, Wang X, Devaraj A, Powell CA, Dos Santos JF.",
+   "doi": "10.1038/s41467-024-53062-2",
+   "id": "PMC11631979",
+   "cap": " Phase identification and microstructure of the recycled and upcycled Al via solid-phase processing.   a  XRD analysis of the recycled and upcycled Al indicated that new Mg(CuZn) 2  phases were formed in the upcycling process.  b  HAADF and BF images of the upcycled specimen reveal the existence of the GP zone and η′ phase nanoclusters.  c  Transmission electron microscopy and EDS analysis of pre-existed Mg 2 Si particles reacting with newly dissolved Zn and Cu. They show potential reaction products next to pre-existing Mg 2 Si particles.  d  3D atom maps of Al, Zn, Mg, and Cu in the upcycled specimen.  e  The desorption map of the entire APT dataset with indexed crystallographic poles.  f ,  g  Sliced atom maps of Al, Zn, Mg, and Cu along the [   \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$11\\bar{1}$$\\end{document}   11    1   ¯      ] pole of a selected volume with dimensions of 30 × 30 × 30 nm 3 . ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11631979.1/41467_2024_53062_Fig4_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10561143-am3c10298_0003.jpg",
+   "title": "Effect of Heat Treatment Temperature on the Crystallization Behavior and Microstructural Evolution of Amorphous NbCo<sub>1.1</sub>Sn.",
+   "authorString": "Jung C, Zhang S, Jang K, Cheng N, Scheu C, Yi SH, Choi PP.",
+   "doi": "10.1021/acsami.3c10298",
+   "id": "PMC10561143",
+   "cap": " 3D atom maps with 2D contour plots of Co composition for (a) as-spun\nNbCo 1.1 Sn and NbCo 1.1 Sn annealed at 783 K for\n(b) 6 min and (c) 2 h. Bright field-TEM image is inserted in (b),\nconfirming that the phase boundary was captured in the APT specimen.\nFrequency distribution analyses for (d) as-spun NbCo 1.1 Sn, (e) amorphous and (f) crystalline regions for NbCo 1.1 Sn annealed at 783 K for 6 min, and (g) NbCo 1.1 Sn annealed\nat 783 K for 2 h. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10561143.1/am3c10298_0003.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10971831-materials-17-01257-g005.jpg",
+   "title": "Interfacial Segregation of Sn during the Continuous Annealing and Selective Oxidation of Fe-Mn-Sn Alloys.",
+   "authorString": "Wagner J, McDermid JR.",
+   "doi": "10.3390/ma17061257",
+   "id": "PMC10971831",
+   "cap": " Sn segregation to small internal oxide particles. ( a , b ) STEM micrographs and EDS elemental Sn maps of small internal oxide particles found in the Fe-6Mn-0.03Sn alloy after 480 s at 825 °C. ( c ) APT reconstruction of a Fe-6Mn-0.03Sn specimen after 120 s at 675 °C. Internal oxide particles and Sn enrichment around the oxide particle vertices are shown by 10 at.% Mn and 0.4 at.% Sn iso-concentration surfaces. ( d ) Enlarged detail of internal oxide particle shown in the red box in ( a ), with Sn concentration projected on the YZ plane, ( e ) measured Sn atom enrichment around oxide vertices compared to the expected number of Sn atoms when only displacement of Sn by oxide particles is considered. All internal oxide particles from ( a ) with a volume of at least 100 nm 3  were included. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10971831.1/materials-17-01257-g005.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC11654685-sciadv.ads2140-f4.jpg",
+   "title": "Reactive vapor-phase dealloying-alloying turns oxides into sustainable bulk nano-structured porous alloys.",
+   "authorString": "Wei S, Ma Y, Raabe D.",
+   "doi": "10.1126/sciadv.ads2140",
+   "id": "PMC11654685",
+   "cap": " Atomic-scale evidence of N interstitial alloying.  ( A ) ECCI micrographs of three alloys with the same substitutional alloying element content (Fe–10 at % Ni) but processed using different methods. Left and middle: Dealloying-alloying synthesis with the reactive vapor phase, respectively, chosen as pure NH 3  and pure H 2 . Right: Conventional melting-casting-recrystallization. It is seen that the desired martensitic microstructure is only available when NH 3  serves as the vapor-phase constituent, and the other two alloys both exhibit massive ferrite-like microstructures despite the cooling rates are kept identical in all three cases. ( B ) Three-dimensional APT measurements validating both Fe-Ni substitutional alloying and N interstitial alloying. Left: The overlapped Fe, Ni, and N distributions with an 1.8 at % N isosurface highlighted. Middle: N distribution in which a nano-sized N cluster is also present (also see fig. S8 for complementary analyses). Right: Two-dimensional contour map of the N content, revealing the segregation possibly at planar defect sites within the martensite. ( C ) One-dimensional Fe, Ni, and N distribution profiles acquired from the cylindrical area of interest sketched in (B). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11654685.1/sciadv.ads2140-f4.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10722592-nn3c09129_0011.jpg",
+   "title": "Atomic Structure of Hardening Precipitates in Al-Mg-Si Alloys: Influence of Minor Additions of Cu and Zn.",
+   "authorString": "Bartawi EH, Marioara CD, Shaban G, Hatzoglou C, Holmestad R, Ambat R.",
+   "doi": "10.1021/acsnano.3c09129",
+   "id": "PMC10722592",
+   "cap": " APT analysis of samples from the alloys O2 and O3: (a) Atomic reconstruction\nof the analyzed volumes displaying the precipitates by Mg iso-concentration\nsurface at 5 at. % from alloy O2. (b) Proximity histogram of all hardening\nprecipitates in the two volumes of the alloy O2. (c) Atomic reconstruction\ndisplaying the precipitates by Mg iso-concentration surface at 5 at.\n% from alloy O3. (d) Proximity histogram of all precipitates found\nin the two volumes of the alloy O3. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10722592.1/nn3c09129_0011.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10825177-41467_2024_45178_Fig1_HTML.jpg",
+   "title": "A strong fracture-resistant high-entropy alloy with nano-bridged honeycomb microstructure intrinsically toughened by 3D-printing.",
+   "authorString": "Kumar P, Huang S, Cook DH, Chen K, Ramamurty U, Tan X, Ritchie RO.",
+   "doi": "10.1038/s41467-024-45178-2",
+   "id": "PMC10825177",
+   "cap": " Microstructure of L-PBF as-printed Al 0.5 CrCoFeNi high-entropy alloy.   a  A representative pseudo-3D microstructure of solidification cells analogous to a micro-scale honeycomb-like structure.  b  An inverse pole figure (IPF) map showing the near-uniform crystallographic orientation of the solidification cells in different grains and the corresponding phase map in  c  showing the consistent distribution of the B2 ( bcc ) phase on the  fcc  cell boundaries.  d  Bright-field TEM images of a solidification cell show the morphology of the B2 phase on the cellular boundaries, and the magnified images from locations 1, 2, and 3 show the nanometer-scale bridges (nano-bridges) connecting cells, where high-density dislocations are observed.  e  Quantitative compositional analysis by atom probe tomography (APT) shows the distribution of different elements in the  fcc  cells and B2 phase on the cellular boundaries. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10825177.1/41467_2024_45178_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC9607231-materials-15-07257-g003.jpg",
+   "title": "Investigation of Nano-Scale Segregation in Nanostructured Ferritic Alloy 14YWT after Heavy Ion Irradiation.",
+   "authorString": "Cai J, Han W, Wan F, He J.",
+   "doi": "10.3390/ma15207257",
+   "id": "PMC9607231",
+   "cap": " APT atom maps of elements in the 14YWT alloy ( a ) before heavy ion irradiation and ( b ) after heavy ion irradiation to 100 dpa at 700 °C. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9607231.1/materials-15-07257-g003.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10254343-materials-16-04113-g001.jpg",
+   "title": "Convective Flow Redistribution of Oxygen by Laser Melting of a Zr-Based Amorphous Alloy.",
+   "authorString": "Goetz IK, Pacheco V, Hassila CJ, Jansson U, Schneider JM, Hans M.",
+   "doi": "10.3390/ma16114113",
+   "id": "PMC10254343",
+   "cap": " Schematic overview of processing steps and characterisation methods. Substrate fabrication by arc melting, followed by splat quenching and characterisation with time-of-flight elastic recoil detection analysis (ToF-ERDA), X-ray diffraction (XRD), and differential scanning calorimetry (DSC). Single-laser-track processing of substrate materials and analysis of cross-sections was carried out by scanning electron microscopy (SEM), atom probe tomography (APT), and transmission electron microscopy (TEM). The laser-processed substrates are referred to as samples; the term untreated sample specifies the regions away from the laser tracks, while the term laser-processed sample refers to the region melted by the laser scan. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10254343.1/materials-16-04113-g001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dAPTPMC10343310-materials-16-04852-g001.jpg",
+   "title": "Nanocluster Evolution in D9 Austenitic Steel under Neutron and Proton Irradiation.",
+   "authorString": "Mullurkara SV, Bejawada A, Sen A, Sun C, Bachhav M, Wharry JP.",
+   "doi": "10.3390/ma16134852",
+   "id": "PMC10343310",
+   "cap": " Representative APT needle reconstructions for ( a ) as-received and ( b ) proton-irradiated D9, showing absence of clustering of all major alloying species Fe, Cr, Mn, Ni, Si, and Ti. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10343310.1/materials-16-04852-g001.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
@@ -942,6 +1261,136 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/hLMPMC11191280-12941_2024_718_Fig2_HTML.jpg",
+   "title": "Successful management of chromoblastomycosis utilizing conventional antifungal agents and imiquimod therapy.",
+   "authorString": "Zheng J, Liu S, Xie Z, Chen Y, Xi L, Liu H, Liu Y.",
+   "doi": "10.1186/s12941-024-00718-y",
+   "id": "PMC11191280",
+   "cap": " ( a ) Direct microscopic examination from the skin scrapings revealed sclerotic bodies (×400); ( b ) Macroscopic appearance of a  Fonsecaea monophora  colony; ( c ) Dermoscopic finding of the lesions showed small black dots, crusts, scales, and yellow-orange characteristic structures (×10); ( d ) Reflectance confocal microscopy showed small round hyperreflective bodies (red arrow). (basic image 0.5 × 0.5 mm) ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11191280.1/12941_2024_718_Fig2_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11266859-gr1.jpg",
+   "title": "Utilizing reflectance confocal microscopy for surveillance of neoplastic changes in penile lichen sclerosus: A report of two cases.",
+   "authorString": "Konisky H, Coteron DMG, Chavez Morales B, Huho A.",
+   "doi": "10.1016/j.jdcr.2024.05.028",
+   "id": "PMC11266859",
+   "cap": "  A,  Dermoscopic pictures before treatment. Note marked erythema and telangiectatic vessels, compared to  Fig 2 ,  A .  B,  Dermal reflectance confocal microscopy ( RCM ) images of case 1 taken at the onset of monitoring (3 years prior), showing a pronounced dermal inflammatory infiltrate. Notice the small, slightly irregular but uniformed sized hyper-reflective cells within the dermis (inflammatory cells) against a background of fine linear blood vessels. Compare this to  Fig 3 ,  B , taken 3 years later, following alternating treatments with topical tacrolimus and fluocinonide. (Vivascope 1500, Caliber I.D.; Imaging &amp; Diagnostics). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11266859.1/gr1.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11154147-dfad059f1.jpg",
+   "title": "Optical microscopic imaging, manipulation, and analysis methods for morphogenesis research.",
+   "authorString": "Katoh TA, Fukai YT, Ishibashi T.",
+   "doi": "10.1093/jmicro/dfad059",
+   "id": "PMC11154147",
+   "cap": " \n Comparison of microscopy  (a) Schematic of spinning-disk confocal microscopy. A rotating spinning-disk (illustrated in black) with numerous pinholes is placed in the equivalent sample plane, which scans the sample plane with multiple points (blue lines). (b) Schematic of two-photon excitation microscopy. The excitation laser, illustrated in red, is focused in the sample and excites the fluorophore when two photons are simultaneously absorbed by fluorophores. The emitted fluorescence, illustrated in green, has a shorter wavelength than that of the excited laser. (c) Schematic of the light-sheet microscopy. A sample (not illustrated), usually embedded in gel, is located at the intersecting point of the optical axes of two objective lenses. One objective illuminates a single plane in the sample (illustrated in blue plane), and another objective lens observes this plane in a single shot. The upper right panel shows a schematic of axially swept light-sheet microscopy. The lower right panel shows the comparison of the Gaussian beam and the Bessel beam. The blue line represents the outline of light rays, and the light blue regions in the Bessel beam represent the side lobes. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11154147.1/dfad059f1.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11543600-41592_2024_2297_Fig1_HTML.jpg",
+   "title": "Effects and avoidance of photoconversion-induced artifacts in confocal and STED microscopy.",
+   "authorString": "Dasgupta A, Koerfer A, Kokot B, Urbančič I, Eggeling C, Carravilla P.",
+   "doi": "10.1038/s41592-024-02297-4",
+   "id": "PMC11543600",
+   "cap": " Quantifying photoconversion products directly at the microscope.   a , Illumination induces photobleaching (black in inset) and photoconversion (orange) of fluorophores (red). Panel created with  BioRender.com .  b , Continuous illumination of a region of interest (5 × 5 µm 2 ) of immobilized antibody-conjugated fluorophores in PBS using 640 nm excitation on a confocal microscope highlights photoblueing (left, fluorescence emission on 561 nm excitation) and photobleaching (middle, fluorescence emission on 640 nm excitation) for Abberior STAR RED, and changes in fluorescence lifetime for ATTO 647N (right, fluorescence lifetime on 640 nm excitation). Scale bars, 1 µm.  c – e , Emission spectrum of antibody-conjugated Abberior STAR RED ( c ), ATTO 647N ( d ) and ATTO 655 ( e ), before (Initial) and after ten frames of confocal or STED microscopy imaging. Spectra were recorded with 561 nm excitation.  f – k , FCS quantification of the average number of molecules N (relative to time point 0) in the microscope observation volume in the green or orange (488 nm excitation,  f – h ) and red (640 nm excitation,  i – k ) detection windows (relative percentage value compared to initial molecule number in the red channel) after the indicated number of confocal or STED microscopy imaging frames with 640 nm excitation as measured for lipid-conjugated Abberior STAR RED ( f , i ), ATTO 647N ( g , j ) and ATTO 655 ( h , k ) on an entirely illuminated SLB patch.  l – n , Changes of the average fluorescence lifetime as measured by FLIM on confocal or STED microscopy imaging of antibody-conjugated Abberior STAR RED ( l ), ATTO 647N ( m ) and ATTO 655 ( n ). Excitation power at the sample plane was 10 µW (640 nm) in all cases. STED (775 nm) laser power was 200 mW in  b – d  and 100 mW in  f – n . Mean and standard deviation of three independent experiments are shown. Norm., normalized. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11543600.1/41592_2024_2297_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11261723-gr2.jpg",
+   "title": "Deciphering dermatofibromas: A confocal and dermoscopic perspective for enhanced diagnostic precision.",
+   "authorString": "Konisky H, Sharma K, Suvarnakar A, Gregory N, Huho A.",
+   "doi": "10.1016/j.jdcr.2024.05.031",
+   "id": "PMC11261723",
+   "cap": " Reflectance confocal microscopy:  A,  Asymmetrically refractive dermal papillae (rings on dermoscopy). Note the fibrosis ( greyish  areas) surrounding the central papillary dermal vessels ( green arrows ) giving a double contour appearance to the rings.  B,  Surrounding normal skin is a good control to help contrast and identify dermal fibrosis. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11261723.1/gr2.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11069581-41467_2024_48155_Fig2_HTML.jpg",
+   "title": "A statistical resolution measure of fluorescence microscopy with finite photons.",
+   "authorString": "Li Y, Huang F.",
+   "doi": "10.1038/s41467-024-48155-x",
+   "id": "PMC11069581",
+   "cap": " Comparative analysis of resolving power across four imaging modalities (wide-field, confocal, two-beam SIM, and ISM) based on information density  I   d  .   a  Resolving power, indicated by    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$${I}_{d}$$\\end{document}     I    d        from four imaging modalities for the case of planar specimens (no background). The resolvability threshold (   \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$${I}_{d}=10{ra}{d}^{-2}\\cdot {\\mu m}^{-2}$$\\end{document}     I    d    =  10  r  a    d    −  2    ⋅    μ  m    −  2       ) marks the applied resolving criterion. Colored dashed lines correspond to the reciprocal of the information-based resolution (IbR) for each modality.  b  Resolving power in terms of information density    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$${I}_{d}$$\\end{document}     I    d        in the case of volumetric specimens (30 μm thickness).  c  Visualize noisy images of an object at frequency    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$\\frac{1.85{NA}}{\\lambda }$$\\end{document}     1.85  N  A    λ       , slightly lower than the diffraction limit. The raw images in the SIM are the images of shifted frequency of the original sinusoidal grating object, as the structured illumination frequency is at optical transfer function (OTF) boundary, which would not appear in the image.  d  Influence of volume thickness on    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$${I}_{d}$$\\end{document}     I    d        for each modality at frequency    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$\\frac{1.85{NA}}{\\lambda }$$\\end{document}     1.85  N  A    λ       .  e  Relationship between    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$${I}_{d}$$\\end{document}     I    d        and photon count for an object at frequency    \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$$\\frac{1.85{NA}}{\\lambda }$$\\end{document}     1.85  N  A    λ        on a logarithmic scale in planar specimen.  f  Emitted photons per area required for different sinusoidal grating structures to meet the resolving criterion (   \\documentclass[12pt]{minimal}\n\t\t\t\t\\usepackage{amsmath}\n\t\t\t\t\\usepackage{wasysym} \n\t\t\t\t\\usepackage{amsfonts} \n\t\t\t\t\\usepackage{amssymb} \n\t\t\t\t\\usepackage{amsbsy}\n\t\t\t\t\\usepackage{mathrsfs}\n\t\t\t\t\\usepackage{upgreek}\n\t\t\t\t\\setlength{\\oddsidemargin}{-69pt}\n\t\t\t\t\\begin{document}$${I}_{d}=10\\,{ra}{d}^{-2}\\cdot {\\mu m}^{-2}$$\\end{document}     I    d    =  10   r  a    d    −  2    ⋅    μ  m    −  2       ) in planar specimen, ranging from zero to one hundred million photons per μm 2 . Photon collection efficiencies were considered based on 4Pi solid angle emission, objective NA and the pinhole rejection, if present. The above simulation had photon collecting efficiency 32.05% for wide-field and SIM microscopy, 10.77% for confocal microscopy with a 0.5 AU pinhole, and 24.68% for ISM with a 1.3 AU FOV. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11069581.1/41467_2024_48155_Fig2_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11261153-gr1.jpg",
+   "title": "Three dimensional and four dimensional live imaging to study mechanisms of progressive neurodegeneration.",
+   "authorString": "Linsley JW, Reisine T, Finkbeiner S.",
+   "doi": "10.1016/j.jbc.2024.107433",
+   "id": "PMC11261153",
+   "cap": "  Optical methodologies for 4D microscopy.  Different optical methodologies provide unique opportunities and insights.  A , wide field miniscope imaging can be attached to the skull of an animal and used to generate fluorescent neuronal imaging  in vivo . It suffers from out-of-focus axial light scatter, which distorts z-stack reconstruction, as well as the potential for phototoxicity and photobleaching ( magenta  bands) without careful control.  B , spinning disk confocal microscopy (SDCM) uses pinholes to narrow light at the focal plane, facilitating optical sectioning down to around 1 to 200 μm of depth ( 8 ) and minimizing axial light scatter with high frame rate and large fields of view (FOV). It can also generate high phototoxicity and photobleaching, particularly at the end of a z-scan due to continued high energy illumination.  C , 2-Photon microscopy (2P) uses 2 photons of infrared light to excite fluorescent probes deep within tissue (up to around 1 mm deep in brain tissue) ( 16 ). The use of infrared light facilitates deep tissue penetration, but the technique suffers from phototoxicity and photobleaching as well as a comparatively smaller field of view and slower imaging speeds.  D , light sheet fluorescence microscopy (LSFM) uses perpendicular illumination to create a light sheet within the optical plane. This facilitates high speed volumetric imaging with relatively low phototoxicity and photobleaching. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11261153.1/gr1.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11182644-elife-91999-fig1.jpg",
+   "title": "Expression of modified FcγRI enables myeloid cells to elicit robust tumor-specific cytotoxicity.",
+   "authorString": "Farhat-Younis L, Na M, Zarfin A, Khateeb A, Santana-Magal N, Richter A, Gutwillig A, Rasoulouniriana D, Gleiberman A, Beck L, Giger T, Ashkenazi A, Barzel A, Rider P, Carmi Y.",
+   "doi": "10.7554/elife.91999",
+   "id": "PMC11182644",
+   "cap": " IgM-induced signaling elicits cytotoxic response in macrophages and can be integrated to a CAR design.  ( A ) Illustration of experimental setting. ( B ) B16F10 tumor size (mm 2 ) in mice following prophylactic immunization with MoDC pulsed with tumor cells coated with allogeneic IgG or IgM (n=4). ( C ) Mean percentages of B16F10 melanoma cells stained for Annexin V/PI incubated with allogenic IgG and IgM following incubation with MoDC (n=5). ( D–E ) Mean levels of Granzyme B and NO ( D ) and proinflammatory cytokines ( E ) in the supernatants of MoDC following overnight activation with IgG and IgM immune complexes (n=5). ( F ) Mean fluorescent intensity (MFI) of MAPK enzymes in MoDC following activation for 20 min with IgG and IgM tumor immune complexes (n=5). ( G ) Illustration representing CAR-macrophage design. ( H ) Confocal microscopy images of HEK293FT cells 24 hr post-transfection with CAR plasmids and membranous wasabi. ( I ) Representative FACS analysis of HEK239FT cells 24 hr post-transfection with CAR plasmids. Results are from one representative experiment out of at least three performed. Statistical significance was calculated using non-parametric t-test (* denote p&lt;0.05, *** denote p&lt;0.001, **** denote p&lt;0.0001).  \n  Figure 1—source data 1.   IgM-induced signaling elicits cytotoxic response in macrophages and can be integrated to a CAR design.  (A) B16F10 tumor size (mm 2 ) in mice following prophylactic immunization with MoDC pulsed with tumor cells coated with allogeneic IgG or IgM (n=4). (B) Percentage of B16F10 melanoma cells stained for Annexin V/PI incubated with allogenic IgG and IgM following incubation with MoDC (n=5). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11182644.1/elife-91999-fig1.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11365101-gr2.jpg",
+   "title": "Impact of trypsin on cell cytoplasm during detachment of cells studied by terahertz sensing.",
+   "authorString": "Lordon B, Campion T, Gibot L, Gallot G.",
+   "doi": "10.1016/j.bpj.2024.06.011",
+   "id": "PMC11365101",
+   "cap": " Experimental data. ( A ) THz-ATR acquisition during trypsinization of MDCK1 cells with a trypsin/EDTA concentration of 5  μ M. The signal is divided into 3 zones. The left blue zone is a stabilization phase in PBS; the middle green zone is the dynamic of the signal during trypsin proteolysis, with trypsin/EDTA being added at  t     =  0    ; and the right yellow zone is the signal after scraping the cells off the silicon plate. ( B ) Confocal microscopy on MDCK1 cells, transverse view. ( B 1) Layer of confluent MDCK1 cells stained with CellTracker Orange. ( B 2) Layer of the same cells but trypsinized for 15 min with a concentration of 5  μ M. The blue curve shows the dye intensity distribution. The yellow arrow indicates a cell that detached from the substrate. The scale bar is 20  μ m. ( C ) Evolution of the thickness of the MDCK1 cell layer as a function of time during trypsinization for different concentrations evaluated by confocal microscopy. The dots are the measured width of the intensity distribution of the CellTracker Orange dye staining the cytosol. The solid lines correspond to an exponential growth fit. The black curve is the control; red = 1  μ M; blue = 2  μ M; green = 3.5  μ M; purple = 5  μ M; orange = 8  μ M. To see this figure in color, go online. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11365101.1/gr2.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11126613-42003_2024_6320_Fig1_HTML.jpg",
+   "title": "A proteomics approach to isolating neuropilin-dependent α5 integrin trafficking pathways: neuropilin 1 and 2 co-traffic α5 integrin through endosomal p120RasGAP to promote polarised fibronectin fibrillogenesis in endothelial cells.",
+   "authorString": "Benwell CJ, Johnson RT, Taylor JAGE, Lambert J, Robinson SD.",
+   "doi": "10.1038/s42003-024-06320-4",
+   "id": "PMC11126613",
+   "cap": " A proteome-scale map of the α5 integrin interactome in unstimulated microvascular ECs.   a  Representative Western blot image showing confirmation of TAT-Cre-mediated deletion of α5 integrin from immortalised mouse-microvascular ECs isolated from α5  flfl   mice.  b  Schematic representation of DIA nLC-MS/MS workflow from Ctrl and α5. EC   KO   EC lysates from three independent experiments.  c  Scatter plot showing the α5 integrin interactome in mouse-microvascular ECs ( p  &lt; 0.01 cutoff). Highlighted protein hits are shown in dark blue.  d  Pathway enrichment analysis showing the top 15 enriched pathways associated with the α5 integrin interactome.  e  Experim e ntal assay schematic: immunoprecipitation from EC lysates of NRP1 and NRP2 ± pre-treatment with primaquine (0.3 mM), followed by SDS-PAGE and Western blotting with anti-α5 integrin antibody.  f  Western blotting showing NRP interactions with α5 integrin ± pre-treatment with primaquine.  g  Total cell lysates showing α5 integrin expression in ECs ± pre-treatment with primaquine.  h  (Left panels): Representative confocal microscopy showing colocalisation between NRP1 and NRP2 within endosomal and adhesive structures. (Right panels): Representative confocal microscopy showing positive colocalisation between NRP1, NRP2 and α5 integrin . i – k  Representative confocal microscopy showing positive colocalisation between NRP1, NRP2 α5 integrin and either clathrin heavy chain-1 ( i ) or dynam i n-2 ( j ).  l ,  m  Representative confocal microscopy showing positive colocalisation between NRP1, NRP2 and either EEA1 ( l ) or Rab11 ( m ).  n  Mean fluorescence intensity maps showing colocalisation between NRP1, NRP2 and EEA1, Rab11, Rab4, Rab7 or Rab21 respectively.  o  Total cell lysate input showing siRNA depletion of NRP1 and NRP2 by Western blotting.  p  Representative confocal microscopy images showing colocalisation between α5 integrin and Rab11 in Ctrl and siRNA-depleted ECs.  q  Quantification of α5 integrin +  Rab11 endosomes/cell in Ctrl and siRNA-depleted ECs, ( n  = 30 cells from three independent biological replicates), one-way ANOVA + post hoc multiple comparisons tests, **** p  &lt; 0.0001, ns non-significant.  a ,  b ,  e  created with BioRend e r.com. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11126613.1/42003_2024_6320_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11109271-41467_2024_48679_Fig1_HTML.jpg",
+   "title": "Fluorescent fatty acid conjugates for live cell imaging of peroxisomes.",
+   "authorString": "Korotkova D, Borisyuk A, Guihur A, Bardyn M, Kuttler F, Reymond L, Schuhmacher M, Amen T.",
+   "doi": "10.1038/s41467-024-48679-2",
+   "id": "PMC11109271",
+   "cap": " Conjugated fluorescent fatty acid BODIPY-C12 accumulates in peroxisomes in live cells.   a  Confocal microscopy of live HEK293T cells stained with BODIPY-C12 (1 μg/ml, cyan) and BODIPY (1 μg/ml, magenta) for 10 min. Nuclei were stained with Hoechst (10 μg/ml). A representative intensity profile is shown, Pearson Correlation Coefficient (PCC) = 0.12, scale bars − 5 and 1 μm. LD – lipid droplet, FI – fluorescence intensity.  b  Confocal microscopy of live HEK293T cells expressing GFP-SKL(magenta), stained with BODIPY-C12 (1 μg/ml, cyan) for 10 min. Nuclei were stained with Hoechst (10 μg/ml). A representative intensity profile is shown, PCC = 0.86, scale bars − 10 and 1 μm.  c  Confocal microscopy of live CRISPR/Cas9 PEX19 KO and WT HEK293T cells during BODIPY-C12 (1 μg/ml) staining, scale bar − 5 μm. Nuclei were stained with Hoechst (10 μg/ml). Western blot shows PEX19 levels in WT and PEX19 KO cells.  d  Confocal microscopy of fixed CRISPR/Cas9 PEX19 KO and WT HEK293T cells stained with PMP70 antibody, scale bar − 5 μm. Nuclei were stained with Hoechst (10 μg/ml). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11109271.1/41467_2024_48679_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11178202-pone.0303377.g003.jpg",
+   "title": "Dual- or single rinse? The tubular sealer penetration of endodontic chelating agents.",
+   "authorString": "Ozel B, Ayhan T, Kaptan F, Sahin F, Karapınar-Kazandağ M.",
+   "doi": "10.1371/journal.pone.0303377",
+   "id": "PMC11178202",
+   "cap": " Confocal microscopy images of representative samples treated from each chelating solution group (columns) at each sectional level (rows).  (×10 magnification, 7×7 tile scan mode). Columns in respective order: (1) EDTA, (2) HEDP, (3) CA, (4) DW. Rows represent the (a) apical, (b) middle and (c) coronal sections. An example of the calculation of area of sealer penetration in the outer wall is shown in 4(c). CA, citric acid; DW, distilled water; EDTA, ethylenediaminetetraacetic acid; HEDP, etidronic acid. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11178202.1/pone.0303377.g003.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/hLMPMC11035862-LSA-2023-02398_FigS1.jpg",
+   "title": "Combining sophisticated fast FLIM, confocal microscopy, and STED nanoscopy for live-cell imaging of tunneling nanotubes.",
+   "authorString": "Bénard M, Chamot C, Schapman D, Debonne A, Lebon A, Dubois F, Levallet G, Komuro H, Galas L.",
+   "doi": "10.26508/lsa.202302398",
+   "id": "PMC11035862",
+   "cap": " Stimulated emission depletion (STED) imaging of fixed H28 cells.   (A)  Curves representing the variations of fluorescence intensity (arbitrary units) during STED image acquisition of fixed H28 cells labeled with Alexa Fluor 488–conjugated phalloidin and Alexa Fluor 594–conjugated vimentin. The 592-nm depletion laser induced fluorescence bleaching during sample scanning (from 1 to 10 frames, 1,024 × 1,024 format, exc 488 nm, 5% WLL laser power) with low (2%) and high (40%) depletion laser power. The 775-nm depletion laser did not induce any significant photobleaching during confocal and STED acquisition (ex 600 nm, 7% WLL laser power). Each value represents the mean (±SEM) of four independent experiments. Significant differences with the confocal image intensity value (* P  &lt; 0.05 versus corresponding confocal image) were determined.  (B)  Imaging of triple-stained H28 cells was performed sequentially via lifetime denoising STED nanoscopy. First, Alexa Fluor 594–conjugated vimentin (ex 600 nm, 7% WLL laser power—HyD-S 595–630 nm, yellow LUT) and Atto 647N–conjugated tubulin (ex 647 nm, 7% WLL laser power—HyD-X 660–710 nm, magenta LUT) were sequentially revealed through STED nanoscopy thanks to depletion with 20% of a 775-nm pulsed laser. Secondly, Alexa Fluor 488–conjugated phalloidin signal (ex 488 nm, 5% WLL laser power—HyD-S, cyan LUT) was depleted with 40% of a 592-nm continuous laser to detect F-actin filaments through STED nanoscopy. Sequential stack-by-stack (15 z; 0.14 µm/step) scans in 3D STED (30%) and resulting overlay image showing actin, tubulin, and vimentin in TNT1 (white arrows) after maximum intensity projection and 3D view using Fiji (B1) and Leica (B2, actin, height above substratum in rainbow LUT) software. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11035862.1/LSA-2023-02398_FigS1.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
    "path": "atlas/LMPMC12703922-12903_2025_7311_Fig3_HTML.jpg",
    "title": "Correlation between intraoral scanner and 3D confocal laser microscopy in early measurement of enamel loss due to dental erosion.",
    "authorString": "Aly AY, Abdel-Fattah WM, Gepreel MA, Afifi RR.",
@@ -959,26 +1408,6 @@ const atlas={
    "id": "PMC12804599",
    "cap": " Reflectance confocal microscopy (RCM) imaging before and after laser-assisted ruxolitinib topical therapy. En-face RCM views of the affected vitiligo lesion along the left cheek or jawline before ( left ) and after ( right ) treatment. The RCM pretreatment image is at the level of the dermal-epidermal junction. The normally brightly marked papillae demonstrate absent pigmentation ( red square ). Posttreatment RCM imaging includes the presence of dendritic melanocytes ( red circle ), inflammatory cells ( yellow circle ), and melanin ( blue circle ). ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12804599.1/gr2.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
-  },
-  {
-   "path": "atlas/LMPMC13316519-gr2.jpg",
-   "title": "In vivo corneal microscopy: from image to insight - where are we going?",
-   "authorString": "Sperlich K, Bohn S, Worsch F, Colorado LH, Allgeier S, Stachs O.",
-   "doi": "10.1016/j.zemedi.2025.10.001",
-   "id": "PMC13316519",
-   "cap": " Schematic setup of a confocal laser scanning microscope. A laser source (LS) is spatially filtered by a pinhole and collimated by the collimating lens (CL) before being directed by the beam splitter (BS) toward an XY-scanner (dashed lines). A 4f relay lens configuration (L1 and L2) images the scan pupil (SP) onto both the intermediate image plane (IP) and the entrance pupil (EP) of the objective lens (OL), maintaining conjugate pupil planes during scanning. The OL focuses the beam into the focal plane (right). Reflected light returns through the same optical path, is transmitted by the BS into the detection arm, and is focused by the focusing lens (FL), through a confocal pinhole onto the detector (D). Red rays show the laser light path. Drawing not to scale. ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13316519.1/gr2.jpg",
-   "license": "creativecommons.org/licenses/by/4.0/"
-  },
-  {
-   "path": "atlas/LMPMC12691442-cells-14-01851-g002.jpg",
-   "title": "Multimodal Imaging of the Corneal Endothelial Transition Zone Reveals Progenitor Cell Population.",
-   "authorString": "Rathi S, Hülse P, Staehlke S, Walckling M, Anwar M, Trosan P, Bohn S, Stachs O, Peh GSL, Yam GH, Mehta JS, Hofmann N, Börgel M, Fuchsluger TA.",
-   "doi": "10.3390/cells14231851",
-   "id": "PMC12691442",
-   "cap": " Representative ex vivo corneal confocal microscopy (HRTII/RCM) images of the corneal endothelial transition zone. Panel ( A ). Sequential imaging of the trabecular meshwork (TM), transition zone (TZ), and peripheral endothelium (PE); ( B ). The peripheral region displays fibrous structures of the TM, followed by a punctate dot-like pattern representing cells with irregular morphology and irregular arrangement in TZ, as compared to PE with tightly packed hexagonal morphology. Scale bar: 100 µm. ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12691442.1/cells-14-01851-g002.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   }
  ],
@@ -1014,43 +1443,172 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
-   "path": "atlas/FIBPMC12392765-gr3.jpg",
-   "title": "Correlative volume microcopy of virus-containing amphisomes enabled by fluorescence-guided focused ion beam-scanning electron microscopy.",
-   "authorString": "Lucas MS, Schmidt KW, Münz C.",
-   "doi": "10.1016/j.xpro.2025.104020",
-   "id": "PMC12392765",
-   "cap": " Postprocessing of the FIB-SEM data  (A) The x-z projection of a FIB-SEM image stack may show fluctuations in brightness and contrast, appearing as horizontal stripe patterns in the raw data. To correct this, a background image was generated using the Amira software suite and subtracted from the original image stack, effectively removing the artifact.  (B) Aligning the image stack often creates a tilted surface, most noticeable in the y-z projection (top right). Since the resin surface is known to be straight, this distortion can be corrected using a shear operation (bottom row). The magenta lines indicate the positions along which the orthographic projections were calculated. Scale bars: (A) 2 μm, (B) 1 μm. ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12392765.1/gr3.jpg",
+   "path": "atlas/dFIBPMC11263614-41467_2024_50004_Fig2_HTML.jpg",
+   "title": "The evolution of organic material on Asteroid 162173 Ryugu and its delivery to Earth.",
+   "authorString": "Changela HG, Kebukawa Y, Petera L, Ferus M, Chatzitheodoridis E, Nejdl L, Nebel R, Protiva V, Krepelka P, Moravcova J, Holbova R, Hlavenkova Z, Samoril T, Bridges JC, Yamashita S, Takahashi Y, Yada T, Nakato A, Sobotkova K, Tesarova H, Zapotok D.",
+   "doi": "10.1038/s41467-024-50004-w",
+   "id": "PMC11263614",
+   "cap": " Region of 3D tomography from the edge of A0083 and lamella extractions at the end of the tomography volume.   a  BSE image of the edge of Radegast (green rectangle in Fig.  1 ) side on orientation. The region marked 3D is a milled FIB tomography region.  b  BSE and overlayed region of EDX map on the 1st cross section, with associated C Kα, S Kα and Fe Kα maps. Intense Fe Kα regions correspond to Fe-oxides (magnetite) and Fe Sulphide grains (intense yellow) from the S Kα map. Highest C Kα counts in the green map correspond to OPs widely distributed across the cross section.  c  Higher magnification BSE image of the coarse grained OP (white arrow and dark grey in BSE). Finer bright grains are mostly Fe Sulphides. The light grey surrounding groundmass is phyllosilicate. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11263614.1/41467_2024_50004_Fig2_HTML.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
-   "path": "atlas/FIBPMC12639175-41598_2025_25082_Fig5_HTML.jpg",
-   "title": "Comparison between SBMA and MPC coatings on PEEK surface: stability over time and anti-inflammatory effects in vitr﻿o.",
-   "authorString": "Roventini E, Iacoponi F, Poliziani A, Canepa P, Cavalleri O, Cassa MA, Parlanti P, Pucci C, Gemmi M, Tonda-Turo C, Ricotti L.",
-   "doi": "10.1038/s41598-025-25082-5",
-   "id": "PMC12639175",
-   "cap": " FIB-SEM images of (left column) samples with SBMA-based coating and (right column) samples with MPC-based coating fabricated with the third strategy. In each subfigure, from the top to the bottom, SEM images and FIB-SEM cross-section images at different magnifications are reported: scale bar 5 μm; scale bar 1 μm and coating visualization (between line red and line green); scale bar 500 nm and coating visualization (marked with letter C). ( a ) PEEK ROUGH functionalized with SBMA-based coating. ( b ) PEEK ROUGH functionalized with MPC-based coating. ( c ) PEEK SMOOTH functionalized with SBMA-based coating. ( d ) PEEK SMOOTH functionalized with MPC-based coating. FIB-SEM = focused ion beam-scanning electron microscopy, PEEK = polyether-ether-ketone, SBMA = [2-(methacryloyloxy)ethyl]dimethyl-(3-sulfopropyl)ammonium hydroxide, MPC = 2-methacryloyloxyethyl phosphorylcholine. ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12639175.1/41598_2025_25082_Fig5_HTML.jpg",
+   "path": "atlas/dFIBPMC10852275-pone.0295192.g005.jpg",
+   "title": "Multiscale investigation of pore structure heterogeneity in carbonate rocks using digital imaging and SCAL measurements: A case study from Upper Jurassic limestones, Abu Dhabi, UAE.",
+   "authorString": "Sulieman H, Jouini MS, Alsuwaidi M, Al-Shalabi EW, Al Jallad OA.",
+   "doi": "10.1371/journal.pone.0295192",
+   "id": "PMC10852275",
+   "cap": " (A) SEM image on freshly broken surface sample showing a 3D view. (B) FIB-SEM image showing a 2D representation. Both images represent the micropores inside the micritized grains (within grain microporosity) and macropores between the peloids (Intergranular pores). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10852275.1/pone.0295192.g005.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
-   "path": "atlas/FIBPMC12123585-d5fd00013k-f2.jpg",
-   "title": "Bone mineralization and the effects of elevated osteopontin: from symmetry-breaking foci to 3D space-filling tessellation.",
-   "authorString": "Deering J, Buss DJ, Kröger R, Vali H, Lagos MJ, Reznikov N, McKee MD.",
-   "doi": "10.1039/d5fd00013k",
-   "id": "PMC12123585",
-   "cap": " Microscale texture of mineral in mineralizing WT and  Hyp  mouse tibial bone. (a) Backscattered electron (BSE) SEM image showing the typical appearance of the mineralization front and lamellar bone organization in cross-section in a WT mouse. Nascent mineral foci (arrow) only nucleate close to the bulk mineral. (b) Planar tangential section through the osteoid of mineralizing WT mouse bone, showing sparse nucleation of mineral foci (arrow) amongst the type I collagen fibril bundles. (c) 3D FIB-SEM reconstruction of thresholded bulk mineral in a volume of WT bone tissue. (d) In  Hyp  mouse bone, a BSE-SEM cross-section image showing the presence of a large population of irregular and erratic mineralization foci near the diffuse region of a ‘mineralization front’. (e) Planar tangential section through the osteoid of mineralizing  Hyp  bone, showing the distribution of numerous mineral foci in bundled collagen fibrils. (f) In  Hyp  mouse bone, 3D FIB-SEM reconstruction of abundant mineral foci of variable size, and an arrested/delayed mineral tessellation pattern (giving a four-fold increase in mineral surface area). ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12123585.1/d5fd00013k-f2.jpg",
+   "path": "atlas/dFIBPMC10488958-materials-16-05808-g002.jpg",
+   "title": "Advances in Focused Ion Beam Tomography for Three-Dimensional Characterization in Materials Science.",
+   "authorString": "Mura F, Cognigni F, Ferroni M, Morandi V, Rossi M.",
+   "doi": "10.3390/ma16175808",
+   "id": "PMC10488958",
+   "cap": " Schematic configuration of sample, columns, and detectors inside the dual beam FIB-SEM system, with the specimen region of interest (ROI) at the coincidence height, where both the electron and ion beam converge at the same position on the sample surface and at a specific tilt angle. The position of the different detectors inside the instrument is also shown, with the Everhart–Thornley and BSE detectors positioned laterally in the sample chamber and just above the end of the electron column, respectively. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10488958.1/materials-16-05808-g002.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC10933740-d4sm00068d-f2.jpg",
+   "title": "<i>Anoplophora graafi</i> longhorn beetle coloration is due to disordered diamond-like packed spheres.",
+   "authorString": "Djeghdi K, Schumacher C, Bauernfeind V, Gunkel I, Wilts BD, Steiner U.",
+   "doi": "10.1039/d4sm00068d",
+   "id": "PMC10933740",
+   "cap": " Structure of the scales. (a) and (b) SAXS profiles of (a) green and (b) blue scales. The plots were obtained from the radial integration of 2D SAXS patterns. The orange lines are fits of an assembly of hard spheres to the data. (c) and (d) Tomogram of a green scale. (c) 3D view of a reconstructed experimental volume obtained by FIB-SEM slice-and-view tomography, and (d)  XY ,  YZ , and  XZ  cross-sectional views. The imaged volume was  V  = 2805 × 3015 × 1905 nm 3 . ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10933740.1/d4sm00068d-f2.jpg",
    "license": "creativecommons.org/licenses/by/3.0/"
   },
   {
-   "path": "atlas/FIBPMC13351544-gr2.webp",
-   "title": "Advances of 3D microcrystals electron diffraction for transmembrane protein structure determination.",
-   "authorString": "Fiorini G, Schertler GFX, Panneels V.",
-   "doi": "10.1016/j.bpj.2025.10.027",
-   "id": "PMC13351544",
-   "cap": " MicroED images of Cr-PhotLOV1. ( A ) Image of crystals of the light-oxygen voltage (LOV) domain of phototropin Phot-1 from  C. reinhardtii  (Cr-PhotLOV1) obtained with no seeding ( top left ) ( 48 ). Scale bar: 100 μm. Image of crystals of Cr-PhotLOV1 after seeding ( bottom left ), scale bar: 2 μm ,and electron diffraction image obtained from bottom left crystals on a JEM F200 at 200 kV equipped with energy filter (1.4-μm beam size, 700-mm detector distance). ( B ) Image of crystals of Cr-PhotLOV1 used for FIB-SEM milling ( top left ). TEM image of lamellae (200-nm thickness, 5 μm wide, scale bar: 5 μm) of Cr-PhotLOV1 crystals ( bottom left ) and diffraction image obtained from the lamella on a JEM F200 at 200 kV equipped with energy filter (0.7-μm beam size, 2197-mm detector distance). Diffraction images were collected with the help of Eric van Genderen (Laboratory of Multiscale Bioimaging, Paul Scherrer Institute, Switzerland). ",
-   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13351544.1/gr2.webp",
+   "path": "atlas/dFIBPMC10847118-42003_2024_5829_Fig3_HTML.jpg",
+   "title": "Three-dimensional correlative microscopy of the Drosophila female reproductive tract reveals modes of communication in seminal receptacle sperm storage.",
+   "authorString": "Zelinger E, Brumfeld V, Rechav K, Waiger D, Kossovsky T, Heifetz Y.",
+   "doi": "10.1038/s42003-024-05829-y",
+   "id": "PMC10847118",
+   "cap": " Description of the correlative work flow for milling the precise region of interest using FIB-SEM.   a ,  b  A low magnification microCT image was used to measure the distance needed for trimming the Epon resin block to reach the top of the seminal receptacle as illustrated in  b .  c  Once trimmed, the top of the resin block was imaged using SEM, and the area to be milled, as well as the trench area was registered; scale bar = 50 µm. To measure the distance from the top of the current surface block to the region of interest for FIB milling, the exact section in the microCT was allocated ( d ) and superimposed with the SEM imaging; scale bar = 100 µm ( e ). To verify that the region of interest in the distal seminal receptacle contained sperm, we also correlated to a confocal image of sperm inside the sampled seminal receptacle with a microCT of the reproductive tract ( f – i ); scale bar:  f ,  g  and  i  = 50 µm;  h  = 20 µm. The precise FIB milled region of interest is shown in  g – i ;  i  shows the combination of all three 3D modalities (confocal, microCT &amp; FIB-SEM). See also Supplementary Table  2  and Supplementary Video  3 . ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10847118.1/42003_2024_5829_Fig3_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11324773-11914_2024_877_Fig2_HTML.jpg",
+   "title": "2D vs. 3D Evaluation of Osteocyte Lacunae - Methodological Approaches, Recommended Parameters, and Challenges: A Narrative Review by the European Calcified Tissue Society (ECTS).",
+   "authorString": "Vom Scheidt A, Krug J, Goggin P, Bakker AD, Busse B.",
+   "doi": "10.1007/s11914-024-00877-z",
+   "id": "PMC11324773",
+   "cap": " Examples for lacunae imaging in 3D using ( A ) FIB-SEM at 159 nm resolution, ( B ) large scale analysis using desktop-microCT at 700 nm resolution and ( C ) SR-phase-contrast CT at 45 nm resolution ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11324773.1/11914_2024_877_Fig2_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11167099-fmolb-11-1390858-g001.jpg",
+   "title": "The advent of preventive high-resolution structural histopathology by artificial-intelligence-powered cryogenic electron tomography.",
+   "authorString": "Galaz-Montoya JG.",
+   "doi": "10.3389/fmolb.2024.1390858",
+   "id": "PMC11167099",
+   "cap": " The number of publications using volume EM and related methodologies is undergoing exponential growth.  (A)  Plots showing the number of publications in Elsevier’s Scopus database containing “volume EM” OR “volume electron microscopy” OR “volumetric electron microscopy” (black line); “focused ion beam scanning electron microscopy” OR “FIB-SEM” OR “FIBSEM” OR “FIB SEM” OR “focused ion beam SEM” OR “FIB scanning electron microscopy” (blue line); and “serial block-face scanning electron microscopy” OR “serial block face scanning electron microscopy” OR “serial block face SEM” OR “serial block-face SEM” (red line).  (B)  Distribution of scientific disciplines represented in the combined publications in  (A) . Medicine and neuroscience, highlighted with red boxes, are underrepresented and thus constitute areas of opportunity for an increased application of VEM and related techniques. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11167099.1/fmolb-11-1390858-g001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11153136-41586_2024_7430_Fig7_ESM.jpg",
+   "title": "Life-cycle-coupled evolution of mitosis in close relatives of animals.",
+   "authorString": "Shah H, Olivetta M, Bhickta C, Ronchi P, Trupinić M, Tromer EC, Tolić IM, Schwab Y, Dudin O, Dey G.",
+   "doi": "10.1038/s41586-024-07430-z",
+   "id": "PMC11153136",
+   "cap": " Duplication and NE embedding of the  S. arctica  MTOC.   a , Cartoon of  S. arctica  MTOC cycle, showing nuclei with 1 or 2 MTOCs.  b , Dot plot showing proportion of cells with 2 MTOCs in control and hydroxyurea (HU) treated cells. The dots are shaded to indicate the three biological replicates (n 16h_ctrl  = 121, 166 &amp; 157, n 16h_HU  = 108, 155 &amp; 168, n 24h_ctrl  = 111, 152 &amp; 193). Statistical analysis was performed using a two-tailed Mann–Whitney  U -test;  P  = 0.1000, not significant. Data are mean ± s.d.  c , Dot plot showing dimensions of  S. arctica  MTOCs for nuclei in interphase and mitosis. Width and height of MTOCs were measured from NHS-ester labelled U-ExM gels (n interphase  = 29, n mitosis  = 60 MTOCs) Statistical analysis was performed using a two-tailed Mann–Whitney  U -test; Width-Interphase vs Mitosis  P   =  0.1021; Height-Interphase vs Mitosis  P  &lt; 0.0001. Nuclei analysed over three biological replicates. Data are mean ± s.d. (ns-not significant; **** P  &lt; 0.0001).  c , Single slices through representative FIB-SEM volumes showing different configurations of the  S. arctica  MTOC-NE interface, from outer nuclear membrane (ONM) association in interphase to inner nuclear membrane (INM) embedding in mitosis. Blue asterisks indicate nuclear pore complexes (NPCs). Scale bars, 300 nm ( d ).  \n Source Data \n ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11153136.1/41586_2024_7430_Fig7_ESM.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11242238-materials-17-03068-g001.jpg",
+   "title": "The Microstructural Reconstruction of Variously Sintered Ni-SDC Cermets Using Focused Ion Beam Scanning Electron Microscopy Nanotomography",
+   "authorString": "Kapun G, Majorovits E, Šturm S, Marinšek M, Skalar T.",
+   "id": "PMC11242238",
+   "cap": " FIB-SEM imaging set-up (above), visualization of 3D image data volume using orthogonal planes: ( a ) raw image data volume; ( b ) image data volume after direct 3D image processing. Half orthogonal plane dimension, marked with the yellow arrow on the YZ plane, corresponds to 1.5 mm (below). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11242238.1/materials-17-03068-g001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11513914-pnas.2308684121fig02.jpg",
+   "title": "Unraveling abiotic organic synthesis pathways in the mafic crust of mid-ocean ridges.",
+   "authorString": "Nan J, Peng X, Plümper O, Ten Have IC, Lu JG, Liu QB, Li SL, Hu Y, Liu Y, Shen Z, Yao W, Tao R, Preiner M, Luo Y.",
+   "doi": "10.1073/pnas.2308684121",
+   "id": "PMC11513914",
+   "cap": " The presence of aliphatic compounds in the CCM from sample SY122-G06. ( A ) BSE image of the FIB-SEM foil (see   SI Appendix , Fig. S4  for more details); the white box indicates the TOF-SIMS analysis location; the orange arrows indicate the penetration of matrix minerals into the CCM. Ol-olivine, Px-pyroxene, Pl-plagioclase. ( B ) TOF-SIMS spectrum ( m/z  of 200 to 600) reconstructed from the CCM region in ( A ), the spectra were normalized by the total primary dose (  SI Appendix , Fig. S11 ). ( C – F ) TOF-SIMS imaging shows the distribution of alkyl and amine functional groups, which are characterized by C 2 H −  (at 25.0  m/z ) and CN −  (at 26.0  m/z ) separately. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11513914.1/pnas.2308684121fig02.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC12065730-126_2024_1325_Fig4_HTML.jpg",
+   "title": "Revealing Yukon's hidden treasure: an atomic-scale investigation of Carlin-type gold mineralization in the Nadaleen Trend, Canada.",
+   "authorString": "Gopon P, Sack P, Pinet N, Douglas JO, Jenkins BM, Johnson B, Penny E, Moody MP, Robb L.",
+   "doi": "10.1007/s00126-024-01325-9",
+   "id": "PMC12065730",
+   "cap": " Backscattered electron images showing the location of APT liftout bars from the Osiris-Ibis-Sunrise pyrite (OS244_128; a) and the Conrad pyrite (OS114_98; c). Insets b, d, and e show notable features in the Osiris-Ibis-Sunrise pyrite that were visible during the FIB-SEM sample preparation (sample shown in profile view) including dolomite inclusions as well as voids in the pyrite rims. Insets g and h show notable features in the Conrad pyrite that were visible during the FIB-SEM sample preparation (sample shown in profile view); note the increased number of voids in the rim compared to the Osiris-Ibis-Sunrise pyrite rim. No successful APT datasets were acquired from the void-heavy Conrad rim ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12065730.1/126_2024_1325_Fig4_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11239909-44319_2024_175_Fig4_HTML.jpg",
+   "title": "The endoplasmic reticulum connects to the nucleus by constricted junctions that mature after mitosis.",
+   "authorString": "Bragulat-Teixidor H, Ishihara K, Szücs GM, Otsuka S.",
+   "doi": "10.1038/s44319-024-00175-w",
+   "id": "PMC11239909",
+   "cap": " 3D-ultrastructural analysis of junctions.  ( A ) To quantify the 3D ultrastructure of the junctions, cross-sections were obtained at regularly-spaced intervals along a centreline of the 3D meshes. The cross-sections allowed identifying the junction top view and length. Scale bar: 20 nm. ( B ) The cross-section with the minimum surface area was selected up to 25 nm from the base for making a top-view profile. The schemes represent how to determine the width and the aspect ratio of junctions. ( C ) A plot showing the cross-sectional area along the junction axis from the NE to the ER. The curve is centred at the cross-section with the minimum surface area. The distance between the two cross-sections with a surface area 1.2 times larger than the minimum one was defined as the length of the junctions. ( D ) Length of ER–NE junctions in interphase ( n  = 19 from 9 cells from a single experiment). The plots for the junctions with and without lumen are colour-coded in blue and magenta, respectively. ( E ) Combined plots of the width of ER–ER/NE junctions in anaphase, ER–NE junctions in telophase and interphase, as well as the width of ER–ER junctions in interphase.  n  = 17, 18, 19, and 14 for ER–NE anaphase, telophase, interphase, and ER–ER interphase, from 3, 2, 9, and 4 cells, respectively, from a single experiment. Dots with a white filling indicate the 4 truncated top view profiles, whose width is underestimated. * p -value &lt; 0.05, **** p -value &lt; 0.0001; two-tailed Mann–Whitney test. Centre line, median; box limits, upper and lower quartiles; whiskers, min and max. ( F ) Combined plots of the aspect ratio of the junctions. The plots are shown as in ( E ).  n  = 17, 18, 19 and 14 for ER–NE anaphase, telophase, interphase, and ER–ER interphase, from 3, 2, 9, and 4 cells, respectively, from a single experiment. ** p -value &lt; 0.01; two-tailed Mann–Whitney test. n.s.: not significant ( p -value &gt; 0.5). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11239909.1/44319_2024_175_Fig4_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11161791-pnas.2308531121fig01.jpg",
+   "title": "The physical and cellular mechanism of structural color change in zebrafish.",
+   "authorString": "Gur D, Moore AS, Deis R, Pang S, Wu X, Pinkas I, Deo C, Iyer N, Hess HF, Hammer JA, Lippincott-Schwartz J.",
+   "doi": "10.1073/pnas.2308531121",
+   "id": "PMC11161791",
+   "cap": " Anatomy, crystal properties, and color change capabilities of the zebrafish scale iridophores. ( A ) The flank of an adult zebrafish. The  Top Inset  shows a closeup of the reflectance of individual scale iridophores (marked with black arrows). ( B  and  C ) Schematic illustration of a zebrafish scale and tissue showing a  Top  view of an isolated scale in which iridophores are located adjacent to the scale on its posterior side ( B ), and a side view (cross-section) showing the scales within the fish dermis in which iridophores are located adjacent to the scales ( C ). ( D ) Scale iridophores before ( Top ) and after ( Bottom ) NE-treatment display violet-blue and yellow reflectance, respectively. ( E ) 3D rendering of FIB-SEM serial-sectioning of a scale iridophore showing an array of thin intracellular crystals arranged in parallel (highlighted by pseudocoloring in blue and gray; the cell’s nucleus is pseudocolored red). The  Bottom Left Inset  shows a higher magnification view of the parallel crystal arrays, while the  Top Right Inset  shows a perpendicular view of the crystal arrays. ( F ) Detected reflectance (blue) under the light microscope from scale iridophores. The  Top Inset  shows a single crystal isolated from a scale iridophore ( G ) In situ micro-Raman spectra obtained from scale iridophores (red spectrum), together with a reference spectrum for anhydrous β guanine (blue spectrum). ( H ) The low-wavenumber region of the samples examined in ( G ). (Scale bars, ( A ) 3 mm, ( D ) 80 µm, ( F ) 40 µm.) ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11161791.1/pnas.2308531121fig01.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC11308915-j_mim-2024-0001_fig_001.jpg",
+   "title": "Array tomography: trails to discovery.",
+   "authorString": "Micheva KD, Burden JJ, Schifferer M.",
+   "doi": "10.1515/mim-2024-0001",
+   "id": "PMC11308915",
+   "cap": " Illustration of different volume EM options. The colors indicate the different approaches: block-face (FIB-SEM, blue; SBF-SEM, cyan), serial section TEM (ssTEM, orange) and AT (magenta), including transport modes and trail trajectories. Improvements of the AT pipeline are shown as hiking equipment, symbolizing automation options as well as optimization of mapping and image registration. Hidden regions of interest (ROI) and completed volume ultrastructural data sets are peaks to be reached (flag) dependent on the approach. All in all, block-face methods are the fastest way to reach the top, albeit along a fixed route. Traditional ssTEM provides the highest level of detail, but along a challenging trail that is not for the faint of heart. The AT hiker is well equipped to climb any trail (shorter or longer) to reach the peak and explore treasures along the way, e.g. hierarchical imaging options (rare flowers) or multimodality (native animal species). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11308915.1/j_mim-2024-0001_fig_001.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC10614190-am3c11283_0002.jpg",
+   "title": "Mixed Metal-Organic Framework Mixed-Matrix Membranes: Insights into Simultaneous Moisture-Triggered and Catalytic Delivery of Nitric Oxide using Cryo-scanning Electron Microscopy.",
+   "authorString": "Ettlinger R, Vornholt SM, Roach MC, Tuttle RR, Thai J, Kothari M, Boese M, Holwell A, Duncan MJ, Reynolds M, Morris RE.",
+   "doi": "10.1021/acsami.3c11283",
+   "id": "PMC10614190",
+   "cap": " Overview of the automated\nSEM analysis using a ZEISS Crossbeam\n550L with a Quorum Cryo-stage: (a) automated milling; (b) automated\nimaging; (c) particle feature counting; (d) automated sizing; (e)\nevaluation of particle feature distribution; and (f) 3D reconstruction\nof a MOF composite with a 50:50 ratio of CPO-27-Ni and CuBTTri; scale\nbar: (b–d) 200 nm and (f) 500 nm. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10614190.1/am3c11283_0002.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC10767099-41467_2023_44450_Fig1_HTML.jpg",
+   "title": "Quantitative analysis of printed nanostructured networks using high-resolution 3D FIB-SEM nanotomography.",
+   "authorString": "Gabbett C, Doolan L, Synnatschke K, Gambini L, Coleman E, Kelly AG, Liu S, Caffrey E, Munuera J, Murphy C, Sanvito S, Jones L, Coleman JN.",
+   "doi": "10.1038/s41467-023-44450-1",
+   "id": "PMC10767099",
+   "cap": " FIB-SEM nanotomography of a printed LPE graphene network.   a  Photo of a graphene dispersion and a typical TEM image of a liquid-exfoliated nanosheet.  b  Representative surface and cross-sectional SEM images of a printed multilayer graphene nanosheet network (nanosheet length,  l  NS  = 695 nm).  c  Schematic of the slice-and-scan process. Network cross-sections are sequentially milled and imaged to produce a stack of 15 nm thick slices. The red arrow denotes the milling direction.  d  Image segmentation pipeline to classify a greyscale network cross-section into its nanosheet and pore components. Regions identified as nanosheets/pores by the user are indicated by green/red circles in Train, with the output of the classification process shown in Classify. The segmentation result is shown in Binarise, where the orange and black pixels correspond to regions labelled as nanosheets and pores respectively.  e  3D reconstruction of a printed LPE graphene network generated using FIB-SEM-NT.  f  Magnified region of  e  showing nanosheets and pores. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10767099.1/41467_2023_44450_Fig1_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/dFIBPMC10902814-ac3c03957_0002.jpg",
+   "title": "Pt-Black-Modified (Hemi)spherical AFM Sensors: <i>In Situ</i> Imaging of Light-Driven Hydrogen Peroxide Evolution.",
+   "authorString": "Hellmann A, Neusser G, Daboss S, Elnagar MM, Liessem J, Mitoraj D, Beranek R, Arbault S, Kranz C.",
+   "doi": "10.1021/acs.analchem.3c03957",
+   "id": "PMC10902814",
+   "cap": " Secondary electron (SE) image of the cross section\nof the (a) hemispherical\nPt-B probe and (b) backscattered electron image of the cross section.\nSE image of the cross section (c) of the Au colloidal Pt-B probe.\n3D reconstruction of the (d) recessed microelectrode modified with\nthe Pt-B film from the side and (e) from top, respectively (for the\nattached, modified colloids, no tomography sets were recorded). For\nbetter visualization, false color images are used: the surface of\nPt-B is marked in red, the gold layer is displayed in yellow, the\nSi  x  N  y  /SiO 2  insulation layer is marked in gray, and channels within the\nporous material are marked by green arrows. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10902814.1/ac3c03957_0002.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   }
  ]
