@@ -50,13 +50,43 @@ function gallery(){
 }
 function scan(){
  let samples=['ABS · 3D','316','Al','Cu','BN',t('Углеволокно|Carbon fibre|碳纤维'),t('Стекло|Glass|玻璃'),t('Стеклоуглерод|Glassy carbon|玻璃碳'),'HOPG','Ni WC',t('Бумага|Paper|纸'),'PE','PP','PS','NaCl',t('Песок|Sand|沙'),'Si',t('Сахар|Sugar|糖'),'TiC','TiO']
+ const films=['3C-SiC','w-GaN','TiN','TiOx · S1017','TiOx · S1018','TiC','MgO','GaAs','InP','AlN'].filter(k=>phases[k])
+ const base=samples.length
+ samples.push(...films.map(k=>t('Модель|Model|模型')+' · '+(k==='TiN'?'TiNₓ (x ≈ 1)':k)))
  view.innerHTML='<h2>MyScope · XRD</h2><select id="sample">'+options(samples,'Si')+'</select><canvas width="900" height="490"></canvas>'+number('lo','2θ min (°)',5)+number('hi','2θ max (°)',80)
  function update(){
  let low=+$('#lo').value,high=+$('#hi').value
+ let selected=films[$('#sample').selectedIndex-base]
+ const host=$('#paired')
+ host.hidden=!selected
+ if(selected){
+  if(current!==selected){current=selected;$('#strain').value=0;$('#mismatch').checked=false;$('#answer').textContent=''}
+  const strain=+$('#strain').value/100
+  const factor=1+strain
+  let lines=reflections(selected,1.5406,200,500).map(r=>{
+   const d=r.d*factor
+   return {...r,d,angle:360/Math.PI*Math.asin(1.5406/(2*d)),radius:500*Math.tan(2*Math.asin(wavelength(200)/(2*d)))}
+  }).filter(r=>r.angle>=low&&r.angle<=high)
+  plot(lines.map(r=>[r.angle,1,r.hkl]),low,high,false)
+  $('#strainout').textContent=$('#strain').value+' %'
+  $('#pairedRows').innerHTML='<tr><th>h k l</th><th>2θ (°)</th><th>R (mm)</th></tr>'+lines.map(r=>'<tr><td>'+r.hkl+'</td><td>'+r.angle.toFixed(3)+'</td><td>'+(r.radius*(fault?1.05:1)).toFixed(4)+'</td></tr>').join('')
+  $('#answer').textContent=''
+  $('#reveal').onclick=()=>{
+   if(!lines.length){$('#answer').textContent=t('Расширьте диапазон.|Widen the scan range.|请扩大扫描范围。');return}
+   const r=lines[0],radius=r.radius*(fault?1.05:1)
+   const L=radius/Math.tan(2*Math.asin(wavelength(200)*Math.sin(r.angle*Math.PI/360)/1.5406))
+   $('#answer').textContent=($('#mismatch').checked===fault?t('Верно|Correct|正确'):t('Проверьте ещё раз|Check again|请再检查'))+' · L = '+L.toFixed(1)+' mm · '+r.hkl
+  }
+  return
+ }
+ current=null
  let data=x_data.map((x,i)=>[x,y_data[$('#sample').selectedIndex][i]?.[0]]).filter(([x,y])=>x>=low&&x<=high&&isFinite(y))
  plot(data,low,high,true)
  }
- view.querySelectorAll('input,select').forEach(e=>e.oninput=update);update()
+ let current=null,fault=false
+ view.insertAdjacentHTML('beforeend','<div id="paired" hidden><h3>'+t('Один образец · два прибора|One sample · two instruments|同一样品 · 两台仪器')+'</h3><p>'+t('Расчётные положения линий без интенсивностей. Cu Kα 1,5406 Å. Проверьте согласованность XRD и TEM при 200 кВ и L = 500 мм. Новое задание может содержать ошибку длины камеры. Ползунок меняет решётку изотропно, состав x не определяется.|Calculated positions only. Cu Kα 1.5406 Å. Check XRD against TEM at 200 kV and L = 500 mm. A new task may have a camera length error. Isotropic strain does not determine composition x.|仅模拟谱线位置。Cu Kα 1.5406 Å。检查 XRD 与 200 kV、L = 500 mm 下的 TEM 是否一致。新题可能含相机长度误差。各向同性应变不能确定组分 x。')+'</p><label>Δa/a<input type="range" min="-2" max="2" step="0.05" value="0" id="strain"><output id="strainout"></output></label><button id="randomize">'+t('Новое задание|New challenge|新题')+'</button><label><input id="mismatch" type="checkbox">'+t('Длина камеры неверна|Camera length is wrong|相机长度有误')+'</label><button id="reveal">'+t('Проверить|Check|检查')+'</button><strong id="answer"></strong><table id="pairedRows"></table></div>')
+ $('#randomize').onclick=()=>{fault=Math.random()<.5;$('#mismatch').checked=false;update()}
+ view.querySelectorAll('input:not([type=checkbox]),select').forEach(e=>e.oninput=update);update()
 }
 function plot(data,low,high,line){
  let c=$('canvas').getContext('2d')
@@ -82,7 +112,7 @@ function diffraction(){
  let xrd=mode==='angle',unit=xrd?'2θ (°)':'R (mm)'
  left.innerHTML='<h2>'+t('Параметры|Parameters|参数')+'</h2><select id="mode">'+options(['XRD','TEM'],xrd?'XRD':'TEM')+'</select> <select id="material">'+options(Object.keys(phases),mat)+'</select><h3 id="cell"></h3>'+
  (xrd?number('lambda','λ (Å)',1.5406):number('kv','U (kV)',200)+number('length','L (mm)',500))
- right.innerHTML='<h2>'+t('Модель|Model|模型')+'</h2><p id="metric">'+(phases[mat][1]==='H'?'1/d² = 4(h² + hk + k²)/(3a²) + l²/c²':'d = a / √(h² + k² + l²)')+'</p><p>'+(xrd?'2θ = 2 asin(λ / 2d)':'R = L tan(2 asin(λₑ / 2d))')+'</p><p>'+t('Порошковая модель. Показаны положения линий без расчёта интенсивностей. Приближённые параметры решётки, |h|, |k|, |l| ≤ 10.|Powder model. Line positions only, no intensities. Approximate lattice constants, |h|, |k|, |l| ≤ 10.|粉末模型，仅计算谱线位置，不计算强度。晶格常数为近似值，|h|, |k|, |l| ≤ 10。')+'</p>'
+ right.innerHTML='<h2>'+t('Модель|Model|模型')+'</h2><p id="metric">'+(phases[mat][1]==='H'?'1/d² = 4(h² + hk + k²)/(3a²) + l²/c²':'d = a / √(h² + k² + l²)')+'</p><p>'+(xrd?'2θ = 2 asin(λ / 2d)':'R = L tan(2 asin(λₑ / 2d))')+'</p><p>'+t('Порошковая модель. Показаны положения линий без расчёта интенсивностей. Приближённые параметры решётки, abs(h,k,l) ≤ 10.|Powder model. Line positions only, no intensities. Approximate lattice constants, abs(h,k,l) ≤ 10.|粉末模型，仅计算谱线位置，不计算强度。晶格常数为近似值，abs(h,k,l) ≤ 10。')+'</p>'
  view.innerHTML='<h2>'+unit+'</h2>'
  if(page===2)view.innerHTML+='<canvas width="900" height="490"></canvas><div id="table"></div>'
  else{

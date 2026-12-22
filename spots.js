@@ -41,7 +41,29 @@ function spotsUI(){
   points=Crystal.spots(ctx.getImageData(0,0,canvas.width,canvas.height),+$('#cut').value/100)
   solve()
  }
+ let loadId=0
+ const real=document.createElement('div')
+ real.innerHTML='<h3>'+T('Из публикаций · SAED|Published SAED|文献选区电子衍射')+'</h3>'+published.map((p,i)=>'<button data-paper="'+i+'">'+p.phase+' '+p.axis+'</button>').join('')+'<p id="paperInfo"></p>'
+ left.append(real)
+ for(const button of real.querySelectorAll('button'))button.onclick=async()=>{
+  const ticket=++loadId,p=published[+button.dataset.paper],im=new Image()
+  im.src='atlas/SAED-'+p.figure+'.jpg'
+  await im.decode()
+  if(ticket!==loadId)return
+  const [x,y,w,h]=p.crop,zoom=7
+  source=document.createElement('canvas');source.width=w*zoom;source.height=h*zoom
+  source.getContext('2d').drawImage(im,x,y,w,h,0,0,w*zoom,h*zoom)
+  canvas.width=source.width;canvas.height=source.height
+  points=p.points.map(pair=>pair.map(v=>(v+.5)*zoom))
+  $('#phase').value=p.phase;$('#pixel').value=referenceScale(p)/zoom
+  $('#voltage').value=200;$('#camera').value=500;$('#tolerance').value=6
+  $('#spotfile').value=''
+  example=(p.figure==='CuSi'?'Cemin et al. · Fig. 5a':'Kim & Ra · Fig. 1d')+' · '+p.phase
+  $('#paperInfo').textContent=T('Ручные метки. Эквивалентные U и L. Калибровка по |Manual markers. Equivalent U and L. Calibrated on |手动标记，等效电压和相机长度。标定反射 ')+p.ref
+  solve()
+ }
  function demo(hex){
+  ++loadId;$('#paperInfo').textContent=''
   source=document.createElement('canvas');source.width=960;source.height=650
   let c=source.getContext('2d')
   c.fillStyle='#091627';c.fillRect(0,0,960,650)
@@ -62,7 +84,7 @@ function spotsUI(){
  $('#spotfile').onchange=async e=>{
   let file=e.target.files[0];if(!file)return
   let img=new Image(),url=URL.createObjectURL(file)
-  try{img.src=url;await img.decode();source=img;example=file.name;detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
+  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;example=file.name;detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
  }
  canvas.onclick=e=>{
   let box=canvas.getBoundingClientRect(),s=canvas.width/box.width,x=(e.clientX-box.left)*s,y=(e.clientY-box.top)*s

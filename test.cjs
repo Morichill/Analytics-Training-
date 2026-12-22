@@ -66,7 +66,7 @@ if(fs.existsSync('scope/js/apt/08/08_xydetector_30.js')){
  console.log('OK: 2701 dataset digests')
 }
 const crystal=require('./crystal.js'),{phases,allowed}=require('./physics.js')
-assert.equal(Object.keys(phases).length,67)
+assert.equal(Object.keys(phases).length,69)
 assert(!allowed('H',0,0,1))
 assert(Math.abs(reflections('w-GaN',...p)[0].angle-32.39)<.03)
 assert.deepEqual(crystal.index([[0,0],[1,1],[2,2]],200,500,.04,2),[])
@@ -93,3 +93,13 @@ assert.equal(fit.count,8)
 assert.deepEqual(fit.axis.map(Math.abs).sort(),[0,1,1])
 assert.equal(new Set(fit.rows.map(x=>x.hkl)).size,8)
 for(const row of fit.rows)assert.equal(row.hkl.split(' ').reduce((s,h,i)=>s+h*fit.axis[i],0),0)
+
+const {published,referenceScale}=require('./published.js')
+for(const [i,sample] of published.entries()){
+ const r=crystal.index(sample.points,200,500,referenceScale(sample),6,sample.phase)[0]
+ assert.deepEqual(r.axis.map(Math.abs).sort(),i===1?[0,1,1]:[0,0,1])
+ if(i===2)assert.equal(r.axis[2],0)
+ assert.equal(r.count,[8,11,10][i])
+ assert(r.error<3)
+ console.log('SAED',sample.phase,r.axis,r.count,r.error)
+}
