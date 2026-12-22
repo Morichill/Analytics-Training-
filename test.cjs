@@ -63,3 +63,31 @@ if(fs.existsSync('scope/js/apt/08/08_xydetector_30.js')){
  }
  console.log('OK: 2701 dataset digests')
 }
+const crystal=require('./crystal.js'),{phases,allowed}=require('./physics.js')
+assert.equal(Object.keys(phases).length,67)
+assert(!allowed('H',0,0,1))
+assert(Math.abs(reflections('w-GaN',...p)[0].angle-32.39)<.03)
+assert.deepEqual(crystal.index([[0,0],[1,1],[2,2]],200,500,.04,2),[])
+for(const bg of [0,255]){
+ const data=new Uint8ClampedArray(100*100*4).fill(bg)
+ for(let i=3;i<data.length;i+=4)data[i]=255
+ for(const x of [25,75])for(const y of [25,75])
+ for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+  const n=((y+i)*100+x+j)*4
+  data.fill(255-bg,n,n+3)
+ }
+ const pts=crystal.spots({width:100,height:100,data},.5)
+ assert.deepEqual(pts[0],[50.5,50.5])
+ assert.equal(pts.length,5)
+}
+const spots110=[[400,400]]
+for(const [h,k,l] of [[1,-1,1],[1,-1,-1],[2,-2,0],[0,0,4]])for(const sign of [-1,1]){
+ const u=(h-k)/Math.SQRT2/5.431,v=l/5.431,g=Math.hypot(u,v)
+ const scale=sign*500*Math.tan(2*Math.asin(g*.025079/2))/.04/g
+ spots110.push([400+scale*u,400-scale*v])
+}
+const fit=crystal.index(spots110,200,500,.04,1,'Si')[0]
+assert.equal(fit.count,8)
+assert.deepEqual(fit.axis.map(Math.abs).sort(),[0,1,1])
+assert.equal(new Set(fit.rows.map(x=>x.hkl)).size,8)
+for(const row of fit.rows)assert.equal(row.hkl.split(' ').reduce((s,h,i)=>s+h*fit.axis[i],0),0)

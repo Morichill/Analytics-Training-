@@ -4,7 +4,7 @@ const t=s=>s.split('|')[lang.selectedIndex]||s.split('|')[0]
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')
 const number=(id,title,value)=>'<label>'+title+'<input type="number" step="any" id="'+id+'" value="'+value+'"></label>'
-const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配']
+const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配','Монокристалл TEM|TEM spots|单晶衍射']
 function sampleLabel(key){
  const [k,signal]=key.split('_')
  const labels={wood:'Древесина|Wood|木材',pollen:'Пыльца|Pollen|花粉',rock:'Порода|Rock|岩石',steel:'Сталь|Steel|钢',composite:'Совмещение|Composite|叠加',bse:'BSE'}
@@ -13,7 +13,8 @@ function sampleLabel(key){
 function render(){
  document.documentElement.lang=['ru','en','zh'][lang.selectedIndex];document.querySelector('footer a').textContent='MyScope / Microscopy Australia · CC BY 4.0 · '+t('Источники|Credits|来源')
  $('nav').innerHTML=nav.map((s,i)=>'<button class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
- $('.toolbar').innerHTML='<strong>'+t(nav[page])+'</strong> / '+(page<2?method+' · '+t(lessons[method][0]):t('Кубические кристаллы|Cubic crystals|立方晶体')+' · 25')
+ $('.toolbar').innerHTML='<strong>'+t(nav[page])+'</strong> / '+(page<2?method+' · '+t(lessons[method][0]):t('Фазы|Phases|物相')+' · '+Object.keys(phases).length)
+ if(page===4)return spotsUI()
  if(page>=2)return diffraction()
  left.innerHTML='<h2>'+t('Методики|Methods|方法')+'</h2>'+Object.keys(lessons).map(m=>'<button class="'+(m===method?'on':'')+'" data-key="'+m+'"><b>'+m+'</b> '+t(lessons[m][0])+'</button>').join('')
  left.querySelectorAll('button').forEach(b=>b.onclick=()=>{method=b.dataset.key;photo=0;render()})
@@ -81,7 +82,7 @@ function diffraction(){
  let xrd=mode==='angle',unit=xrd?'2θ (°)':'R (mm)'
  left.innerHTML='<h2>'+t('Параметры|Parameters|参数')+'</h2><select id="mode">'+options(['XRD','TEM'],xrd?'XRD':'TEM')+'</select> <select id="material">'+options(Object.keys(phases),mat)+'</select><h3 id="cell"></h3>'+
  (xrd?number('lambda','λ (Å)',1.5406):number('kv','U (kV)',200)+number('length','L (mm)',500))
- right.innerHTML='<h2>'+t('Модель|Model|模型')+'</h2><p>d = a / √(h² + k² + l²)</p><p>'+(xrd?'2θ = 2 asin(λ / 2d)':'R = L tan(2 asin(λₑ / 2d))')+'</p><p>'+t('Порошковая модель. Показаны положения линий без расчёта интенсивностей. Приближённые параметры решётки, h²+k²+l² ≤ 100.|Powder model. Line positions only, no intensities. Approximate lattice constants, h²+k²+l² ≤ 100.|粉末模型，仅计算谱线位置，不计算强度。晶格常数为近似值，h²+k²+l² ≤ 100。')+'</p>'
+ right.innerHTML='<h2>'+t('Модель|Model|模型')+'</h2><p id="metric">'+(phases[mat][1]==='H'?'1/d² = 4(h² + hk + k²)/(3a²) + l²/c²':'d = a / √(h² + k² + l²)')+'</p><p>'+(xrd?'2θ = 2 asin(λ / 2d)':'R = L tan(2 asin(λₑ / 2d))')+'</p><p>'+t('Порошковая модель. Показаны положения линий без расчёта интенсивностей. Приближённые параметры решётки, |h|, |k|, |l| ≤ 10.|Powder model. Line positions only, no intensities. Approximate lattice constants, |h|, |k|, |l| ≤ 10.|粉末模型，仅计算谱线位置，不计算强度。晶格常数为近似值，|h|, |k|, |l| ≤ 10。')+'</p>'
  view.innerHTML='<h2>'+unit+'</h2>'
  if(page===2)view.innerHTML+='<canvas width="900" height="490"></canvas><div id="table"></div>'
  else{
@@ -111,7 +112,8 @@ function diffraction(){
  }
  function update(){
  let p=xrd?[+$('#lambda').value,200,500]:[1.5406,+$('#kv').value,+$('#length').value]
- $('#cell').textContent=mat+' · '+phases[mat][1]+' · '+phases[mat][0]+' Å'
+ $('#cell').textContent=mat+' · '+phases[mat][1]+' · '+phases[mat][0]+' Å'+(phases[mat][2]?' · c = '+phases[mat][2]+' Å':'')
+ $('#metric').textContent=phases[mat][1]==='H'?'1/d² = 4(h² + hk + k²)/(3a²) + l²/c²':'d = a / √(h² + k² + l²)'
  let ok=p.every(x=>x>0&&Number.isFinite(x))
  if(page===2){
  let rows=ok?reflections(mat,...p).filter(r=>isFinite(r[mode])):[]

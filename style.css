@@ -55,3 +55,4 @@ aside:first-child button[data-key]{padding:10px 8px;line-height:1.35}
 aside:first-child b{min-width:36px;color:#007d7c}
 input[type=range]{accent-color:#1268ff}
 @media(min-width:1100px){main{grid-template-columns:clamp(235px,19vw,318px) minmax(0,1fr) clamp(295px,22vw,380px)}}
+#results button:not(.on):has(~ .on){background:white;color:inherit;border-color:var(--line)} #results button.on{background:#e8f7f6;color:#006964;border-color:#94d4ce}#stateText{color:var(--muted);margin:8px 0}

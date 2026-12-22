@@ -1,20 +1,44 @@
-// Cubic powder families. Lattice constants in Å, approximate room-temperature values.
+// Powder families. H = hexagonal close-packed basis or wurtzite. Lattice constants in Å, approximate room-temperature values.
 const phases={
  Si:[5.431,'D'],Ge:[5.658,'D'],C:[3.567,'D'],Al:[4.0495,'F'],Cu:[3.615,'F'],
  Ni:[3.524,'F'],Ag:[4.086,'F'],Au:[4.078,'F'],Pt:[3.924,'F'],Pd:[3.89,'F'],
  'α-Fe':[2.8665,'I'],W:[3.165,'I'],Mo:[3.147,'I'],Cr:[2.885,'I'],Ta:[3.306,'I'],
  MgO:[4.212,'F'],NaCl:[5.64,'F'],TiN:[4.24,'F'],TiC:[4.327,'F'],GaAs:[5.653,'F'],
- InP:[5.869,'F'],'3C-SiC':[4.36,'F'],KCl:[6.291,'F'],CaF2:[5.462,'F'],CeO2:[5.411,'F']
+ InP:[5.869,'F'],'3C-SiC':[4.36,'F'],KCl:[6.291,'F'],CaF2:[5.462,'F'],CeO2:[5.411,'F'],
+ // APS 7-ID lattice parameters and Kittel, Introduction to Solid State Physics, Table 3.
+ 'α-Sn':[6.4892,'D'],AlAs:[5.6605,'F'],AlP:[5.451,'F'],AlSb:[6.1355,'F'],
+ 'c-BN':[3.615,'F'],BP:[4.538,'F'],GaP:[5.4512,'F'],GaSb:[6.0959,'F'],
+ InAs:[6.0584,'F'],InSb:[6.4794,'F'],'c-CdS':[5.832,'F'],'c-CdSe':[6.05,'F'],
+ CdTe:[6.482,'F'],'c-ZnS':[5.42,'F'],PbS:[5.9362,'F'],PbTe:[6.462,'F'],
+ 'w-GaN':[3.189,'H',5.185],'w-CdS':[4.16,'H',6.756],'w-ZnS':[3.82,'H',6.26],
+ Ca:[5.58,'F'],V:[3.03,'I'],Sr:[6.08,'F'],Nb:[3.30,'I'],Rh:[3.80,'F'],
+ Ba:[5.02,'I'],Ir:[3.84,'F'],Pb:[4.95,'F'],Th:[5.08,'F'],
+ Be:[2.27,'H',3.59],Mg:[3.21,'H',5.21],Sc:[3.31,'H',5.27],
+ 'α-Ti':[2.95,'H',4.68],Co:[2.51,'H',4.07],Zn:[2.66,'H',4.95],
+ Y:[3.65,'H',5.73],'α-Zr':[3.23,'H',5.15],Ru:[2.71,'H',4.28],
+ Cd:[2.98,'H',5.62],Hf:[3.19,'H',5.05],Re:[2.76,'H',4.46],Os:[2.74,'H',4.32],Tl:[3.46,'H',5.52]
+}
+function allowed(type,h,k,l){
+ const sum=h+k+l
+ if(type==='H')return !(l%2&&(h-k)%3===0)
+ if(type==='I')return sum%2===0
+ return (h-k)%2===0&&(k-l)%2===0&&(type!=='D'||h%2!==0||sum%4===0)
+}
+function reciprocal([a,type,c],h,k,l){
+ return type==='H'?[h/a,(h+2*k)/(Math.sqrt(3)*a),l/c]:[h/a,k/a,l/a]
+}
+function wavelength(kv){
+ const v=kv*1000
+ return 12.2643/Math.sqrt(v*(1+0.97845e-6*v))
 }
 function reflections(material,lambda,kv,length){
- const [a,type]=phases[material],V=kv*1000
- const electron=12.2643/Math.sqrt(V*(1+0.97845e-6*V))
+ const [a,type]=phases[material],hex=type==="H"
+ const electron=wavelength(kv)
  const families=new Map()
- for(let h=1;h<=10;h++)for(let k=0;k<=h;k++)for(let l=0;l<=k;l++){
-   let sum=h+k+l
-   if(type==='I'?sum%2:(h-k)%2||(k-l)%2||(type==='D'&&h%2===0&&sum%4))continue
-   let n=h*h+k*k+l*l,d=a/Math.sqrt(n)
-   if(n>100)continue
+ for(let h=hex?0:1;h<=10;h++)for(let k=0;k<=h;k++)for(let l=0;l<=(hex?10:k);l++){
+   let limit=h*h+k*k+l*l+(hex?h*k:0)
+   if(!limit||limit>100||!allowed(type,h,k,l))continue
+   let d=1/Math.hypot(...reciprocal(phases[material],h,k,l)),n=d.toFixed(9)
    let hkl=[h,k,l].join(' ')
    if(families.has(n)){families.get(n).hkl+=' / '+hkl;continue}
    families.set(n,{hkl,d,angle:360/Math.PI*Math.asin(lambda/(2*d)),radius:length*Math.tan(2*Math.asin(electron/(2*d)))})
@@ -33,4 +57,5 @@ function rank(points,mode,params,tolerance){
   return {name,count:errors.length,error:errors.reduce((a,b)=>a+b,0)/errors.length}
  }).filter(r=>r.count).sort((a,b)=>b.count-a.count||a.error-b.error)
 }
-if(typeof module!=='undefined')module.exports={reflections,rank}
+if(typeof module!=='undefined')module.exports={phases,allowed,reciprocal,wavelength,reflections,rank}
+if(typeof window!=='undefined')window.crystalGeometry={phases,allowed,reciprocal,wavelength}

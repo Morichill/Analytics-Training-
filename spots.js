@@ -1,0 +1,81 @@
+function spotsUI(){
+ const T=t
+ left.innerHTML='<h2>'+T('Условия съёмки|Acquisition|采集参数')+'</h2>'+
+ number('voltage','U (kV)',200)+number('camera','L (mm)',500)+number('pixel','mm / px',.04)+
+ number('tolerance',T('Допуск, %|Tolerance, %|容差 %'),1.5)+
+ '<h3>'+T('Фильтр по фазе|Phase filter|物相筛选')+'</h3><select id="phase"><option value="">'+T('Все фазы|All phases|全部物相')+'</option>'+options(Object.keys(phases).sort())+'</select>'+
+ '<h3>'+T('Разметка|Markers|标注')+'</h3><label>'+T('Порог|Threshold|阈值')+'<input id="cut" type="range" min="5" max="90" value="35"></label>'+
+ '<button id="recognize" class="primary">'+T('Найти пятна|Detect spots|检测斑点')+'</button><button id="recenter">'+T('Указать центр|Set center|标记中心')+'</button><button id="remove">'+T('Очистить|Clear|清除')+'</button>'+
+ '<p>'+T('Проверьте центр (000). Щелчок добавляет или удаляет пятно. Для индексации нужны хотя бы два неколлинеарных рефлекса.|Check the center (000). Click to add or remove a spot. At least two non-collinear reflections are required.|请核对中心 (000)。单击增删斑点。至少需要两个不共线的衍射斑点。')+'</p>'
+ view.innerHTML='<h2>'+T('Электронная дифракция · монокристалл|Single-crystal electron diffraction|单晶电子衍射')+'</h2><div class="row"><input type="file" id="spotfile" accept="image/*"><button id="example">'+T('Пример · Si|Example · Si|示例 · Si')+'</button><button id="hex">GaN [001]</button></div><p id="stateText"></p><canvas id="spotmap"></canvas><h3 id="zone"></h3><div id="indexed"></div>'
+ right.innerHTML='<h2>'+T('Кандидаты|Candidates|候选物相')+'</h2><div id="results"></div><p>'+T('Указаны ось зоны [uvw], доля совпадений и среднеквадратичная относительная ошибка векторов. Симметрично эквивалентные индексы и обратная ось возможны.|Zone axis [uvw], matches and relative vector RMS error. Symmetry-equivalent indices and the reverse axis are possible.|显示晶带轴 [uvw]、匹配数与矢量相对均方根误差。可能存在对称等价指数及反向晶带轴。')+'</p><p>'+T('Проверьте масштаб и независимые отражения. Одна проекция не доказывает состав.|Check the scale and independent reflections. A single projection cannot establish composition.|请核对标定和独立反射。单一投影不能确定成分。')+'</p>'
+ const canvas=$('#spotmap'),ctx=canvas.getContext('2d')
+ let source,points=[],solutions=[],center=false,example=''
+ function show(hit){
+  ctx.drawImage(source,0,0)
+  const size=Math.max(9,canvas.width/65)
+  ctx.font='bold '+size+'px Segoe UI';ctx.lineWidth=size*.14
+  points.forEach(([x,y],i)=>{
+   const row=hit?.rows.find(r=>r.id===i-1)
+   ctx.strokeStyle=i===0?'#ffc355':row?'#44f5d3':'#ff7167'
+   ctx.beginPath();ctx.arc(x,y,size*.76,0,Math.PI*2);ctx.stroke()
+   const label=i===0?'000':row?row.hkl:'?'
+   let w=ctx.measureText(label).width+8,tx=Math.max(0,Math.min(x+size,canvas.width-w)),ty=y<size*1.6?y+size*2:y-size*.5
+   ctx.fillStyle='#07172ce6';ctx.fillRect(tx,ty-size,w,size*1.3);ctx.fillStyle=ctx.strokeStyle;ctx.fillText(label,tx+4,ty)
+  })
+  $('#zone').textContent=hit?hit.name+' · ['+hit.axis.join(' ')+'] · '+hit.count+'/'+(points.length-1):T('Нет решения. Проверьте разметку и калибровку.|No solution. Check markers and calibration.|无解。请检查标记和标定。')
+  $('#indexed').innerHTML=hit?'<table><tr><th>h k l</th><th>x (px)</th><th>y (px)</th><th>d (Å)</th><th>Δ (%)</th></tr>'+hit.rows.map(r=>'<tr><td>'+r.hkl+'</td><td>'+points[r.id+1][0].toFixed(1)+'</td><td>'+points[r.id+1][1].toFixed(1)+'</td><td>'+r.d.toFixed(4)+'</td><td>'+(r.err*100).toFixed(2)+'</td></tr>').join('')+'</table>':''
+  right.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',solutions[i]===hit))
+ }
+ function solve(){
+  center=false
+  $('#stateText').textContent=example+' · '+T('Рефлексы|Spots|斑点')+' '+Math.max(0,points.length-1)
+  solutions=Crystal.index(points,+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value)
+  $('#results').innerHTML=solutions.slice(0,10).map(h=>'<button>'+h.name+' ['+h.axis.join(' ')+'] · '+h.count+'/'+(points.length-1)+' · '+h.error.toFixed(2)+'%</button>').join('')
+  right.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(solutions[i]))
+  show(solutions[0])
+ }
+ function detect(){
+  canvas.width=source.naturalWidth||source.width;canvas.height=source.naturalHeight||source.height
+  ctx.drawImage(source,0,0)
+  points=Crystal.spots(ctx.getImageData(0,0,canvas.width,canvas.height),+$('#cut').value/100)
+  solve()
+ }
+ function demo(hex){
+  source=document.createElement('canvas');source.width=960;source.height=650
+  let c=source.getContext('2d')
+  c.fillStyle='#091627';c.fillRect(0,0,960,650)
+  let cell=phases[hex?'w-GaN':'Si']
+  for(let h=-6;h<=6;h++)for(let k=-6;k<=6;k++){
+   if(!allowed(cell[1],h,k,0))continue
+   let [u,v]=reciprocal(cell,h,k,0),g=Math.hypot(u,v),r=500*Math.tan(2*Math.asin(g*wavelength(200)/2))/.04
+   if(r>302)continue
+   let theta=Math.atan2(v,u)+.24,x=463+r*Math.cos(theta),y=329-r*Math.sin(theta)
+   let glow=c.createRadialGradient(x,y,0,x,y,g?12:19)
+   glow.addColorStop(0,'#fff');glow.addColorStop(.33,'#bdeeff');glow.addColorStop(1,'#73bcff00')
+   c.fillStyle=glow;c.fillRect(x-20,y-20,40,40)
+  }
+  $('#voltage').value=200;$('#camera').value=500;$('#pixel').value=.04;$('#phase').value='';$('#cut').value=35;$('#tolerance').value=1.5
+  $('#spotfile').value='';example=T('Расчётная картина|Simulated pattern|模拟衍射图')+' · '+(hex?'w-GaN':'Si')+' [001]'
+  detect()
+ }
+ $('#spotfile').onchange=async e=>{
+  let file=e.target.files[0];if(!file)return
+  let img=new Image(),url=URL.createObjectURL(file)
+  try{img.src=url;await img.decode();source=img;example=file.name;detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
+ }
+ canvas.onclick=e=>{
+  let box=canvas.getBoundingClientRect(),s=canvas.width/box.width,x=(e.clientX-box.left)*s,y=(e.clientY-box.top)*s
+  if(center||!points.length)points[0]=[x,y]
+  else{
+   let n=points.findIndex(([a,b],i)=>i&&Math.hypot(a-x,b-y)<s*10)
+   if(n<0)points.push([x,y]);else points.splice(n,1)
+  }
+  solve()
+ }
+ $('#recenter').onclick=()=>{center=true;$('#stateText').textContent=T('Щёлкните в центре прямого пучка.|Click the direct beam center.|点击透射斑中心。')}
+ $('#remove').onclick=()=>{points=[];solve();$('#recenter').click()}
+ $('#recognize').onclick=$('#cut').onchange=detect
+ left.querySelectorAll('input[type=number],select').forEach(x=>x.onchange=solve)
+ $('#example').onclick=()=>demo(false);$('#hex').onclick=()=>demo(true);demo(false)
+}
