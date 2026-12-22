@@ -9,9 +9,29 @@ function spotsUI(){
  '<p>'+T('Сверьте центр (000). При нескольких решениях проверьте альтернативы. Щелчок добавляет или удаляет пятно. Для индексации нужны хотя бы два неколлинеарных рефлекса.|Verify the center (000) and any alternatives. Click to add or remove a spot. At least two non-collinear reflections are required.|请核对中心 (000) 和其他候选中心。单击增删斑点。至少需要两个不共线的衍射斑点。')+'</p>'
  view.innerHTML='<h2>'+T('Электронная дифракция · монокристалл|Single-crystal electron diffraction|单晶电子衍射')+'</h2><div class="row"><input type="file" id="spotfile" accept="image/*"><button id="example">'+T('Пример · Si|Example · Si|示例 · Si')+'</button><button id="hex">GaN [001]</button></div><p id="stateText"></p><canvas id="spotmap"></canvas><h3 id="zone"></h3><div id="indexed"></div>'
  right.innerHTML='<h2>'+T('Кандидаты|Candidates|候选物相')+'</h2><div id="results"></div><p>'+T('Указаны ось зоны [uvw], доля совпадений и среднеквадратичная относительная ошибка векторов. Симметрично эквивалентные индексы и обратная ось возможны.|Zone axis [uvw], matches and relative vector RMS error. Symmetry-equivalent indices and the reverse axis are possible.|显示晶带轴 [uvw]、匹配数与矢量相对均方根误差。可能存在对称等价指数及反向晶带轴。')+'</p><p>'+T('Проверьте масштаб и независимые отражения. Одна проекция не доказывает состав.|Check the scale and independent reflections. A single projection cannot establish composition.|请核对标定和独立反射。单一投影不能确定成分。')+'</p>'
+ view.insertAdjacentHTML('beforeend','<button id="report">↓ CSV · '+T('Все отметки|All markers|所有标记')+'</button>')
+ right.insertAdjacentHTML('beforeend','<div id="hexaxis"></div>'+number('uncertainty',T('Погрешность масштаба, %|Scale uncertainty, %|标尺误差 %'),1)+'<p id="spread"></p>')
+ let active=null
+ $('#uncertainty').oninput=()=>show(active)
+ $('#report').onclick=()=>{
+  const header='phase,zone,zone4,U_kV,L_mm,mm_per_pixel,x_px,y_px,hkl,d_A,error_pct,d_min_A,d_max_A,scale_error_pct'
+  const lines=points.map(([x,y],i)=>{
+   const row=active?.rows.find(r=>r.id===i-1),u=+$('#uncertainty').value
+   const range=row?Crystal.bounds(row.d,+$('#voltage').value,u):null
+   return [active?.name,active?.axis.join(' '),active&&phases[active.name][1]==='H'?Crystal.millerBravais(active.axis).join(' '):'',$('#voltage').value,$('#camera').value,$('#pixel').value,x,y,i?row?.hkl:'0 0 0',row?.d,row?100*row.err:'',range?.[0],range?.[1],u].join(',')
+  })
+  const a=document.createElement('a');a.download='SAED.csv'
+  a.href=URL.createObjectURL(new Blob([[header,...lines].join('\n')],{type:'text/csv;charset=utf-8'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
  const canvas=$('#spotmap'),ctx=canvas.getContext('2d')
  let source,points=[],solutions=[],center=false,example=''
  function show(hit){
+  canvas.dataset.origin=JSON.stringify(points[0]||null)
+  active=hit;$('#report').disabled=!points.length
+  $('#hexaxis').textContent=hit&&phases[hit.name][1]==='H'?'[uvw] → [UVTW] · ['+Crystal.millerBravais(hit.axis).join(' ')+']':''
+  const row=hit?.rows[0],range=row&&Crystal.bounds(row.d,+$('#voltage').value,+$('#uncertainty').value)
+  $('#spread').textContent=!hit?'':range?'('+row.hkl+') · d = '+range.map(x=>x.toFixed(4)).join(' … ')+' Å · '+T('только вклад масштаба|scale contribution only|仅考虑标尺误差'):'0 ≤ Δ < 100 %'
   ctx.drawImage(source,0,0)
   const size=Math.max(9,canvas.width/65)
   ctx.font='bold '+size+'px Segoe UI';ctx.lineWidth=size*.14

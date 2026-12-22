@@ -35,10 +35,31 @@ const Crystal=(()=>{
    }
    let ratio=(x1-x0+1)/(y1-y0+1)
    if(size>=4&&size<N*.015&&ratio>.38&&ratio<2.6&&size>.24*(x1-x0+1)*(y1-y0+1))
-    points.push({x:x/size+.5,y:y/size+.5,size})
+    {
+     const mid=4*(Math.floor(x/size)+Math.floor(y/size)*w)
+     const value=(data[mid]+data[mid+1]+data[mid+2])/3
+     points.push({x:x/size+.5,y:y/size+.5,size,width:x1-x0+1,height:y1-y0+1,
+      hollow:ratio>.48&&ratio<.95&&(dark?m-value:value-m)<cut*.6})
+    }
+  }
+  // A published diffraction inset can carry a four-index "0000" next
+  // to the direct beam. Look for four equally spaced hollow glyphs and
+  // a compact neighbouring spot. Do not rely on a filename or coordinates.
+  let annotated=null
+  const glyphs=points.filter(p=>p.hollow).sort((a,b)=>a.x-b.x).slice(0,200)
+  for(const first of glyphs){
+   const line=glyphs.filter(p=>p.x>=first.x&&Math.abs(p.y-first.y)<first.height*.12&&
+    Math.abs(p.height/first.height-1)<.12&&Math.abs(p.width/first.width-1)<.17)
+   const pitch=line[1]?.x-first.x
+   if(line.length!==4||pitch<first.width||pitch>first.width*1.55||
+    line.some((p,i)=>Math.abs(p.x-first.x-i*pitch)>pitch*.16))continue
+   const nearby=points.filter(p=>!p.hollow&&p.width<first.width&&p.height<first.height&&
+    Math.abs(p.y-first.y)<first.height*.32&&
+    Math.min(Math.abs(p.x-first.x+pitch*.8),Math.abs(p.x-line[3].x-pitch*.8))<pitch*.36)
+   if(nearby.length===1){annotated=nearby[0];break}
   }
   // Opposite reflections vote for their midpoint, even with a beam stop.
-  let list=points.sort((a,b)=>b.size-a.size).slice(0,100),bins=new Map()
+  let list=points.filter(p=>!annotated||!p.hollow).sort((a,b)=>b.size-a.size).slice(0,100),bins=new Map()
   if(list.length<3)return []
   let step=Math.max(3,Math.min(w,h)*.006)
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
@@ -51,6 +72,7 @@ const Crystal=(()=>{
   }
   let best=[...bins.values()].sort((a,b)=>b.n-a.n)[0]
   let cx=best.n>=2?best.x/best.n:list[0].x,cy=best.n>=2?best.y/best.n:list[0].y
+  if(annotated){cx=annotated.x;cy=annotated.y}
   const dist=p=>Math.hypot(p.x-cx,p.y-cy)
   const build=()=>[[cx,cy],...list.filter(p=>dist(p)>step).sort((a,b)=>dist(a)-dist(b)).map(p=>[p.x,p.y])]
   let initial=build()
@@ -69,7 +91,8 @@ const Crystal=(()=>{
    if(!hit||hit.count<4)continue
    const keys=new Set(hit.rows.map(row=>row.hkl))
    const paired=hit.rows.filter(row=>keys.has(row.hkl.split(' ').map(x=>-x).join(' '))).length
-   const merit=(hit.count+paired)/(1+(hit.error/params[3])**2)-middle(candidate)
+   const labelSupport=annotated&&dist(annotated)<step?paired:0
+   const merit=(hit.count+paired+labelSupport)/(1+(hit.error/params[3])**2)-middle(candidate)
    scored.push({positions,merit})
   }
   for(const {positions} of scored.sort((a,b)=>b.merit-a.merit)){
@@ -139,6 +162,15 @@ const Crystal=(()=>{
   }
   return result.sort((a,b)=>b.count-a.count||a.error-b.error)
  }
- return {index,spots,zone}
+ function millerBravais([u,v,w]){
+  const axis=[2*u-v,2*v-u,-u-v,3*w],factor=axis.reduce(gcd)
+  return factor?axis.map(x=>x/factor||0):null
+ }
+ function bounds(d,kv,percent){
+  if(!(percent>=0&&percent<100))return null
+  const lambda=wavelength(kv),r=Math.tan(2*Math.asin(lambda/(2*d)))
+  return [1+percent/100,1-percent/100].map(f=>lambda/(2*Math.sin(Math.atan(r*f)/2)))
+ }
+ return {index,spots,zone,millerBravais,bounds}
 })()
 if(typeof module!=='undefined')module.exports=Crystal

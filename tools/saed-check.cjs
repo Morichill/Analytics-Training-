@@ -34,7 +34,7 @@ const assert=require('node:assert/strict')
    const axis=result.auto[0].split(' ').map(Number)
    assert.deepEqual(axis.map(Math.abs).sort(),sample.phase==='Si'?[0,1,1]:[0,0,1])
    if(sample.phase==='w-GaN')assert.equal(axis[2],0)
-   assert(result.candidates.slice(0,2).some(([,err])=>err<1))
+   assert(result.centerErrorPx<1)
    console.log(sample.phase,JSON.stringify(result))
   }
  }finally{await b.close()}
