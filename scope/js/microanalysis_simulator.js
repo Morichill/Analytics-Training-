@@ -13,9 +13,9 @@ let bufferCtx = bufferC.getContext("2d");
 let BSE_micrograph = "images/simulator/microanalysis/micrograph.jpg";
 let colour_map = "images/simulator/microanalysis/phases_colour.svg";
 var image = new Image();
-image.src = BSE_micrograph;
+image.src = offlineImages[BSE_micrograph];
 var image_colour = new Image();
-image_colour.src = colour_map;
+image_colour.src = offlineImages[colour_map];
 let load_images_arr = ['Al-map.jpg', 'bse.jpg', 'Ca-map.jpg', 'composite.jpg', 'elements_6.jpg', 'elements_7.jpg', 'elements_8.jpg', 'elements_9.jpg', 'elements_10.jpg', 'elements_11.jpg', 'elements_13.jpg', 'elements_no_Si.jpg', 'elements_sum.jpg', 'elements.jpg', 'Fe-map.jpg', 'interest.jpg', 'Mg-map.jpg', 'micrograph.jpg', 'minimaps_win.jpg', 'minimaps-composite.jpg', 'minimaps.jpg', 'Na-map.jpg', 'O-map.jpg', 'P-map.jpg', 'S-map.jpg', 'semiquant_6.jpg', 'semiquant_7.jpg', 'semiquant_8.jpg', 'semiquant_9.jpg', 'semiquant_10.jpg', 'semiquant_11.jpg', 'semiquant_13.jpg', 'Ti-map.jpg', 'microanalisys_bkgw_01.svg', 'microanalisys_bkgw_02.svg', 'phases_colour.svg']
 
 let canvas_w = 1816;
@@ -605,3 +605,4 @@ $("#myscope-logo").click(() => {
         toggleAlertOnPhoneSize();
     });
 // ======================= END  ======================== //
+
