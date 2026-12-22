@@ -9,7 +9,7 @@ const Crystal=(()=>{
   const d=c.reduce(gcd)
   return d?c.map(x=>x/d):null
  }
- function spots({width:w,height:h,data},fraction){
+ function spots({width:w,height:h,data},fraction,params=null,alternatives=[]){
   const N=w*h,gray=new Uint8Array(N),hist=new Uint32Array(256)
   for(let i=0;i<N;i++){
    let j=i*4
@@ -52,9 +52,34 @@ const Crystal=(()=>{
   let best=[...bins.values()].sort((a,b)=>b.n-a.n)[0]
   let cx=best.n>=2?best.x/best.n:list[0].x,cy=best.n>=2?best.y/best.n:list[0].y
   const dist=p=>Math.hypot(p.x-cx,p.y-cy)
-  return [[cx,cy],...list.filter(p=>dist(p)>step).sort((a,b)=>dist(a)-dist(b)).map(p=>[p.x,p.y])]
+  const build=()=>[[cx,cy],...list.filter(p=>dist(p)>step).sort((a,b)=>dist(a)-dist(b)).map(p=>[p.x,p.y])]
+  let initial=build()
+  if(!params?.[4]||initial.length<5)return initial
+  // With a known cell, compare inversion centres and candidate direct beams.
+  // Never use saved marker positions to select a centre.
+  const middle=p=>Math.hypot(p.x-w/2,p.y-h/2)/Math.min(w,h)
+  const candidates=[{x:cx,y:cy},...list.slice().sort((a,b)=>middle(a)-middle(b)).slice(0,9),
+   ...[...bins.values()].filter(b=>b.n>=2).sort((a,b)=>b.n-a.n).slice(0,18).map(b=>({x:b.x/b.n,y:b.y/b.n}))]
+  let seen=[],scored=[]
+  for(const candidate of candidates){
+   if(seen.some(p=>Math.hypot(candidate.x-p.x,candidate.y-p.y)<step*.6))continue
+   seen.push(candidate)
+   cx=candidate.x;cy=candidate.y
+   const positions=build(),hit=index(positions,...params,true)[0]
+   if(!hit||hit.count<4)continue
+   const keys=new Set(hit.rows.map(row=>row.hkl))
+   const paired=hit.rows.filter(row=>keys.has(row.hkl.split(' ').map(x=>-x).join(' '))).length
+   const merit=(hit.count+paired)/(1+(hit.error/params[3])**2)-middle(candidate)
+   scored.push({positions,merit})
+  }
+  for(const {positions} of scored.sort((a,b)=>b.merit-a.merit)){
+   const [x,y]=positions[0]
+   if(!alternatives.some(p=>Math.hypot(p[0][0]-x,p[0][1]-y)<step*2))alternatives.push(positions)
+   if(alternatives.length===4)break
+  }
+  return alternatives[0]||initial
  }
- function index(points,kv,L,scale,tolerance,selection=null){
+ function index(points,kv,L,scale,tolerance,selection=null,robust=false){
   if(points.length<3||![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||tolerance>10)return []
   let [cx,cy]=points[0],lambda=wavelength(kv),tol=tolerance/100
   const obs=points.slice(1).map(([x,y],id)=>{
@@ -65,7 +90,7 @@ const Crystal=(()=>{
   let result=[]
   for(const name of selection?[selection]:Object.keys(phases)){
    const cell=phases[name],[a,type,c]=cell,hex=type==='H'
-   let anchors=obs.filter((p,i)=>!obs.slice(0,i).some(q=>Math.abs(p.x*q.y-p.y*q.x)<.035)).slice(0,5)
+   let anchors=obs.filter((p,i)=>!obs.slice(0,i).some(q=>Math.abs(p.x*q.y-p.y*q.x)<.035)).slice(0,robust&&selection?18:5)
    if(anchors.length<2)continue
    let possible=anchors.map(()=>[]),maxG=Math.max(...anchors.map(p=>p.g))/(1-tol)
    let limit=Math.min(10,Math.ceil(maxG*Math.max(a,c||0)))

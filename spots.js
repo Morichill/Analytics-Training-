@@ -6,7 +6,7 @@ function spotsUI(){
  '<h3>'+T('Фильтр по фазе|Phase filter|物相筛选')+'</h3><select id="phase"><option value="">'+T('Все фазы|All phases|全部物相')+'</option>'+options(Object.keys(phases).sort())+'</select>'+
  '<h3>'+T('Разметка|Markers|标注')+'</h3><label>'+T('Порог|Threshold|阈值')+'<input id="cut" type="range" min="5" max="90" value="35"></label>'+
  '<button id="recognize" class="primary">'+T('Найти пятна|Detect spots|检测斑点')+'</button><button id="recenter">'+T('Указать центр|Set center|标记中心')+'</button><button id="remove">'+T('Очистить|Clear|清除')+'</button>'+
- '<p>'+T('Проверьте центр (000). Щелчок добавляет или удаляет пятно. Для индексации нужны хотя бы два неколлинеарных рефлекса.|Check the center (000). Click to add or remove a spot. At least two non-collinear reflections are required.|请核对中心 (000)。单击增删斑点。至少需要两个不共线的衍射斑点。')+'</p>'
+ '<p>'+T('Сверьте центр (000). При нескольких решениях проверьте альтернативы. Щелчок добавляет или удаляет пятно. Для индексации нужны хотя бы два неколлинеарных рефлекса.|Verify the center (000) and any alternatives. Click to add or remove a spot. At least two non-collinear reflections are required.|请核对中心 (000) 和其他候选中心。单击增删斑点。至少需要两个不共线的衍射斑点。')+'</p>'
  view.innerHTML='<h2>'+T('Электронная дифракция · монокристалл|Single-crystal electron diffraction|单晶电子衍射')+'</h2><div class="row"><input type="file" id="spotfile" accept="image/*"><button id="example">'+T('Пример · Si|Example · Si|示例 · Si')+'</button><button id="hex">GaN [001]</button></div><p id="stateText"></p><canvas id="spotmap"></canvas><h3 id="zone"></h3><div id="indexed"></div>'
  right.innerHTML='<h2>'+T('Кандидаты|Candidates|候选物相')+'</h2><div id="results"></div><p>'+T('Указаны ось зоны [uvw], доля совпадений и среднеквадратичная относительная ошибка векторов. Симметрично эквивалентные индексы и обратная ось возможны.|Zone axis [uvw], matches and relative vector RMS error. Symmetry-equivalent indices and the reverse axis are possible.|显示晶带轴 [uvw]、匹配数与矢量相对均方根误差。可能存在对称等价指数及反向晶带轴。')+'</p><p>'+T('Проверьте масштаб и независимые отражения. Одна проекция не доказывает состав.|Check the scale and independent reflections. A single projection cannot establish composition.|请核对标定和独立反射。单一投影不能确定成分。')+'</p>'
  const canvas=$('#spotmap'),ctx=canvas.getContext('2d')
@@ -27,10 +27,19 @@ function spotsUI(){
   $('#indexed').innerHTML=hit?'<table><tr><th>h k l</th><th>x (px)</th><th>y (px)</th><th>d (Å)</th><th>Δ (%)</th></tr>'+hit.rows.map(r=>'<tr><td>'+r.hkl+'</td><td>'+points[r.id+1][0].toFixed(1)+'</td><td>'+points[r.id+1][1].toFixed(1)+'</td><td>'+r.d.toFixed(4)+'</td><td>'+(r.err*100).toFixed(2)+'</td></tr>').join('')+'</table>':''
   right.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',solutions[i]===hit))
  }
+ let robust=false,alternatives=[],choice=0
+ const cycle=document.createElement('button')
+ $('#recenter').before(cycle)
+ function refresh(){
+  cycle.id='cycle';cycle.style.display=alternatives.length<2?'none':''
+  cycle.textContent=T('Сменить центр|Cycle centers|切换中心')+' · '+(choice+1)+'/'+alternatives.length
+ }
+ function resetChoices(){alternatives=[];choice=0;refresh()}
+ cycle.onclick=()=>{if(!alternatives.length)return;choice=(choice+1)%alternatives.length;points=alternatives[choice].slice();refresh();solve()}
  function solve(){
   center=false
   $('#stateText').textContent=example+' · '+T('Рефлексы|Spots|斑点')+' '+Math.max(0,points.length-1)
-  solutions=Crystal.index(points,+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value)
+  solutions=Crystal.index(points,+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value,robust)
   $('#results').innerHTML=solutions.slice(0,10).map(h=>'<button>'+h.name+' ['+h.axis.join(' ')+'] · '+h.count+'/'+(points.length-1)+' · '+h.error.toFixed(2)+'%</button>').join('')
   right.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(solutions[i]))
   show(solutions[0])
@@ -38,7 +47,10 @@ function spotsUI(){
  function detect(){
   canvas.width=source.naturalWidth||source.width;canvas.height=source.naturalHeight||source.height
   ctx.drawImage(source,0,0)
-  points=Crystal.spots(ctx.getImageData(0,0,canvas.width,canvas.height),+$('#cut').value/100)
+  resetChoices();robust=!!$('#phase').value
+  const params=[+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value]
+  points=Crystal.spots(ctx.getImageData(0,0,canvas.width,canvas.height),+$('#cut').value/100,params,alternatives).slice()
+  refresh()
   solve()
  }
  let loadId=0
@@ -54,6 +66,7 @@ function spotsUI(){
   source=document.createElement('canvas');source.width=w*zoom;source.height=h*zoom
   source.getContext('2d').drawImage(im,x,y,w,h,0,0,w*zoom,h*zoom)
   canvas.width=source.width;canvas.height=source.height
+  resetChoices();robust=false;$('#cut').value=35
   points=p.points.map(pair=>pair.map(v=>(v+.5)*zoom))
   $('#phase').value=p.phase;$('#pixel').value=referenceScale(p)/zoom
   $('#voltage').value=200;$('#camera').value=500;$('#tolerance').value=6
@@ -91,6 +104,7 @@ function spotsUI(){
   const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;example=file.name;detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
  }
  canvas.onclick=e=>{
+  resetChoices()
   let box=canvas.getBoundingClientRect(),s=canvas.width/box.width,x=(e.clientX-box.left)*s,y=(e.clientY-box.top)*s
   if(center||!points.length)points[0]=[x,y]
   else{
@@ -100,8 +114,8 @@ function spotsUI(){
   solve()
  }
  $('#recenter').onclick=()=>{center=true;$('#stateText').textContent=T('Щёлкните в центре прямого пучка.|Click the direct beam center.|点击透射斑中心。')}
- $('#remove').onclick=()=>{points=[];solve();$('#recenter').click()}
+ $('#remove').onclick=()=>{resetChoices();points=[];solve();$('#recenter').click()}
  $('#recognize').onclick=$('#cut').onchange=detect
- left.querySelectorAll('input[type=number],select').forEach(x=>x.onchange=solve)
+ left.querySelectorAll('input[type=number],select').forEach(x=>x.onchange=()=>{resetChoices();solve()})
  $('#example').onclick=()=>demo(false);$('#hex').onclick=()=>demo(true);demo(false)
 }
