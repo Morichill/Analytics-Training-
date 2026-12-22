@@ -31,3 +31,22 @@ LM:[
 'Конфокальная микроскопия|Confocal microscopy|共聚焦显微术',
 'Диафрагма подавляет внефокусный свет. При уменьшении отверстия оптический срез становится тоньше, а сигнал слабее.|The pinhole rejects out-of-focus light. A smaller aperture yields a thinner optical section and a weaker signal.|针孔抑制离焦光。缩小针孔使光学切片更薄，信号更弱。',
 'Проверьте отдельные каналы перед интерпретацией совмещённого изображения.|Inspect individual channels before interpreting a merged view.|解读叠加图像之前检查各个通道。']}
+const quizzes={
+SEM:['Какой сигнал чаще используют для изучения рельефа?|Which signal is usually used for surface relief?|通常用哪种信号观察表面形貌？','SE','BSE',0],
+TEM:['Если L увеличилась вдвое при том же напряжении, как изменился радиус кольца?|If L doubles at fixed voltage, what happens to ring radius?|电压不变，L 加倍，环半径如何变化？','× 0.5','× 2',1],
+XRD:['На какой угол θ указывает пик при 2θ = 60°?|What is θ for a peak at 2θ = 60°?|当峰位 2θ = 60° 时，θ 是多少？','30°','60°',0],
+EDS:['Что сравнивают с табличной энергией линии?|What is compared to the tabulated line energy?|将什么与标准谱线能量对比？','Высоту пика|Peak height|峰高','Положение пика|Peak position|峰位',1],
+SPM:['Как более тупое остриё меняет видимую ширину выступа?|How does a blunter tip affect apparent feature width?|较钝的针尖如何影响凸起的表观宽度？','Увеличивает|Increases|增大','Уменьшает|Decreases|减小',0],
+FIB:['Что происходит с числом ионов при удвоении времени и том же токе?|What happens to ion count if time doubles at fixed current?|电流不变，时间加倍，离子数如何变化？','× 1','× 2',1],
+APT:['Какой ион прилетит раньше при одинаковых U и L?|Which ion arrives earlier at the same U and L?|相同电压和距离下哪种离子先到达？','¹²C⁺','⁵⁶Fe⁺',0],
+LM:['Как изменится сигнал при уменьшении конфокальной диафрагмы?|What happens to signal as the pinhole shrinks?|缩小共聚焦针孔时信号如何变化？','Усилится|Stronger|增强','Ослабнет|Weaker|减弱',1]
+}
+function quiz(){
+ const [question,a,b,answer]=quizzes[method]
+ const box=document.createElement('div')
+ box.innerHTML='<h3>'+t('Самопроверка|Quick check|自测')+'</h3><p>'+t(question)+'</p><button>'+t(a)+'</button><button>'+t(b)+'</button><strong aria-live="polite"></strong>'
+ box.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{
+ box.querySelector('strong').textContent=t(i===answer?'Верно|Correct|正确':'Попробуйте ещё раз|Try again|请再试一次')
+ })
+ right.append(box)
+}
