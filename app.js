@@ -5,6 +5,11 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')
 const number=(id,title,value)=>'<label>'+title+'<input type="number" step="any" id="'+id+'" value="'+value+'"></label>'
 const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配']
+function sampleLabel(key){
+ const [k,signal]=key.split('_')
+ const labels={wood:'Древесина|Wood|木材',pollen:'Пыльца|Pollen|花粉',rock:'Порода|Rock|岩石',steel:'Сталь|Steel|钢',composite:'Совмещение|Composite|叠加',bse:'BSE'}
+ return (labels[k]?t(labels[k]):k.replace('-map',''))+(signal?' · '+signal:'')
+}
 function render(){
  document.documentElement.lang=['ru','en','zh'][lang.selectedIndex]
  $('nav').innerHTML=nav.map((s,i)=>'<button class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
@@ -14,10 +19,10 @@ function render(){
  left.querySelectorAll('button').forEach(b=>b.onclick=()=>{method=b.dataset.key;photo=0;render()})
  right.innerHTML='<h2>'+t('Справочник|Handbook|手册')+'</h2><p>'+t(lessons[method][1])+'</p><h3>'+t('Задание|Exercise|练习')+'</h3><p>'+t(lessons[method][2])+'</p>'
  if(page===1)return gallery()
- if(['XRD','EDS','SEM','SPM'].includes(method))right.innerHTML+='<a href="scope/'+method+'_simulator.html?lang='+document.documentElement.lang+'" target="_blank">MyScope · '+method+' (EN) ↗</a>'
+ right.innerHTML+='<a href="scope/'+(method==='LM'?'LFM':method)+'_simulator.html?lang='+document.documentElement.lang+'" class="instrument" target="_blank">▶ '+t('Тренажёр|Simulator|模拟器')+'  · '+method+' ↗</a>'
  quiz();if(method==='XRD')return scan();experiment()
  let root='scope/images/simulator/',files=method==='SEM'?['wood','rock','steel','pollen'].flatMap(x=>['SE','BSE'].map(y=>root+'SEM/'+x+'_'+y+'.jpg')):method==='EDS'?['bse','Ca-map','Si-map','Al-map','Fe-map','O-map','composite'].map(x=>root+'microanalysis/'+x+'.jpg'):atlas[method].map(x=>x.path)
- view.innerHTML='<h2>'+t(lessons[method][0])+'</h2><div id="film"><img></div><label><select id="sample">'+options(files.map((x,i)=>x.startsWith('scope')?x.split('/').pop().split('.')[0]:String(i+1)))+'</select><button id="reset">'+t('Сброс|Reset|重置')+'</button></label>'
+ view.innerHTML='<h2>'+t(lessons[method][0])+'</h2><div id="film"><img></div><label><select id="sample">'+options(files.map((x,i)=>x.startsWith('scope')?sampleLabel(x.split('/').pop().split('.')[0]):String(i+1)))+'</select><button id="reset">'+t('Сброс|Reset|重置')+'</button></label>'
  if(!files.length)return
  let controls=['Масштаб|Zoom|缩放','Яркость|Brightness|亮度','Контраст|Contrast|对比度','Размытие|Blur|模糊']
  view.innerHTML+=controls.map((s,i)=>'<label>'+t(s)+'<input type="range" min="'+(i===0?100:0)+'" max="'+(i===3?10:300)+'" value="'+(i===3?0:100)+'"><output></output></label>').join('')+'<p class="muted" id="source"></p>'
@@ -30,7 +35,7 @@ function render(){
  $('#sample').onchange=()=>{
  let i=$('#sample').selectedIndex
  $('#film img').src=files[i]
- $('#source').textContent=files[i].startsWith('scope')?'MyScope · Microscopy Australia':atlas[method][i].title+' · '+atlas[method][i].id
+ $('#source').textContent=files[i].startsWith('scope')?'MyScope · Microscopy Australia':localText(atlas[method][i].title)+' · '+atlas[method][i].id
  }
  sliders.forEach(x=>x.oninput=adjust)
  $('#reset').onclick=()=>{sliders.forEach(x=>x.value=x.defaultValue);adjust()}
@@ -40,7 +45,7 @@ function gallery(){
  let a=atlas[method],x=a[photo]
  view.innerHTML='<h2>'+method+' · '+(x?photo+1:0)+' / '+a.length+'</h2>'
  if(!x)return
- view.innerHTML+='<article><a target="_blank" href="'+x.path+'"><img src="'+x.path+'"></a><h3>'+esc(x.title)+'</h3><p>'+esc(x.cap)+'</p>'+esc(x.authorString)+' · <a href="https://europepmc.org/articles/'+x.id+'">'+x.id+'</a> · <a href="https://'+x.license+'">CC BY</a></article><div id="list">'+a.map((y,i)=>'<button class="'+(photo===i?'on':'')+'" onclick="photo='+i+';render()"><img loading="lazy" src="'+y.path+'"></button>').join('')+'</div>'
+ view.innerHTML+='<article><a target="_blank" href="'+x.path+'"><img src="'+x.path+'"></a><h3>'+esc(localText(x.title))+'</h3><p>'+esc(localText(x.cap))+'</p>'+esc(x.authorString)+' · <a href="https://europepmc.org/articles/'+x.id+'">'+x.id+'</a> · <a href="https://'+x.license+'">CC BY</a></article><div id="list">'+a.map((y,i)=>'<button class="'+(photo===i?'on':'')+'" onclick="photo='+i+';render()"><img loading="lazy" src="'+y.path+'"></button>').join('')+'</div>'
 }
 function scan(){
  let samples='ABS|316|Al|Cu|BN|Carbon fibre|Glass|Glassy carbon|HOPG|Ni WC|Paper|PE|PP|PS|NaCl|Sand|Si|Sugar|TiC|TiO'.split('|')
@@ -70,6 +75,7 @@ function plot(data,low,high,line){
  })
  c.stroke()
 }
+function localText(v){return (window[lang.selectedIndex===0?'ruText':lang.selectedIndex===2?'zhText':'enText']||{})[v.trim().replace(/\s+/g,' ')]||v}
 lang.onchange=render
 function diffraction(){
  let xrd=mode==='angle',unit=xrd?'2θ (°)':'R (mm)'
@@ -80,7 +86,7 @@ function diffraction(){
  if(page===2)view.innerHTML+='<canvas width="900" height="490"></canvas><div id="table"></div>'
  else{
  left.innerHTML+=number('tol',t('Допуск, %|Tolerance, %|容差 %'),1)+(xrd?number('min','2θ min',10)+number('max','2θ max',90):number('scale','mm / px',0.02))
- view.innerHTML+='<input type="file" accept="image/*" id="file"><p>'+t(xrd?'Обрежьте снимок по границам поля графика. Задайте крайние углы линейной оси и щёлкните по вершинам пиков.|Crop to the plot area. Set both limits of the linear axis and click peak tops.|裁剪到绘图区，输入线性轴的两个端点，点击峰顶。':'Задайте масштаб исходного снимка. Отметьте центр, затем точки на разных кольцах.|Set original image scale. Click the center, then one point on each ring.|输入原图比例。点击中心，再点击各衍射环上的点。')+'</p><canvas hidden></canvas><div class="row"><button id="back">↶ '+t('Отменить|Undo|撤销')+'</button><button id="clear">'+t('Очистить|Clear|清除')+'</button></div><h3>'+unit+' · '+t('через пробел|space separated|空格分隔')+'</h3><input id="manual" style="width:100%" placeholder="'+(xrd?'28.44 47.30 56.12':'4.00 6.53 7.66')+'">'
+ view.innerHTML+='<input type="file" accept="image/*" id="file"><button id="demo">'+t('Пример · Si|Example · Si|示例 · Si')+'</button><p>'+t(xrd?'Обрежьте график по границам осей и задайте диапазон 2θ. Щелчок добавляет или удаляет пик.|Crop to plot bounds and set the linear 2θ range. Click to add or remove a peak.|裁剪至绘图区，设置线性 2θ 范围。单击以添加或删除峰。':'Задайте масштаб детектора. Щелчок меняет разметку колец. Чтобы задать центр вручную, очистите разметку.|Set detector scale. Click to toggle rings. Clear first to mark the center manually.|输入探测器比例。单击可增删衍射环。先清除标记即可手动指定中心。')+'</p><div class="row"><button id="detect" class="primary">'+t('Распознать|Detect|自动识别')+'</button><label>'+t('Порог|Threshold|阈值')+' <input id="threshold" type="range" min="3" max="60" value="12"></label><strong id="feedback"></strong></div><canvas hidden></canvas><div class="row"><button id="back">↶ '+t('Отменить|Undo|撤销')+'</button><button id="clear">'+t('Очистить|Clear|清除')+'</button></div><h3>'+unit+' · '+t('через пробел|space separated|空格分隔')+'</h3><input id="manual" style="width:100%" placeholder="'+(xrd?'28.44 47.30 56.12':'4.00 6.53 7.66')+'">'
  right.innerHTML='<h2>'+t('Кандидаты|Candidates|候选材料')+'</h2><div id="results"></div><p>'+t('Сортировка по числу совпадений, затем по средней относительной ошибке. Проверьте минимум три линии. Отсутствие других линий не штрафуется.|Ranked by matches then mean relative error. Check at least three lines. Missing lines incur no penalty.|按匹配数量及平均相对误差排序。请核对至少三条线。缺失谱线不扣分。')+'</p>'+right.innerHTML
  }
  let canvas=$('canvas'),img,marks=[]
@@ -122,15 +128,51 @@ function diffraction(){
  $('#material').onchange=()=>{mat=$('#material').value;update()}
  document.querySelectorAll('main input:not([type=file])').forEach(e=>e.oninput=()=>{if(['scale','min','max'].includes(e.id))measure();update()})
  if(page===3){
+
+ function analyze(){
+  if(!img)return
+  let ctx=canvas.getContext('2d')
+  ctx.drawImage(img,0,0)
+  marks=detectPattern(ctx.getImageData(0,0,canvas.width,canvas.height),xrd,+$('#threshold').value/100)
+  $('#feedback').textContent=marks.length?t('Найдено|Detected|已检测')+' · '+(marks.length-(xrd?0:1)):t('Нет линий. Разметьте вручную.|No lines. Mark manually.|未找到，请手动标记。')
+  measure();update()
+ }
+ $('#detect').onclick=analyze
+ $('#threshold').onchange=analyze
+ $('#demo').onclick=()=>{
+  let src=document.createElement('canvas'),c=src.getContext('2d')
+  src.width=1080;src.height=650
+  c.fillStyle=xrd?'#fff':'#121b27';c.fillRect(0,0,1080,650)
+  c.strokeStyle=xrd?'#155cb4':'#e0e9fa';c.lineWidth=3
+  if(xrd){
+   $('#min').value=10;$('#max').value=80;$('#lambda').value=1.5406
+   let data=x_data.map((x,i)=>[x,y_data[16][i][0]]).filter(([x])=>x>=10&&x<=80)
+   let max=Math.max(...data.map(x=>x[1]))
+   c.beginPath()
+   for(let [x,y] of data)c.lineTo((x-10)*1080/70,625-590*y/max)
+   c.stroke()
+  }else{
+   $('#scale').value=.04;$('#kv').value=200;$('#length').value=500
+   for(let {radius} of reflections('Si',1.5406,200,500).slice(0,6)){
+    c.beginPath();c.arc(502,321,radius/.04,0,Math.PI*2);c.stroke()
+   }
+  }
+  $('#file').value='';img=src;canvas.width=1080;canvas.height=650;canvas.hidden=false;analyze()
+ }
  $('#file').onchange=async e=>{
  let file=e.target.files[0];if(!file)return
  let url=URL.createObjectURL(file),im=new Image();im.src=url
- try{await im.decode();img=im;canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;canvas.hidden=false;marks=[];measure();update()}
+ try{await im.decode();img=im;canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;canvas.hidden=false;analyze()}
  catch{alert(t('Ошибка чтения|Cannot read image|无法读取图像'))}finally{URL.revokeObjectURL(url)}
  }
- canvas.onclick=e=>{let r=canvas.getBoundingClientRect();marks.push([(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]);measure();update()}
+ canvas.onclick=e=>{
+  let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height
+  let close=marks.findIndex(([u,v],i)=>Math.abs(xrd?x-u:i===0?Infinity:Math.hypot(x-marks[0][0],y-marks[0][1])-Math.hypot(u-marks[0][0],v-marks[0][1]))<6*canvas.width/r.width)
+  if(close<0)marks.push([x,y]);else marks.splice(close,1)
+  $('#feedback').textContent='';measure();update()
+ }
  $('#back').onclick=()=>{marks.pop();measure();update()}
- $('#clear').onclick=()=>{marks=[];$('#manual').value='';measure();update()}
+ $('#clear').onclick=()=>{$('#feedback').textContent='';marks=[];$('#manual').value='';measure();update()}
  }
  update()
 }

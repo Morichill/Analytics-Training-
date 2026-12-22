@@ -15,7 +15,7 @@ function LFM_step_1() {
     $("#confocal").toggleClass("totally-hidden", true);
     $("#sted").toggleClass("totally-hidden", true);
     $("#smlm").toggleClass("totally-hidden", true);
-    lightPath.innerHTML = bf_lightpath;
+    lightPath.innerHTML = bf_lightpath.replace(/@import[^;]+;/g,'');
     $('.fluorescence-labels').toggleClass('totally-hidden', true);
     $('.polar-labels').toggleClass('totally-hidden', true);
     $('.dark-labels').toggleClass('totally-hidden', true);
@@ -224,7 +224,7 @@ function LFM_step_25() {
     $("#confocal").toggleClass("totally-hidden", true);
     $("#sted").toggleClass("totally-hidden", true);
     $("#smlm").toggleClass("totally-hidden", true);
-    lightPath.innerHTML = bf_lightpath;
+    lightPath.innerHTML = bf_lightpath.replace(/@import[^;]+;/g,'');
     $('.bf-labels').toggleClass('totally-hidden', true);
     $('.polar-labels').toggleClass('totally-hidden', true);
     $('.fluorescence-labels').toggleClass('totally-hidden', false);
@@ -1946,7 +1946,7 @@ function LFM_step_202() {
 
 function LFM_step_203() {
     display_instruction();
-    lightPath.innerHTML = dic_lightpath;
+    lightPath.innerHTML = dic_lightpath.replace(/@import[^;]+;/g,'');
     $("div.mode-item").toggleClass("current-control", false);
     $("#bf").toggleClass("totally-hidden", false);
     $("#confocal").toggleClass("totally-hidden", true);
@@ -2068,7 +2068,7 @@ function LFM_step_216() {
 
 function LFM_step_217() {
     display_instruction();
-    lightPath.innerHTML = dic_lightpath;
+    lightPath.innerHTML = dic_lightpath.replace(/@import[^;]+;/g,'');
     $("div.mode-item").toggleClass("current-control", false);
     $("#bf").toggleClass("totally-hidden", false);
     $("#confocal").toggleClass("totally-hidden", true);
@@ -2309,7 +2309,7 @@ function LFM_step_240() {
 function LFM_step_241() {
     display_instruction();
     console.log({polar_rock_bool});
-    lightPath.innerHTML = bf_lightpath;
+    lightPath.innerHTML = bf_lightpath.replace(/@import[^;]+;/g,'');
     $('.bf-labels').toggleClass('totally-hidden', true);
     $('.fluorescence-labels').toggleClass('totally-hidden', true);
     $('.polar-labels').toggleClass('totally-hidden', false);
@@ -2413,7 +2413,7 @@ function LFM_step_249() {
 
 function LFM_step_250() {
     display_instruction();
-    lightPath.innerHTML = dic_lightpath;
+    lightPath.innerHTML = dic_lightpath.replace(/@import[^;]+;/g,'');
     dragPattern(".dragsample", "684 626", next_step);
     $('.petri-phase-labels').toggleClass('totally-hidden', true);
     $('.petri-dic-labels').toggleClass('totally-hidden', true);
@@ -2702,3 +2702,4 @@ function LFM_step_277() {
       localStorage.setItem('Conf_end', "completed");
   }
 }
+

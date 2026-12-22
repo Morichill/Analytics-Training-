@@ -165,7 +165,7 @@ fieldset .ui-widget-content .ui-state-default,
 html .ui-button.ui-state-disabled:hover,
 html .ui-button.ui-state-disabled:active {
     border: 1px solid #948e8d;
-    background: #ede4d4 url("/images/simulator/APT/btn_drop.png") 0 47% repeat-x;
+    background: #ede4d4 url("../images/simulator/APT/btn_drop.png") 0 47% repeat-x;
     font-weight: normal;
     color: #3f3731;
 }
@@ -173,7 +173,7 @@ html .ui-button.ui-state-disabled:active {
 fieldset .ui-button:hover,
 fieldset .ui-button:focus {
     border: 1px solid #b9b0a4;
-    background: #f5f0e5 url("/images/simulator/APT/btn_drop_hov.png") 0 47% repeat-x;
+    background: #f5f0e5 url("../images/simulator/APT/btn_drop_hov.png") 0 47% repeat-x;
     font-weight: normal;
     color: #5f482b;
 }
@@ -184,7 +184,7 @@ a.ui-button:active,
 .ui-button:active,
 .ui-button.ui-state-active:hover {
     border: 1px solid #b9b0a4;
-    background: #f4f0ec url("/images/simulator/APT/ui-bg_highlight-hard_100_f4f0ec_1x100.png") 50% 50% repeat-x;
+    background: #f4f0ec url("../images/simulator/APT/ui-bg_highlight-hard_100_f4f0ec_1x100.png") 50% 50% repeat-x;
     font-weight: 700;
     color: #7b664b;
     cursor: pointer;
@@ -202,7 +202,7 @@ a.ui-button:active,
 .ui-state-focus .ui-icon,
 .ui-button:hover .ui-icon,
 .ui-button:focus .ui-icon {
-    background-image: url("/images/simulator/APT/arrow_drop.png");
+    background-image: url("../images/simulator/APT/arrow_drop.png");
 }
 
 span.ui-state-disabled {
@@ -211,7 +211,7 @@ span.ui-state-disabled {
 }
 
 .ui-button .ui-icon {
-    background-image: url("/images/simulator/APT/arrow_drop.png");
+    background-image: url("../images/simulator/APT/arrow_drop.png");
 }
 
 /* positioning */

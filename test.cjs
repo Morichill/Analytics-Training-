@@ -25,3 +25,21 @@ for(let m of ['SEM','XRD','EDS','SPM']){
  for(let [,file] of html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g))assert(fs.existsSync('scope/'+file),file)
 }
 console.log('OK: diffraction, 160 atlas entries, 20 profiles, simulator imports')
+const detect=require('./detect.js')
+for(let xrd of [true,false]){
+ const width=512,height=460,data=new Uint8ClampedArray(width*height*4)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const v=xrd?(Math.abs(y-405+[118,232,296].reduce((s,c)=>s+310*Math.exp(-((x-c)**2)/20),0))<2?0:255):
+   [56,103,156].some(r=>Math.abs(Math.hypot(x-241,y-250)-r)<2)?220:15
+  data.set([v,v,v,255],(y*width+x)*4)
+ }
+ let points=detect({width,height,data},xrd)
+ if(!xrd){
+  let [x,y]=points.shift()
+  assert(Math.hypot(x-241,y-250)<2)
+  points=points.map(([u,v])=>[Math.hypot(u-x,v-y)])
+ }
+ assert.equal(points.length,3)
+ points.forEach(([u],i)=>assert(Math.abs(u-(xrd?[118,232,296]:[56,103,156])[i])<2))
+}
+console.log('OK: trace peaks, off-center diffraction rings')

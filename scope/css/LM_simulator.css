@@ -2242,7 +2242,7 @@ span#dwell-label-3 {
 #smlm-exposure-button.ui-button .ui-icon,
 #smlm-imgsize-button.ui-button .ui-icon,
 #smlm-display-button.ui-button .ui-icon {
-    background-image: url(/images/simulator/arrow_drop_up.png);
+    background-image: url(../images/simulator/arrow_drop_up.png);
 }
 
 .sted-compare-zoom::-webkit-scrollbar {

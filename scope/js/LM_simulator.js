@@ -204,7 +204,7 @@ const do_when_loaded = (max, str_id, images_arr) => {
                 $("#modal-loading").toggleClass("totally-hidden", true);
                 conf_lightPath.innerHTML = confocal_lightpath;
                 smlm_lightPath.innerHTML = smlm_lightpath;
-                sted_lightPath.innerHTML = sted_lightpath;
+                sted_lightPath.innerHTML = sted_lightpath.replace(/@import[^;]+;/g,'');
             }
             break;
         default:
@@ -5714,3 +5714,4 @@ document.body.onkeyup = function (e) {
     $(window).resize(function() {
         toggleAlertOnPhoneSize();
     });
+
