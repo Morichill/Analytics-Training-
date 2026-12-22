@@ -162,3 +162,28 @@ assert.deepEqual(crystal.millerBravais([0,0,1]),[0,0,0,1])
 const interval=crystal.bounds(3.135,200,1)
 assert(interval[0]<3.135&&interval[1]>3.135)
 assert.equal(crystal.bounds(3,200,100),null)
+
+{
+ const T=require('./transport.js'),p={...T.defaults,count:200}
+ const flat={...p,shape:4,height:50},g=T.grid(flat)
+ assert.deepEqual(T.trace(g,[12,12,0],[0,0,1]),[{a:0,t:0,b:12},{a:1,t:12,b:22},{a:2,t:22,b:32}])
+ assert.deepEqual(T.trace(g,[12,12,32],[0,0,-1]).map(q=>q.a),[2,1,0])
+ assert.equal(T.trace(g,[0,0,0],[1,1,1]).at(-1).b,32)
+ for(const shape of [0,1,2,3,4])assert(T.grid({...p,shape}).cells.includes(1))
+ const a=T.run(p)
+ assert.deepEqual(T.run(p),a)
+ assert(a.spectra.every(row=>row.some(v=>v>0)))
+ for(const {energies,points,order} of a.tracks){
+  assert.equal(points.length,order+2)
+  assert(energies.every((e,i)=>e>20&&(!i||e<=energies[i-1])))
+  assert(points.flat().every(x=>x>=-1e-10&&x<=32+1e-10))
+ }
+ const mono={...flat,theta:180,order:1,layers:p.layers.map(x=>({...x,S:0,name:'Si'}))}
+ const elastic=T.run(mono)
+ assert.equal(elastic.spectra.length,1)
+ for(const r of elastic.tracks)assert(Math.abs(r.energies.at(-1)-p.E*(24/32)**2)<1e-8)
+ assert.equal(elastic.spectra[0].filter(x=>x>0).length,1)
+ assert.equal(T.run({...p,layers:p.layers.map(x=>({...x,density:0}))}).tracks.length,0)
+ assert.throws(()=>T.run({...p,cut:0}))
+ console.log('3D geometry, elastic limit, energy, vacuum, reproducibility OK')
+}

@@ -68,3 +68,5 @@ input[type=range]{accent-color:#1268ff}
 summary{cursor:pointer;color:#1268ff;padding:7px 0}
 
 #dose{width:148px} #layers summary{font-size:12px}
+
+label[hidden]{display:none}
