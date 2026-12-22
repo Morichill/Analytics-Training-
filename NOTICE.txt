@@ -18,3 +18,10 @@ https://myscope.training/APT_simulator.html
 https://myscope.training/FIB_simulator.html
 https://myscope.training/LFM_simulator.html
 Source paths relative to https://myscope.training/ are listed in tools/data.txt. The desktop edition includes local copies. Instrument prompts, interface strings and article titles and captions were translated or adapted for this edition with the help of Argos Translate English to Russian and English to Chinese 1.9 models. See https://github.com/argosopentech/argospm-index. These translations are unofficial and may contain errors. Original authors did not review them.
+
+Experimental teaching examples, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Cemin et al., Epitaxial growth of Cu(001) thin films onto Si(001) using a single-step HiPIMS process, Fig. 5a. https://pmc.ncbi.nlm.nih.gov/articles/PMC5431785/
+Kim and Ra, Modeling and Epitaxial Growth of Homogeneous Long-InGaN Nanowire Structures, Fig. 1d. https://doi.org/10.3390/nano11010009
+Original JPEGs retained. In-app crops enlarged and annotated with manual spot positions and calculated indices.
+TiNx calibration https://doi.org/10.1107/S0021889875009545
+TiOx film parameters https://doi.org/10.1021/acsanm.5c05039
