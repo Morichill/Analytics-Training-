@@ -49,6 +49,7 @@ track(14676,[3,6,8,11,12],'Crystal.bounds · test.cjs · GUIDE.md')
 track(14826,[3,6,8,11,12],'Crystal.millerBravais · test.cjs · GUIDE.md')
 track(14901,[3,8,11],'spots.js · SAED.csv')
 track(14951,[1,3,4,6,7,8,9,10,11,12,13,20],'docs/video-review.csv · scope/video.js · tools/video.cjs · GUIDE.md')
+track(14951,[18],'tools/video-keyboard.cjs')
 for(const start of [14651,14676,14826,14951])track(start,[22],'docs/acceptance/0.7.2 · tools/acceptance.cjs')
 for(const [slug,[group,title,url]] of topics)for(const [phase,action,accept] of tasks){
  rows.push([String(rows.length).padStart(5,'0'),group,title,phase,action+' — '+title,accept,url,evidence.has(rows.length)?'Реализовано · '+evidence.get(rows.length):'К проверке'])
