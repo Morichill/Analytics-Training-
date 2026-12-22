@@ -21,7 +21,16 @@ const {chromium}=require('playwright'),assert=require('node:assert')
     await p.click('#'+id)
     const file=await (await download).path(),s=require('fs').readFileSync(file,'utf8')
     if(id==='paths3')assert(JSON.parse(s).tracks.some(x=>x.order===5))
-    else assert.equal(s.split('\n').length,401)
+    else {
+     const rows=s.trim().split('\n').slice(1).map(l=>l.split(',').map(Number))
+     assert.equal(rows.length,400)
+     const spectrum='keV,intensity\n'+rows.map(([energy,...orders])=>[energy,orders.reduce((a,b)=>a+b,0)*5].join(',')).join('\n')
+     await p.locator('details > summary').click()
+     await p.setInputFiles('#reference3',{name:'reference.csv',mimeType:'text/csv',buffer:Buffer.from(spectrum)})
+     await p.waitForFunction(()=>document.querySelector('#match3').value.includes('0.00 %'))
+     await p.click('#clear3')
+     assert.equal(await p.locator('#match3').textContent(),'')
+    }
    }
    await p.click('#backRBS')
   }

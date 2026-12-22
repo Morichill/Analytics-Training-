@@ -17,14 +17,15 @@ function transportUI(){
  view.innerHTML='<div class="row"><button id="run3" class="primary">'+t('Рассчитать|Simulate|模拟')+'</button><strong id="status3" role="status"></strong><button id="save3">↓ CSV</button><button id="paths3">↓ JSON</button></div>'+
  '<canvas id="scene" width="920" height="420"></canvas><div class="row">'+
  [['rotation','Поворот|Rotation|旋转',360,36],['slice','Срез Y|Y cut|Y 切面',32,32],['track','Порядок|Order|阶数',6,3]].map(([k,title,max,value])=>'<label>'+t(title)+' <output></output><input type="range" min="'+(k==='rotation'?0:1)+'" max="'+max+'" id="'+k+'" value="'+value+'"></label>').join('')+'</div>'+
- '<canvas id="spectrum3" width="920" height="268"></canvas><p id="yield3"></p><p>'+t('Линии показывают примеры путей выбранного порядка. Срез меняет только вид. Сравните спектры с порами и без них при одном зерне генератора.|Lines show sample paths of the selected order. The cut affects only the view. Compare porous and solid films with the same seed.|线条表示所选阶数的轨迹示例。切面仅影响显示。请用相同的随机种子比较多孔膜与致密膜的能谱。')+'</p><p>'+
+ '<canvas id="spectrum3" width="920" height="268"></canvas><p id="yield3"></p><details><summary>'+t('Сравнить с PowerMEIS или измерением|Compare with PowerMEIS or measured data|与 PowerMEIS 或实测谱比较')+'</summary><label>'+t('Энергия (кэВ) и интенсивность, два столбца|Energy (keV) and intensity, two columns|能量（keV）与强度，两列')+' <input id="reference3" type="file" accept=".dat,.csv,.txt"></label><button id="clear3">'+t('Очистить|Clear|清除')+'</button><output id="match3" role="status"></output></details><p>'+t('Линии показывают примеры путей выбранного порядка. Срез меняет только вид. Сравните спектры с порами и без них при одном зерне генератора.|Lines show sample paths of the selected order. The cut affects only the view. Compare porous and solid films with the same seed.|线条表示所选阶数的轨迹示例。切面仅影响显示。请用相同的随机种子比较多孔膜与致密膜的能谱。')+'</p><p>'+
  t('Учебная модель. Нормальное падение, конечный объём, постоянное торможение. Учитываются отдельные резерфордовские столкновения от θ min, остановка при 20 кэВ. Нет малоугловой диффузии и отклика детектора. Параметры условны.|Teaching model with normal incidence, finite volume and constant stopping. Discrete Rutherford events above θ min, tracking ends at 20 keV. Small-angle diffusion and detector response omitted. Illustrative parameters.|教学模型采用法向入射、有限体积和恒定阻止本领。仅模拟散射角达到 θ min 的离散卢瑟福碰撞，能量降至 20 keV 时终止。不含小角扩散及探测器响应。参数仅供演示。')+'</p>'
  const val=k=>+$('#p'+k).value
- let data,p
+ let data,p,reference
+ const referenceInput=$('#reference3'),match=$('#match3')
  function scene(){
   if(!data)return
   const c=$('#scene').getContext('2d'),a=+$('#rotation').value*Math.PI/180,u=Math.cos(a),v=Math.sin(a),cut=+$('#slice').value,order=+$('#track').value
-  for(const slider of view.querySelectorAll('input'))slider.previousElementSibling.value=slider.value
+  for(const slider of view.querySelectorAll('input[type=range]'))slider.previousElementSibling.value=slider.value
   c.fillStyle='#102239';c.fillRect(0,0,920,420)
   const project=([x,y,z])=>[460+9*((x-16)*u-(y-16)*v),200+8*(z-16)+3.6*((x-16)*v+(y-16)*u)]
   const faces=[],cell=([x,y,z])=>x<0||x>=n||y<0||y>=cut||z<0||z>=n?0:data.g.cells[x+n*y+n*n*z]
@@ -58,6 +59,20 @@ function transportUI(){
   c.fillStyle='#ddd';c.fillText(peak.toExponential(2),6,26)
   for(let i=0;i<=5;i++){const x=90+155*i;c.fillText((p.E*i/5).toFixed(1),x-14,250);c.fillRect(x,220,1,6)}
   c.fillText('E (keV)',8,250)
+  match.textContent=''
+  if(reference){
+   try{
+    const energies=Array.from(sum,(_,i)=>(i+.5)*p.E/sum.length)
+    const result=Ion.compare({energies,map:[{counts:sum}]},reference)
+    if(!(result.scale>0))throw Error(t('Сигналы не перекрываются|Signals do not overlap|信号无重叠'))
+    const factor=result.scale*peak
+    c.strokeStyle='#ff74cf';c.lineWidth=2
+    c.save();c.beginPath();c.rect(90,27,775,193);c.clip();c.beginPath()
+    for(const [energy,,count] of result.pairs)c.lineTo(90+775*energy/p.E,220-190*count/factor)
+    c.stroke();c.restore()
+    match.textContent=t('Розовая кривая · эталон после масштабирования|Pink curve · scaled reference|粉色曲线 · 缩放后的参考谱')+' · '+t('Относит. СКО|Relative RMS error|相对均方根误差')+' '+(result.relative*100).toFixed(2)+' % · N = '+result.pairs.length
+   }catch(e){match.textContent=e.message}
+  }
   const labels=[]
   ;[sum,...data.spectra].forEach((arr,k)=>{
    c.strokeStyle=colors[k];c.lineWidth=k?1.8:4;c.beginPath()
@@ -68,6 +83,7 @@ function transportUI(){
  }
  function dirty(){
   data=null
+  match.textContent=''
   $('#save3').disabled=$('#paths3').disabled=true
   $('#status3').textContent=t('Обновите расчёт|Recalculate|请重新计算')
   const shape=$('#pshape').selectedIndex
@@ -100,7 +116,16 @@ function transportUI(){
  $('#save3').onclick=()=>save('RBS-3D.csv',['keV,'+data.spectra.map((_,i)=>'order_'+(i+1)).join(','),...Array.from(data.spectra[0],(_,i)=>[(i+.5)*p.E/data.spectra[0].length,...data.spectra.map(x=>x[i])].join(','))].join('\n'))
  $('#paths3').onclick=()=>save('RBS-3D.json',JSON.stringify({parameters:p,gridSize:n,pointUnit:'voxel',energyUnit:'keV',tracks:data.tracks}))
  for(const el of document.querySelectorAll('aside input,aside select'))el.oninput=dirty
- for(const el of view.querySelectorAll('input'))el.oninput=scene
+ for(const el of view.querySelectorAll('input[type=range]'))el.oninput=scene
+ referenceInput.onchange=async()=>{
+  const file=referenceInput.files[0]
+  if(!file)return
+  try{
+   reference=Ion.parse((await file.text()).replace(/^\uFEFF?\s*(?:keV|energy)[^\r\n]*\r?\n/i,''))
+   if(referenceInput.isConnected&&data)spectrum()
+  }catch(e){if(referenceInput.isConnected){reference=null;if(data)spectrum();match.textContent=e.message}}
+ }
+ $('#clear3').onclick=()=>{referenceInput.value='';reference=null;match.textContent='';if(data)spectrum()}
  $('#run3').onclick=calculate;$('#reset3').onclick=transportUI;$('#backRBS').onclick=rbsUI
  calculate()
 }
