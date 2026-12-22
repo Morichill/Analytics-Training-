@@ -221,8 +221,11 @@ assert.equal(crystal.bounds(3,200,100),null)
  assert(Math.abs(loss(500,185)-(600*Math.exp(-.185)-100))<1e-9)
  const p=require('./ion-benchmarks.js').niAu1500
  const spectrum=ion.simulate(p)
- assert(spectrum.edges[0].high>1150&&spectrum.edges[1].high>1388)
- assert(spectrum.edges[2].high>874&&spectrum.edges[2].high<877)
+ const edge=(symbol,number)=>spectrum.edges.find(r=>r.symbol===symbol&&r.number===number).high
+ assert(edge('Ni',58)>1157&&edge('Ni',58)<1161)
+ assert(edge('Au')>1388)
+ assert(edge('Si',28)>874&&edge('Si',28)<877)
+ assert(edge('Si',30)>edge('Si',28))
  assert(spectrum.map[0].counts.every(v=>Number.isFinite(v)&&v>=0))
  console.log('Rutherford normalization, Molière, tabulated stopping, and 1.5 MeV preset OK')
 }

@@ -4,7 +4,7 @@ function ionUI(){
  const select=(key,label,list)=>'<label>'+T(label)+'<select id="'+key+'">'+options(list)+'</select></label>'
  const btn=(id,label)=>'<button id="'+id+'">'+T(label)+'</button>'
  const num=(key,label,val)=>number(key,T(label),val)
- const basic={beam:4,E:2000,tilt:0,angle:165,span:20,angles:15,low:0,high:2000,bins:800,dose:1e12,omega:1,res:15,flight:1,tail:0,bohr:true,screening:'rutherford',astar:false,method:'Σ',detector:'SSD',samples:160,seed:42,
+ const basic={beam:4,E:2000,tilt:0,angle:165,span:20,angles:15,low:0,high:2000,bins:800,dose:1e12,omega:1,res:15,flight:1,tail:0,bohr:true,screening:'rutherford',astar:false,natural:false,method:'Σ',detector:'SSD',samples:160,seed:42,
   layers:[{name:'GaN',depth:80,density:88,stop:.35,x:1},{name:'Si',depth:300,density:50,stop:.2,x:1}]}
  left.innerHTML=btn('simple','← Базовая модель|← Basic model|← 基础模型')+
  btn('preset80','Au/Si · 80 keV')+btn('preset1500','Ni/Au/Si · 1.5 MeV')+
@@ -16,15 +16,15 @@ function ionUI(){
  '<h3>'+T('Гистограмма|Histogram|直方图')+'</h3>'+num('low','E min (keV)',0)+num('high','E max (keV)',2000)+num('bins','Каналы|Bins|道数',800)+
  select('method','Расчёт|Integration|积分方式',['Σ','MC'])+
  num('samples','Nᵣ',160)+num('seed','Seed',42)+num('tail','τ (keV)',0)+
- '<label>'+T('Сечение|Cross section|散射截面')+'<select id="screening"><option value="rutherford">Rutherford</option><option value="lecuyer">L’Ecuyer</option><option value="moliere">Molière</option></select></label><label>ASTAR · ⁴He / Au, Si<input type="checkbox" id="astar"></label><label>Bohr<input type="checkbox" id="bohr" checked></label><p id="unit"></p>'
+ '<label>'+T('Сечение|Cross section|散射截面')+'<select id="screening"><option value="rutherford">Rutherford</option><option value="lecuyer">L’Ecuyer</option><option value="moliere">Molière</option></select></label><label>ASTAR · ⁴He / Au, Si<input type="checkbox" id="astar"></label><label>'+T('Природные изотопы Ni, Si|Natural Ni and Si isotopes|Ni、Si 天然同位素')+'<input type="checkbox" id="natural"></label><label>Bohr<input type="checkbox" id="bohr" checked></label><p id="unit"></p>'
  view.innerHTML='<div class="row"><h2>RBS · '+T('Энергия и угол|Energy and angle|能量与角度')+'</h2>'+btn('go','▶ Рассчитать|▶ Run|▶ 计算')+btn('exportMap','↓ CSV')+'</div><p id="message" role="status"></p><canvas id="profile" width="900" height="345"></canvas><canvas id="anglemap" width="900" height="215"></canvas><p id="readout"></p><div id="bounds"></div>'
  right.innerHTML='<h2>'+T('От поверхности вглубь|Surface to bulk|从表面到内部')+'</h2><div id="layers"></div>'+btn('addLayer','＋ Слой|＋ Layer|＋ 添加层')+
  '<details><summary>'+T('Эксперимент · CSV|Experiment · CSV|实验数据 · CSV')+'</summary><p>'+T('Два столбца без заголовка. Энергия в кэВ по возрастанию и отсчёты. Разделитель — запятая, десятичная точка.|Two columns without headers. Increasing energy in keV and counts. Use comma separators and decimal points.|两列无表头数据。能量按升序排列（keV），第二列为计数。逗号分列，小数点用点。')+'</p><input type="file" id="expFile" accept=".csv,.txt"><textarea id="exp" rows="4" placeholder="100,12&#10;110,24"></textarea>'+btn('clearExp','Очистить|Clear|清除')+num('dmin','d min (nm)',20)+num('dmax','d max (nm)',140)+btn('fitDepth','Подобрать толщину плёнки|Fit film thickness|拟合膜厚')+'<p id="fitResult"></p></details><h3>'+T('Проект|Project|项目')+'</h3>'+btn('save','↓ JSON')+'<input type="file" id="load" accept=".json"><p>'+T('α от нормали, β = 180° − θ − α. Δθ — полный диапазон. Ω относится к каждой строке карты. ρ в атомах/нм³. S в кэВ/нм. Параметры демонстрационные. Однократное рассеяние. Для экранирования выберите L’Ecuyer или Мольера. ASTAR задаёт S(E) для He на Au и Si.|α from normal, β = 180° − θ − α. Δθ is full span. Ω per map row. ρ in atoms/nm³, S in keV/nm. Illustrative defaults. Single scattering with L’Ecuyer or Molière screening. ASTAR supplies S(E) for He in Au and Si.|α 相对法线，β = 180° − θ − α。Δθ 为总角宽，Ω 为每行立体角。ρ 单位为原子/nm³，S 为 keV/nm。默认值仅供演示。单次散射，可选 L’Ecuyer 或 Molière 屏蔽。ASTAR 提供 He 在 Au 和 Si 中的 S(E)。')+'</p>'
  const $id=k=>document.getElementById(k),layers=$('#layers')
  let result=null,selected=0,experiment=null
- const fields=Object.keys(basic).filter(k=>!['layers','beam','screening','astar','bohr','method','detector'].includes(k))
+ const fields=Object.keys(basic).filter(k=>!['layers','beam','screening','astar','natural','bohr','method','detector'].includes(k))
  function config(){
-  return {...Object.fromEntries(fields.map(k=>[k,+$id(k).value])),beam:$('#beam').selectedIndex?1:4,method:$('#method').value,detector:$('#detector').value,screening:$('#screening').value,astar:$('#astar').checked,bohr:$('#bohr').checked,
+  return {...Object.fromEntries(fields.map(k=>[k,+$id(k).value])),beam:$('#beam').selectedIndex?1:4,method:$('#method').value,detector:$('#detector').value,screening:$('#screening').value,astar:$('#astar').checked,natural:$('#natural').checked,bohr:$('#bohr').checked,
    layers:[...layers.children].map(card=>Object.fromEntries([...card.querySelectorAll('[data-field]')].map(e=>[e.dataset.field,e.type==='number'?+e.value:e.value])))}
  }
  function layer(l){
@@ -96,7 +96,7 @@ function ionUI(){
   h.fillText(T('Щёлкните на карте, чтобы выбрать угол|Click the map to select an angle|单击热图选择角度')+' · log(1 + 1000 Y/Ymax)',56,209)
  }
  function showEdges(row){
-  $('#bounds').innerHTML='<h3>'+T('Границы|Edges|能量边界')+' · '+row.theta.toFixed(2)+'°</h3><table><tr><th>№</th><th>'+T('Элемент|Element|元素')+'</th><th>K</th><th>min (keV)</th><th>max (keV)</th></tr>'+row.limits.map(r=>'<tr><td>'+r.layer+'</td><td>'+r.symbol+'</td><td>'+r.K.toFixed(5)+'</td><td>'+r.low.toFixed(2)+'</td><td>'+r.high.toFixed(2)+'</td></tr>').join('')+'</table>'
+  $('#bounds').innerHTML='<h3>'+T('Границы|Edges|能量边界')+' · '+row.theta.toFixed(2)+'°</h3><table><tr><th>№</th><th>'+T('Элемент|Element|元素')+'</th><th>K</th><th>min (keV)</th><th>max (keV)</th></tr>'+row.limits.map(r=>'<tr><td>'+r.layer+'</td><td>'+(r.number?'<sup>'+r.number+'</sup>':'')+r.symbol+'</td><td>'+r.K.toFixed(5)+'</td><td>'+r.low.toFixed(2)+'</td><td>'+r.high.toFixed(2)+'</td></tr>').join('')+'</table>'
  }
  function run(){
   dirty()
@@ -115,7 +115,7 @@ function ionUI(){
  function restore(p){
   if(!Array.isArray(p.layers)||!p.layers.length||p.layers.length>12||!p.layers.every(l=>l&&names.includes(l.name))||(p.screening!==undefined&&!['rutherford','lecuyer','moliere'].includes(p.screening))||!['MC','Σ'].includes(p.method)||!['SSD','TOF'].includes(p.detector)||![1,4].includes(p.beam))throw Error('JSON')
   for(const k of fields)$id(k).value=p[k]
-  $('#beam').selectedIndex=p.beam===1?1:0;$('#method').value=p.method;$('#detector').value=p.detector;$('#bohr').checked=p.bohr;$('#screening').value=p.screening??(p.screen?'lecuyer':'rutherford');$('#astar').checked=!!p.astar
+  $('#beam').selectedIndex=p.beam===1?1:0;$('#method').value=p.method;$('#detector').value=p.detector;$('#bohr').checked=p.bohr;$('#screening').value=p.screening??(p.screen?'lecuyer':'rutherford');$('#astar').checked=!!p.astar;$('#natural').checked=!!p.natural
   layers.replaceChildren();p.layers.forEach(layer);run()
  }
  for(const [id,preset] of [['preset80',IonBenchmarks.au80],['preset1500',IonBenchmarks.niAu1500]])$id(id).onclick=()=>{

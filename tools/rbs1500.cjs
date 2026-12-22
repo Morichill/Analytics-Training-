@@ -19,6 +19,6 @@ for(const [symbol,lo,hi] of [['Ni',1130,1200],['Au',1360,1425]]){
  console.log(symbol,'peak keV',peak(1)[0],peak(2)[0],'RMS %',rms(lo,hi).toFixed(2))
 }
 console.log('250–1498 keV RMS %',rms(250,1498).toFixed(2),'N',rows.length)
-console.log('Si high edge without resolution',spectrum.edges.at(-1).high.toFixed(2),'keV')
+console.log('Si-28 high edge without resolution',spectrum.edges.find(r=>r.symbol==='Si'&&r.number===28).high.toFixed(2),'keV')
 if(process.argv[2])fs.writeFileSync(process.argv[2],'keV,studio,observed\n'+rows.map(row=>row.map(x=>x.toFixed(4)).join(',')).join('\n')+'\n')
 

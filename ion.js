@@ -34,6 +34,18 @@ const Ion=(()=>{
   const sum=Object.values(formula).reduce((a,b)=>a+b)
   return Object.entries(formula).map(([element,n])=>({element,Z:db.atoms[element][0],mass:db.atoms[element][1],fraction:n/sum}))
  }
+ // CIAAW isotopic masses and fractions. Si uses normalized representative abundances.
+ const isotopes={
+  Ni:[[58,57.935342,.680769],[60,59.930785,.262231],[61,60.931055,.011399],[62,61.928345,.036345],[64,63.927966,.009256]],
+  Si:[[28,27.976926535,.92255],[29,28.976494665,.04672],[30,29.9737701,.03073]]
+ }
+ function naturalSpecies(species){
+  return species.flatMap(element=>{
+   const distribution=isotopes[element.element]
+   if(!distribution)return [element]
+   return distribution.map(([number,mass,abundance])=>({...element,mass,number,fraction:element.fraction*abundance}))
+  })
+ }
  function simulate(p){
   const m=p.beam,z=m===4?2:1
   const screen=p.screening??(p.screen?'lecuyer':'rutherford')
@@ -57,7 +69,9 @@ const Ion=(()=>{
   const normal=()=>Math.sqrt(-2*Math.log(random()))*Math.cos(2*Math.PI*random())
   integer(p.layers.length,1,12,'layers')
   const layers=p.layers.map(l=>{
-   const species=components(l),density=requireRange(l.density,.001,500,'ρ')
+   const elements=components(l)
+   const species=p.natural?naturalSpecies(elements):elements
+   const density=requireRange(l.density,.001,500,'ρ')
    requireRange(l.depth,.001,100000,'d')
    const custom=l.table?.trim()?parse(l.table):null
    const table=custom??(p.astar&&m===4?stopData.table(l.name,density):null)
@@ -94,7 +108,7 @@ const Ion=(()=>{
       for(let j=i-1;j>=0&&energy>0;j--)energy=attenuate(energy,layers[j],layers[j].depth*out)
       return [inE,energy]
      }
-     limits.push({layer:i+1,symbol:c.element,K,high:Math.max(0,scatter(0)[1]),low:Math.max(0,scatter(l.depth)[1])})
+     limits.push({layer:i+1,symbol:c.element,number:c.number,K,high:Math.max(0,scatter(0)[1]),low:Math.max(0,scatter(l.depth)[1])})
      for(let j=0;j<samples;j++){
       const depth=l.depth*(mc?random():(j+.5)/samples)
       const [inE,energy]=scatter(depth)

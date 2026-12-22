@@ -6,7 +6,7 @@ const IonBenchmarks=(()=>{
   layers:[{name:'Au',depth:3,density:59,stop:.45,x:1},{name:'Si',depth:100,density:50,stop:.20,x:1}]
  }
  const niAu1500={
-  ...common,E:1500,tilt:7,angle:150,low:250,high:1500,bins:625,samples:6000,res:15,
+  ...common,natural:true,E:1500,tilt:7,angle:150,low:250,high:1500,bins:625,samples:6000,res:15,
   layers:[{name:'Ni',depth:1.01,density:91.4,stop:.55,x:1},
           {name:'Au',depth:.40,density:59.07,stop:.73,x:1},
           {name:'Si',depth:5200,density:49.94,stop:.27,x:1}]
