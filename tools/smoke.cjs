@@ -1,7 +1,7 @@
 const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright')
 const assert=require('node:assert')
 ;(async()=>{
- const app=await _electron.launch({executablePath:require('node:path').resolve(process.argv[2]),args:['--disable-gpu'],timeout:45000})
+ const app=await _electron.launch({executablePath:require('node:path').resolve(process.argv[2]),args:['--disable-gpu',...(process.env.STUDIO_CI_LINUX?['--no-sandbox']:[])],timeout:45000})
  try{
   const platform=await app.evaluate(()=>[process.platform,process.arch])
   console.log('Electron platform',...platform)
@@ -25,9 +25,13 @@ const assert=require('node:assert')
    await w.waitForTimeout(1400)
    console.log(m,await w.title(),await w.evaluate(()=>[document.images.length,Array.from(document.querySelectorAll('video')).map(v=>[v.readyState,v.error?.message])]))
    if(m==='XRD'){
+    const resizeNotice=w.locator('#close-resize')
+    if(await resizeNotice.isVisible())await resizeNotice.click()
     await w.click('#specimen-button')
     await w.locator('#specimen-menu li').nth(3).click()
-    console.log('Selected',await w.locator('#specimen-button').innerText())
+    const sample=await w.locator('#specimen-button').textContent()
+    assert(/^(Алюминий|Aluminium|铝)$/.test(sample.trim()),sample)
+    console.log('Selected',sample)
    }
    await w.close()
   }
