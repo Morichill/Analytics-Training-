@@ -169,6 +169,622 @@
    'Rock':['Порода','岩石'],'Light':['Свет','光'],'Settings':['Настройки','设置'],'Power':['Питание','电源'],
    'Click':['Нажмите','点击'],'Scan':['Сканирование','扫描'],'Insert':['Установить','插入'],'Select':['Выберите','选择']
  }
+ Object.assign(common,{
+ "X STIGMATOR": [
+  "Стигматор X",
+  "X 消像散器"
+ ],
+ "Y STIGMATOR": [
+  "Стигматор Y",
+  "Y 消像散器"
+ ],
+ "YOU HAVE DESTROYED THE SAMPLE STAGE": [
+  "Столик образца повреждён",
+  "样品台已损坏"
+ ],
+ "Please wait while the image scans": [
+  "Дождитесь завершения сканирования",
+  "请等待扫描完成"
+ ],
+ "For an optimal experience:": [
+  "Рекомендуемые условия работы",
+  "建议使用环境"
+ ],
+ "Simulators are not designed to be used on phones.": [
+  "Используйте компьютер, на телефоне тренажёры недоступны.",
+  "请使用电脑，模拟器不支持手机。"
+ ],
+ "Loading resources": [
+  "Загрузка данных",
+  "正在加载数据"
+ ],
+ "IMAGING MODE": [
+  "Режим наблюдения",
+  "成像模式"
+ ],
+ "LENS ALIGNMENT": [
+  "Юстировка линз",
+  "透镜对中"
+ ],
+ "When ready, you can choose to either:": [
+  "Выберите следующее действие.",
+  "请选择下一步。"
+ ],
+ "Select another sample and repeat the process.": [
+  "Повторить с другим образцом",
+  "选择其他样品并重复操作"
+ ],
+ "Move on to the diffraction activity.": [
+  "Перейти к дифракции",
+  "进入衍射实验"
+ ],
+ "Would you like to?": [
+  "Выберите действие",
+  "请选择"
+ ],
+ "Return to Basic Imaging": [
+  "Вернуться к основам съёмки",
+  "返回基础成像"
+ ],
+ "Move to the High Resolution activity.": [
+  "Перейти к съёмке высокого разрешения",
+  "进入高分辨成像"
+ ],
+ "MICROSCOPE MODE": [
+  "Режим микроскопа",
+  "显微镜模式"
+ ],
+ "SETUP & BRIGHTFIELD": [
+  "Настройка и светлое поле",
+  "设置与明场"
+ ],
+ "Fluorescence": [
+  "Флуоресценция",
+  "荧光"
+ ],
+ "PHASE CONTRAST": [
+  "Фазовый контраст",
+  "相衬"
+ ],
+ "POLARISED LIGHT": [
+  "Поляризация",
+  "偏振光"
+ ],
+ "DARKFIELD": [
+  "Тёмное поле",
+  "暗场"
+ ],
+ "CONFOCAL": [
+  "Конфокальный режим",
+  "共聚焦"
+ ],
+ "SUPER-RES – STED": [
+  "Сверхразрешение STED",
+  "STED 超分辨"
+ ],
+ "SUPER-RES – SMLM": [
+  "Сверхразрешение SMLM",
+  "SMLM 超分辨"
+ ],
+ "PHASE": [
+  "Фаза",
+  "相位"
+ ],
+ "DIC FILTER": [
+  "Фильтр DIC",
+  "DIC 滤片"
+ ],
+ "POLARISER/ANALYSER": [
+  "Поляризатор / анализатор",
+  "起偏器 / 检偏器"
+ ],
+ "DARKFIELD RING": [
+  "Кольцо тёмного поля",
+  "暗场环"
+ ],
+ "HALOGEN LAMP": [
+  "Галогенная лампа",
+  "卤素灯"
+ ],
+ "MERCURY LAMP": [
+  "Ртутная лампа",
+  "汞灯"
+ ],
+ "FIELD DIAPHRAGM": [
+  "Полевая диафрагма",
+  "视场光阑"
+ ],
+ "RIGHT EYEPIECE": [
+  "Правый окуляр",
+  "右目镜"
+ ],
+ "OBJECTIVES": [
+  "Объективы",
+  "物镜"
+ ],
+ "MOVE SLIDE": [
+  "Сдвиг препарата",
+  "移动载玻片"
+ ],
+ "LIGHT INTENSITY": [
+  "Интенсивность света",
+  "光强"
+ ],
+ "CONDENSER POSITIONING": [
+  "Центровка конденсора",
+  "聚光镜对中"
+ ],
+ "CONDENSER FOCUS": [
+  "Фокус конденсора",
+  "聚光镜调焦"
+ ],
+ "CONDENSER APERTURE": [
+  "Апертура конденсора",
+  "聚光镜孔径"
+ ],
+ "Laser": [
+  "Лазер",
+  "激光"
+ ],
+ "GAIN (HV)": [
+  "Усиление (ВН)",
+  "增益（高压）"
+ ],
+ "OFFSET": [
+  "Смещение",
+  "偏置"
+ ],
+ "Z-STACK & PINHOLE": [
+  "Серия по Z и диафрагма",
+  "Z 层扫与针孔"
+ ],
+ "TOP Z-POS": [
+  "Верхняя граница Z",
+  "Z 上限"
+ ],
+ "no set": [
+  "Не задано",
+  "未设置"
+ ],
+ "OPTIMISED": [
+  "Оптимально",
+  "已优化"
+ ],
+ "OPTICAL SECTION THICKNESS": [
+  "Толщина оптического среза",
+  "光学切片厚度"
+ ],
+ "CAPTURE IMAGE": [
+  "Снять кадр",
+  "采集图像"
+ ],
+ "CAPTURE Z-STACK": [
+  "Снять серию Z",
+  "采集 Z 序列"
+ ],
+ "SCAN RATE (FRAMES/SEC)": [
+  "Скорость (кадр/с)",
+  "扫描速度（帧/秒）"
+ ],
+ "STED Laser": [
+  "Лазер STED",
+  "STED 激光器"
+ ],
+ "Excitation Laser": [
+  "Лазер возбуждения",
+  "激发激光器"
+ ],
+ "Phaseplate": [
+  "Фазовая пластинка",
+  "相位板"
+ ],
+ "Mirror": [
+  "Зеркало",
+  "反射镜"
+ ],
+ "Dichroic / Beamsplitters": [
+  "Дихроичные делители",
+  "二向色分束器"
+ ],
+ "AUTOSCALE": [
+  "Автомасштаб",
+  "自动缩放"
+ ],
+ "DECONVOLUTION": [
+  "Деконволюция",
+  "反卷积"
+ ],
+ "PIXEL SIZE": [
+  "Размер пикселя",
+  "像素尺寸"
+ ],
+ "CAMERA SETTINGS": [
+  "Настройки камеры",
+  "相机设置"
+ ],
+ "DATA ACQUISITION": [
+  "Сбор данных",
+  "数据采集"
+ ],
+ "ACTIVATION LASER": [
+  "Лазер активации",
+  "激活激光器"
+ ],
+ "DURATION": [
+  "Длительность",
+  "持续时间"
+ ],
+ "MS": [
+  "мс",
+  "毫秒"
+ ],
+ "EVERY": [
+  "Каждые",
+  "每隔"
+ ],
+ "CAPTURE SMLM IMAGE": [
+  "Снять SMLM",
+  "采集 SMLM 图像"
+ ],
+ "DATA PROCESSING": [
+  "Обработка данных",
+  "数据处理"
+ ],
+ "INTENSITY THRESHOLD": [
+  "Порог интенсивности",
+  "强度阈值"
+ ],
+ "PROCESS SMLM IMAGE": [
+  "Обработать SMLM",
+  "处理 SMLM 图像"
+ ],
+ "DRIFT CORRECTION": [
+  "Коррекция дрейфа",
+  "漂移校正"
+ ],
+ "EXPOSURE TIME": [
+  "Выдержка",
+  "曝光时间"
+ ],
+ "VISUALISING YOUR SAMPLE": [
+  "Просмотр образца",
+  "观察样品"
+ ],
+ "OBJECTIVE LENS": [
+  "Объектив",
+  "物镜"
+ ],
+ "PIXEL ARRAYS": [
+  "Матрицы пикселей",
+  "像素阵列"
+ ],
+ "MULTICHANNEL IMAGES": [
+  "Многоканальные снимки",
+  "多通道图像"
+ ],
+ "Excitation–emission: example for viewing GFP": [
+  "Возбуждение и излучение GFP",
+  "GFP 激发与发射示例"
+ ],
+ "RFP FILTER": [
+  "Фильтр RFP",
+  "RFP 滤片"
+ ],
+ "PINHOLE = 1.0 AU": [
+  "Диафрагма 1,0 AU",
+  "针孔 1.0 AU"
+ ],
+ "PINHOLE = OPEN": [
+  "Диафрагма открыта",
+  "针孔全开"
+ ],
+ "PINHOLE = 0.4 AU (closed)": [
+  "Диафрагма 0,4 AU",
+  "针孔 0.4 AU"
+ ],
+ "When ready close this window to continue.": [
+  "Закройте это окно для продолжения.",
+  "关闭此窗口继续。"
+ ],
+ "Lower (6%) STED laser intensity": [
+  "Малая мощность STED (6%)",
+  "低 STED 激光强度（6%）"
+ ],
+ "Higher (35%) STED laser intensity": [
+  "Высокая мощность STED (35%)",
+  "高 STED 激光强度（35%）"
+ ],
+ "(with autoscale)": [
+  "(автомасштаб)",
+  "（自动缩放）"
+ ],
+ "Channel 3 3D image projection and rotation.": [
+  "Канал 3. Проекция и вращение объёмного изображения.",
+  "通道 3 三维图像投影与旋转。"
+ ],
+ "Important Points:": [
+  "Обратите внимание",
+  "注意事项"
+ ],
+ "The plane of the optical section is the x,y plane.": [
+  "Плоскость оптического среза совпадает с плоскостью XY.",
+  "光学切片位于 XY 平面。"
+ ],
+ "SNAPSHOT": [
+  "Снимок",
+  "快照"
+ ],
+ "AUTO BRIGHTNESS": [
+  "Автояркость",
+  "自动亮度"
+ ],
+ "& CONTRAST": [
+  "и контраст",
+  "与对比度"
+ ],
+ "IMAGE TILT CORRECTION": [
+  "Коррекция наклона",
+  "图像倾斜校正"
+ ],
+ "SURFACE": [
+  "Поверхность",
+  "表面"
+ ],
+ "CROSS SECTION": [
+  "Сечение",
+  "截面"
+ ],
+ "DYNAMIC FOCUS": [
+  "Динамич. фокус",
+  "动态聚焦"
+ ],
+ "TILT CORRECTION": [
+  "Коррекция наклона",
+  "倾斜校正"
+ ],
+ "CENTRE STAGE": [
+  "В центр столика",
+  "样品台居中"
+ ],
+ "CENTRE FEATURE": [
+  "В центр объекта",
+  "目标居中"
+ ],
+ "ROTATION": [
+  "Поворот",
+  "旋转"
+ ],
+ "STAGE Z": [
+  "Столик Z",
+  "样品台 Z"
+ ],
+ "e beam view": [
+  "Электронный пучок",
+  "电子束视图"
+ ],
+ "navigation photo": [
+  "Обзорный снимок",
+  "导航照片"
+ ],
+ "ion beam view": [
+  "Ионный пучок",
+  "离子束视图"
+ ],
+ "CCD view": [
+  "Камера ПЗС",
+  "CCD 视图"
+ ],
+ "AUTO BRIGHTNESS & CONTRAST": [
+  "Автояркость и контраст",
+  "自动亮度与对比度"
+ ],
+ "DELETE PATTERN": [
+  "Убрать шаблон",
+  "删除图案"
+ ],
+ "hr": [
+  "ч",
+  "小时"
+ ],
+ "sec": [
+  "с",
+  "秒"
+ ],
+ "REMAINING TIME": [
+  "Осталось",
+  "剩余时间"
+ ],
+ "Pt Needle": [
+  "Игла Pt",
+  "铂沉积针"
+ ],
+ "PATTERN CONTROL": [
+  "Обработка по шаблону",
+  "图案控制"
+ ],
+ "SUM SIGNAL": [
+  "Суммарный сигнал",
+  "总信号"
+ ],
+ "PHOTODIODE": [
+  "Фотодиод",
+  "光电二极管"
+ ],
+ "MOTOR": [
+  "Привод",
+  "电机"
+ ],
+ "Image cross section": [
+  "Профиль сечения",
+  "图像截面"
+ ],
+ "FREQUENCY": [
+  "Частота",
+  "频率"
+ ],
+ "TO": [
+  "До",
+  "至"
+ ],
+ "INTEGRAL GAIN": [
+  "Интегральное усиление",
+  "积分增益"
+ ],
+ "SET POINT": [
+  "Уставка",
+  "设定值"
+ ],
+ "TARGET AMPLITUDE": [
+  "Заданная амплитуда",
+  "目标振幅"
+ ],
+ "Close this window and set an initial value.": [
+  "Закройте окно и задайте начальное значение.",
+  "关闭窗口并设置初值。"
+ ],
+ "Well done!": [
+  "Готово!",
+  "完成！"
+ ],
+ "You finished the AFM's": [
+  "Вы завершили задание АСМ",
+  "已完成原子力显微镜实验"
+ ],
+ "When ready, you can:": [
+  "Дальнейшие действия",
+  "下一步"
+ ],
+ "Close this window and continue collecting images.": [
+  "Закрыть окно и продолжить съёмку.",
+  "关闭此窗口并继续采集图像。"
+ ],
+ "Retake the activity.": [
+  "Повторить задание",
+  "重新练习"
+ ],
+ "Go back to My Scope": [
+  "Вернуться в MyScope",
+  "返回 MyScope"
+ ],
+ "Minimised Maps": [
+  "Миниатюры карт",
+  "元素图缩略图"
+ ],
+ "BSE Image": [
+  "Снимок BSE",
+  "背散射图像"
+ ],
+ "Choose and insert sample": [
+  "Выберите и установите образец",
+  "选择并装入样品"
+ ],
+ "Detection Rate History": [
+  "Скорость регистрации во времени",
+  "探测率变化"
+ ],
+ "Voltage History": [
+  "Напряжение во времени",
+  "电压变化"
+ ],
+ "Pulse Voltage": [
+  "Амплитуда импульса",
+  "脉冲电压"
+ ],
+ "Mass Spectrum": [
+  "Масс-спектр",
+  "质谱"
+ ],
+ "LOAD LOCK": [
+  "Шлюз",
+  "进样室"
+ ],
+ "BUFFER": [
+  "Буферная камера",
+  "缓冲室"
+ ],
+ "ANALYSIS": [
+  "Анализ",
+  "分析"
+ ],
+ "FLIGHT LENGTH": [
+  "Длина пролёта",
+  "飞行距离"
+ ],
+ "ELAPSED TIME": [
+  "Прошло времени",
+  "已用时间"
+ ],
+ "HOURS MIN": [
+  "Часы Минуты",
+  "小时 分钟"
+ ],
+ "TOTAL IONS": [
+  "Всего ионов",
+  "离子总数"
+ ],
+ "DETECTOR EFFICIENCY": [
+  "Эффективность детектора",
+  "探测效率"
+ ],
+ "ALIGN SAMPLE": [
+  "Юстировка образца",
+  "样品对中"
+ ],
+ "ALIGN LASER": [
+  "Юстировка лазера",
+  "激光对中"
+ ],
+ "RECONSTRUCT": [
+  "Реконструкция",
+  "重建"
+ ],
+ "FINISH": [
+  "Завершить",
+  "结束"
+ ],
+ "Congratulations, you have completed the APT simulator!": [
+  "Практикум по атомно-зондовой томографии завершён.",
+  "已完成原子探针断层扫描练习。"
+ ],
+ "Go to MyScope": [
+  "В MyScope",
+  "前往 MyScope"
+ ],
+ "Close this popup and proceed to Reconstruction.": [
+  "Закройте окно и перейдите к реконструкции.",
+  "关闭弹窗，开始重建。"
+ ],
+ "Select an ICF and a K Factor to visualise.": [
+  "Для просмотра выберите коэффициенты ICF и K.",
+  "选择 ICF 和 K 系数以查看重建结果。"
+ ]
+})
+ Object.assign(common,{
+ "Light and Fluorescence microscopy includes a complex series of operational modes that you can select from the panel at the lower left. We suggest that you start with Set-up and Brightfield, but you are able to choose whichever mode you wish to explore. Samples and microscope structure will change to reflect the different applications of the various modes.": [
+  "Выберите режим микроскопии на панели слева внизу. Рекомендуем начать с настройки микроскопа в светлом поле. При переключении режима меняются образец и оптическая схема.",
+  "在左下方的面板选择观察模式。建议先练习明场显微镜的调节。切换模式时，样品和光路也会随之改变。"
+ ],
+ "This is a sample from an igneous rock made up of predominantly silicate minerals, with accessory oxide and sulphide minerals.": [
+  "В этом образце магматической породы преобладают силикаты. В небольших количествах встречаются оксиды и сульфиды.",
+  "该火成岩样品以硅酸盐矿物为主，含少量氧化物和硫化物。"
+ ],
+ "A backscattered compositional image has been acquired as the first step in the mapping process.": [
+  "Перед картированием получено изображение в обратнорассеянных электронах. Контраст отражает различия в составе.",
+  "开始元素面扫描前，已获取反映成分差异的背散射电子图像。"
+ ],
+ "mode to identify the elements of an area/region of analytical interest in the sample.": [
+  ", чтобы определить элементный состав выбранного участка образца.",
+  "模式，分析样品所选区域的元素组成。"
+ ],
+ "to choose a point of analytical interest in the sample and begin the microanalysis.": [
+  ", чтобы указать точку на образце и начать микроанализ.",
+  "模式，指定样品上的分析点并开始微区分析。"
+ ],
+ "to vent the chamber, load the samples onto the stage and shut the chamber door immediately.": [
+  ", чтобы впустить воздух в камеру. Установите образцы на столик и сразу закройте дверцу.",
+  "，向样品室通气。将样品放到样品台上，随即关好舱门。"
+ ]
+})
  const terms=Object.fromEntries(Object.entries(common).map(([k,a])=>[k.toLowerCase(),a[lang==='ru'?0:1]]))
  const seen=new WeakMap()
  function replace(n){
@@ -176,12 +792,19 @@
   if(!raw||seen.get(n)===raw||!n.parentElement||n.parentElement.closest('script,style,textarea,code,noscript'))return
   let key=raw.trim().replace(/\s+/g,' ')
   if(!/[a-zA-Z]{2}/.test(key))return
-  if(/^(?:TEM|SE|SEM|SAD|DIC|EDS|BSE|ICF|FEI|FIB|LUT|FFT|AFM|EBL|EBSD|STEM|PALM|HOPG|SMLM|ESEM|STED|STORM|APT|SPM|XRD|LFM|Leica|HT|Z-POS|DIC 40|[A-Za-z]{1,2}|min|mm|nm|kV|keV|MHz|kHz|rpm)$/.test(key))return
-  let v=terms[key.toLowerCase()]||phrases[key]
+  if(/^(?:TEM|SE|SEM|SAD|DIC|EDS|BSE|ICF|FEI|FIB|LUT|FFT|AFM|EBL|EBSD|STEM|PALM|HOPG|SMLM|ESEM|STED|STORM|APT|SPM|XRD|LFM|Leica|HT|Z-POS|DIC 40|min|mm|nm|kV|keV|MHz|kHz|rpm)$/.test(key))return
+  let v=terms[key.toLowerCase()]
+  const channel=key.match(/^CHANNEL (\d+)$/i),objective=key.match(/^(\d+x) (dry|oil) (NA .+)$/i)
+  if(channel)v=(lang==='ru'?'Канал ':'通道 ')+channel[1]
+  else if(objective)v=objective[1]+' '+(objective[2]==='oil'?(lang==='ru'?'масло':'油镜'):(lang==='ru'?'сух.':'干镜'))+' '+objective[3]
+  else if(/^Ex \d+ Em/.test(key))v=key.replace('Ex',lang==='ru'?'Возб.':'激发').replace('Em',lang==='ru'?'Изл.':'发射')
+  else if(/deg\/sec/.test(key))v=key.replace('deg/sec',lang==='ru'?'°/с':'°/秒')
+  else if(/^(RFP|GFP|DAPI) \(/.test(key)||/^\d+(?:\.\d+)? ?[kµμ]?Hz/i.test(key))return
+  else if(!v)v=phrases[key]
   if(typeof v!=='string'||!v||key===v)return
   let el=n.parentElement
   if(el.tagName==='OPTION'&&!el.hasAttribute('value'))el.value=el.textContent
-  if(el.childNodes.length===1&&!el.title)el.title=key
+  if(el.childNodes.length===1&&!el.title)el.title=v
   const result=raw.replace(raw.trim(),()=>v)
   seen.set(n,result)
   n.data=result
