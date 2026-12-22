@@ -7,7 +7,9 @@ const assert=require('node:assert')
   await page.waitForSelector('nav button')
   console.log('studio',page.url(),await page.title())
   let failures=[]
-  for(let m of ['TEM','XRD','SEM','APT','EDS','SPM','FIB','LM']){
+  for(let i=0;i<3;i++){
+   await page.selectOption('#lang',{index:i})
+   for(let m of ['TEM','XRD','SEM','APT','EDS','SPM','FIB','LM']){
    await page.click('[data-key="'+m+'"]')
    const win=app.waitForEvent('window')
    await page.click('.instrument')
@@ -17,7 +19,13 @@ const assert=require('node:assert')
    await w.waitForLoadState('domcontentloaded')
    await w.waitForTimeout(1400)
    console.log(m,await w.title(),await w.evaluate(()=>[document.images.length,Array.from(document.querySelectorAll('video')).map(v=>[v.readyState,v.error?.message])]))
+   if(m==='XRD'){
+    await w.click('#specimen-button')
+    await w.locator('#specimen-menu li').nth(3).click()
+    console.log('Selected',await w.locator('#specimen-button').innerText())
+   }
    await w.close()
+  }
   }
   console.log('errors',failures.length,failures.slice(0,8))
   assert.equal(failures.length,0)
@@ -27,5 +35,13 @@ const assert=require('node:assert')
    await page.click('#demo')
    assert((await page.innerText('#results')).startsWith('Si'))
   }
+  await page.locator('nav button').last().click()
+  for(const [id,name] of [['#example','Si'],['#hex','w-GaN']]){
+   await page.click(id)
+   const result=await page.innerText('#results')
+   console.log(result.slice(0,60))
+   assert(result.startsWith(name))
+  }
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
+
