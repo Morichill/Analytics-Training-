@@ -103,3 +103,5 @@
 ## Основа проекта
 
 Восемь тренажёров адаптированы из [MyScope](https://myscope.training/) Microscopy Australia. Оформление рабочего окна основано на [VLSI Studio](https://github.com/Morichill/VLSI-calc). Подробности расчётов, ограничения и контрольные примеры приведены в [руководстве](GUIDE.md).
+
+[Сверка с кривой PowerMEIS 3](docs/powermeis-comparison.md) · [Проверка всех 5 046 кадров](docs/video-frames-verify.csv)
