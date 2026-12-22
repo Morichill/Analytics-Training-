@@ -44,7 +44,19 @@ function videoLab(){
   video=document.createElement('video');video.muted=true;video.preload='auto'
   video.onloadedmetadata=()=>{canvas.width=video.videoWidth;canvas.height=video.videoHeight;seek()}
   video.onerror=()=>{$('#clipError').textContent=t('Не удалось открыть видео|Cannot open video|无法打开视频')}
-  video.onseeked=draw;video.src=clip.path
+  video.onseeked=draw
+  if(location.protocol!=='studio:'){video.src=clip.path;return}
+  // A local Blob makes MP4 seeks independent of range support in the app protocol.
+  const current=video
+  fetch(clip.path).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(blob=>{
+   if(current!==video||!canvas.isConnected)return
+   const url=URL.createObjectURL(blob)
+   const dispose=()=>{observer.disconnect();URL.revokeObjectURL(url)}
+   const observer=new MutationObserver(()=>{if(!canvas.isConnected)dispose()})
+   observer.observe(view,{childList:true})
+   current.addEventListener('emptied',dispose,{once:true})
+   current.src=url
+  }).catch(()=>{if(current===video&&canvas.isConnected)current.onerror()})
  }
  slider.oninput=seek;raw.onchange=draw
  $('#prevFrame').onclick=()=>{slider.stepDown();seek()}
