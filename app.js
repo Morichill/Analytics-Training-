@@ -11,7 +11,7 @@ function sampleLabel(key){
  return (labels[k]?t(labels[k]):k.replace('-map',''))+(signal?' · '+signal:'')
 }
 function render(){
- document.documentElement.lang=['ru','en','zh'][lang.selectedIndex]
+ document.documentElement.lang=['ru','en','zh'][lang.selectedIndex];document.querySelector('footer a').textContent='MyScope / Microscopy Australia · CC BY 4.0 · '+t('Источники|Credits|来源')
  $('nav').innerHTML=nav.map((s,i)=>'<button class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
  $('.toolbar').innerHTML='<strong>'+t(nav[page])+'</strong> / '+(page<2?method+' · '+t(lessons[method][0]):t('Кубические кристаллы|Cubic crystals|立方晶体')+' · 25')
  if(page>=2)return diffraction()
@@ -48,7 +48,7 @@ function gallery(){
  view.innerHTML+='<article><a target="_blank" href="'+x.path+'"><img src="'+x.path+'"></a><h3>'+esc(localText(x.title))+'</h3><p>'+esc(localText(x.cap))+'</p>'+esc(x.authorString)+' · <a href="https://europepmc.org/articles/'+x.id+'">'+x.id+'</a> · <a href="https://'+x.license+'">CC BY</a></article><div id="list">'+a.map((y,i)=>'<button class="'+(photo===i?'on':'')+'" onclick="photo='+i+';render()"><img loading="lazy" src="'+y.path+'"></button>').join('')+'</div>'
 }
 function scan(){
- let samples='ABS|316|Al|Cu|BN|Carbon fibre|Glass|Glassy carbon|HOPG|Ni WC|Paper|PE|PP|PS|NaCl|Sand|Si|Sugar|TiC|TiO'.split('|')
+ let samples=['ABS · 3D','316','Al','Cu','BN',t('Углеволокно|Carbon fibre|碳纤维'),t('Стекло|Glass|玻璃'),t('Стеклоуглерод|Glassy carbon|玻璃碳'),'HOPG','Ni WC',t('Бумага|Paper|纸'),'PE','PP','PS','NaCl',t('Песок|Sand|沙'),'Si',t('Сахар|Sugar|糖'),'TiC','TiO']
  view.innerHTML='<h2>MyScope · XRD</h2><select id="sample">'+options(samples,'Si')+'</select><canvas width="900" height="490"></canvas>'+number('lo','2θ min (°)',5)+number('hi','2θ max (°)',80)
  function update(){
  let low=+$('#lo').value,high=+$('#hi').value
@@ -228,6 +228,7 @@ function experiment(){
  }
  inputs.forEach(i=>i.oninput=draw);draw()
 }
+
 
 
 

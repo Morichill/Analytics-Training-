@@ -42,6 +42,7 @@ jobs:
           sha256sum --quiet -c expected.sha256
       - run: node test.cjs
       - run: python tools/build.py
+      - run: python tools/verify.py
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
@@ -53,3 +54,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Analytics Studio ${GITHUB_REF_NAME}" --notes-file desktop/release.md
+

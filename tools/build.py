@@ -57,5 +57,8 @@ def package(t,files):
    with tarfile.open(filename,'w:gz',compresslevel=2,dereference=True) as tar:tar.add(stage,arcname=root,filter=perms)
  print(filename,filename.stat().st_size,flush=True)
 files=resources()
-for t in sys.argv[1:] or targets:package(t,files)
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(2) as pool:
+ list(pool.map(lambda target:package(target,files),sys.argv[1:] or targets))
 (dist/'SHA256SUMS.txt').write_text(''.join(sha(f)+'  '+f.name+'\n' for f in sorted(dist.glob('Analytics-Studio-*'))))
+
