@@ -25,3 +25,8 @@ Kim and Ra, Modeling and Epitaxial Growth of Homogeneous Long-InGaN Nanowire Str
 Original JPEGs retained. In-app crops enlarged and annotated with manual spot positions and calculated indices.
 TiNx calibration https://doi.org/10.1107/S0021889875009545
 TiOx film parameters https://doi.org/10.1021/acsanm.5c05039
+
+The offline RBS teaching calculation and TEM lessons are original implementations.
+Reference interfaces and reading (no PowerMEIS code or DoITPoMS media bundled):
+PowerMEIS / UFRGS http://tars.if.ufrgs.br/
+University of Cambridge, DoITPoMS https://www.doitpoms.ac.uk/tlplib/diffraction-patterns/printall.php
