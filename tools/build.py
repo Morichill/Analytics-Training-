@@ -22,7 +22,7 @@ def runtime(t):
 def resources():
  files=set(Path(f) for f in subprocess.check_output(['git','ls-files','scope','atlas'],text=True).splitlines())
  files.update(Path('scope',f) for f in Path('tools/data.txt').read_text().splitlines())
- files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js theory.js NOTICE.txt'.split())
+ files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js ion.js ion-ui.js theory.js NOTICE.txt'.split())
  missing=[str(p) for p in files if not p.is_file() or not p.stat().st_size]
  if missing:raise ValueError(f'{len(missing)} files missing: {missing[:5]}')
  for line in Path('data.sha256').read_text().splitlines():

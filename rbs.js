@@ -49,9 +49,10 @@ const RBS=(()=>{
 if(typeof module!=='undefined')module.exports=RBS
 
 function rbsUI(){
+ $('.toolbar').textContent='RBS · '+t('Модель двух слоёв|Two-layer model|双层模型')
  const materials=Object.keys(RBS.samples)
  const select=(id,label,keys,val)=>'<label>'+t(label)+'<select id="'+id+'">'+options(keys,val)+'</select></label>'
- left.innerHTML='<h2>'+t('Пучок и детектор|Beam and detector|离子束与探测器')+'</h2>'+
+ left.innerHTML='<button class="primary" id="advanced">'+t('Слои и карта E–θ|Layers and E–θ map|多层与能量角度图')+' →</button><h2>'+t('Пучок и детектор|Beam and detector|离子束与探测器')+'</h2>'+
  select('ion','Ион|Ion|离子',['⁴He','¹H'],'⁴He')+number('energy','E₀ (keV)',2000)+number('angle','θ (°)',170)+number('width','FWHM (keV)',15)+
  [0,1].map(i=>'<h3>'+t(i?'Подложка · срез|Substrate slice|衬底薄层':'Плёнка|Film|薄膜')+'</h3>'+
  select('layer'+i,'Состав|Material|材料',materials,i?'Si':'GaN')+number('ratio'+i,'x',1)+number('depth'+i,'d (nm)',i?300:80)+number('stop'+i,'S (keV/nm)',i?.2:.35)).join('')+
@@ -100,7 +101,7 @@ function rbsUI(){
   }
   draw()
  }
- $('#defaults').onclick=rbsUI
+ $('#defaults').onclick=rbsUI;$('#advanced').onclick=ionUI
  left.querySelectorAll('input,select').forEach(el=>el.oninput=draw)
  draw()
 }

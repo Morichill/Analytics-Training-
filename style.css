@@ -56,3 +56,15 @@ aside:first-child b{min-width:36px;color:#007d7c}
 input[type=range]{accent-color:#1268ff}
 @media(min-width:1100px){main{grid-template-columns:clamp(235px,19vw,318px) minmax(0,1fr) clamp(295px,22vw,380px)}}
 #results button:not(.on):has(~ .on){background:white;color:inherit;border-color:var(--line)} #results button.on{background:#e8f7f6;color:#006964;border-color:#94d4ce}#stateText{color:var(--muted);margin:8px 0}
+
+.ionlayer{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.ionlayer .row{flex-wrap:nowrap;gap:4px}
+.ionlayer .row button{width:auto;margin:0;padding:4px 8px}
+.ionlayer select{flex:1}
+.ionlayer label{margin:4px 0}
+#layers textarea,#exp,#expFile,#load,.ionlayer>input{width:100%}
+#anglemap{margin:6px 0 12px}
+#message{font-weight:600;color:#126471;margin-top:8px}
+summary{cursor:pointer;color:#1268ff;padding:7px 0}
+
+#dose{width:148px} #layers summary{font-size:12px}

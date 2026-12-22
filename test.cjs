@@ -134,3 +134,31 @@ for(const name of Object.keys(rbs.samples)){
  assert(result.points.every(p=>Number.isFinite(p[1])&&p[1]>=0&&p[1]<=100.00001))
 }
 console.log('OK: RBS factors, layer order, edges and finite spectra')
+
+const ion=require('./ion.js')
+const params={...beam,tilt:0,span:0,angles:1,low:0,high:2000,bins:800,dose:1e12,omega:1,res:15,flight:1,tail:0,bohr:true,method:'Σ',detector:'SSD',samples:200,seed:42,layers:[{...film,density:88},{...sub,density:50}]}
+const base=ion.simulate(params)
+assert.equal(base.edges.length,3)
+assert.equal(base.edges[2].high,spec([film,sub]).edges[2].high)
+assert(ion.cross(2,14,4,28,2000,180)>0)
+const integral=r=>r.map[0].counts.reduce((s,x)=>s+x)
+assert(Math.abs(integral(ion.simulate({...params,dose:2e12}))/integral(base)-2)<1e-8)
+const mc={...params,method:'MC',samples:5000,tail:2,detector:'TOF'}
+assert.deepEqual(ion.simulate(mc),ion.simulate(mc))
+assert(Math.abs(integral(ion.simulate(mc))/integral(base)-1)<.01)
+assert.equal(ion.compare(base,base.energies.map((e,i)=>[e,base.map[0].counts[i]])).relative,0)
+assert.throws(()=>ion.simulate({...params,tilt:-85}))
+assert.throws(()=>ion.parse('10,2\n9,5'))
+const tab=ion.simulate({...params,layers:[{...params.layers[0],name:'custom',mix:'Ga:1 N:1',table:'0,0.35\n2200,0.35'}]})
+assert(Math.abs(tab.edges[0].low-base.edges[0].low)<1e-8)
+console.log('OK: multilayer RBS, custom stopping, Monte Carlo, TOF, spectrum comparison')
+
+const observed=base.energies.map((e,i)=>[e,base.map[0].counts[i]])
+assert.equal(ion.fitDepth(params,observed,60,100,5).depth,80)
+assert(integral(ion.simulate({...params,screen:true}))<integral(base))
+
+assert.deepEqual(crystal.millerBravais([0,1,0]),[-1,2,-1,0])
+assert.deepEqual(crystal.millerBravais([0,0,1]),[0,0,0,1])
+const interval=crystal.bounds(3.135,200,1)
+assert(interval[0]<3.135&&interval[1]>3.135)
+assert.equal(crystal.bounds(3,200,100),null)
