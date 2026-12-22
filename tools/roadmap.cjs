@@ -39,8 +39,18 @@ const tasks=[
 ]
 assert.equal(topics.size,600);assert.equal(tasks.length,25)
 const rows=[['ID','Модуль','Тема','Этап','Действие','Критерий готовности','Источник','Статус']]
+// Topic starts are stable because the original course ordering is pinned above.
+const evidence=new Map()
+function track(start,offsets,proof){
+ for(const offset of offsets)evidence.set(start+offset-1,proof)
+}
+track(14651,[3,6,8,11,12,20],'app.js · GUIDE.md')
+track(14676,[3,6,8,11,12],'Crystal.bounds · test.cjs · GUIDE.md')
+track(14826,[3,6,8,11,12],'Crystal.millerBravais · test.cjs · GUIDE.md')
+track(14901,[3,8,11],'spots.js · SAED.csv')
+track(14951,[1,8,11],'docs/media-review.csv · tools/advanced.cjs')
 for(const [slug,[group,title,url]] of topics)for(const [phase,action,accept] of tasks){
- rows.push([String(rows.length).padStart(5,'0'),group,title,phase,action+' — '+title,accept,url,'К проверке'])
+ rows.push([String(rows.length).padStart(5,'0'),group,title,phase,action+' — '+title,accept,url,evidence.has(rows.length)?'Реализовано · '+evidence.get(rows.length):'К проверке'])
 }
 assert.equal(rows.length,15001)
 const quote=x=>'"'+x.replace(/[\r\n]+/g,' ').replaceAll('"','""')+'"'
