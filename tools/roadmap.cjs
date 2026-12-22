@@ -48,7 +48,7 @@ track(14651,[3,6,8,11,12,20],'app.js · GUIDE.md')
 track(14676,[3,6,8,11,12],'Crystal.bounds · test.cjs · GUIDE.md')
 track(14826,[3,6,8,11,12],'Crystal.millerBravais · test.cjs · GUIDE.md')
 track(14901,[3,8,11],'spots.js · SAED.csv')
-track(14951,[1,8,11],'docs/media-review.csv · tools/advanced.cjs')
+track(14951,[1,3,4,6,7,8,9,10,11,12,13,20],'docs/video-review.csv · scope/video.js · tools/video.cjs · GUIDE.md')
 for(const [slug,[group,title,url]] of topics)for(const [phase,action,accept] of tasks){
  rows.push([String(rows.length).padStart(5,'0'),group,title,phase,action+' — '+title,accept,url,evidence.has(rows.length)?'Реализовано · '+evidence.get(rows.length):'К проверке'])
 }
