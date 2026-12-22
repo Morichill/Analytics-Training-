@@ -477,6 +477,16 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/bXRDPMC12586659-41598_2025_22602_Fig6_HTML.jpg",
+   "title": "Synthesis of silk fibroin and silver nanoparticles for enhanced functionality in cellulosic textiles.",
+   "authorString": "Pranto MAM, Kabir M, Haque MA, Hasan MS, Saha J, Rahman M, Islam T, Das SC.",
+   "doi": "10.1038/s41598-025-22602-1",
+   "id": "PMC12586659",
+   "cap": " XRD patterns of ( a ) Pure SF, ( b ) SF-AgNPs, ( c ) SFNPs, ( d ) AgNPs. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12586659.1/41598_2025_22602_Fig6_HTML.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
    "path": "atlas/fXRDPMC12627092-41598_2025_26415_Fig6_HTML.jpg",
    "title": "Green synthesis and characterization of Bi&lt;sub&gt;2&lt;/sub&gt;O&lt;sub&gt;3&lt;/sub&gt; nanoparticles as outstanding filler in polyester for radiation shielding performance.",
    "authorString": "Hamada MA, Sadek OM, Mekhamer WK, Saleh IH, Elsafi M.",
@@ -628,6 +638,16 @@ const atlas={
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
+   "path": "atlas/bEDSPMC12771462-ao5c08749_0008.jpg",
+   "title": "Synergistic Effect of Nickel and Cobalt Nanoparticles Anchored on Boron-Doped Reduced Graphene Oxide for Enhanced Alkaline Hydrogen Evolution Reaction.",
+   "authorString": "Arasan N, Akkurt F.",
+   "doi": "10.1021/acsomega.5c08749",
+   "id": "PMC12771462",
+   "cap": " (a–c)\nSEM images of NiCo@B-rGO-H electrocatalyst at different\nmagnifications, (d–f) HR-TEM images of NiCo@B-rGO-H, (l–m)\nEDS mapping of elemental distributions of NiCo@B-rGO-H electrocatalyst. ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12771462.1/ao5c08749_0008.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
    "path": "atlas/EDSPMC12735685-nanomaterials-15-01839-g006.jpg",
    "title": "SnO&lt;sub&gt;2&lt;/sub&gt; Nanoparticles for Sensing and Bone Regeneration Application: Wet-Chemical and Plant-Based Green Synthesis, Spectroscopic Characterization, Photocatalytic, and SERS Activities.",
    "authorString": "Proniewicz E, Surma O, Gajewska M, Molenda M.",
@@ -675,6 +695,16 @@ const atlas={
    "id": "PMC12629472",
    "cap": " Scanning Electron Microscopy-Energy Dispersive X-ray Spectroscopy (SEM-EDS) analysis of zinc oxide nanoparticles (ZnONPs) synthesized using ginger peel extract.  This figure shows the SEM-EDS image used to analyze the surface morphology and elemental composition of the synthesized ZnONPs. The EDS spectrum reveals prominent peaks corresponding to zinc (Zn), oxygen  (O) , and carbon  (C) , confirming the successful formation of ZnONPs. The quantitative analysis indicates that approximately 43.76% of the sample is composed of zinc oxide, validating the synthesis process. The presence of Zn and O aligns with expected ZnONPs composition, while carbon may originate from the plant extract used in the green synthesis. ",
    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12629472.1/pone.0334685.g006.jpg",
+   "license": "creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "path": "atlas/EDSPMC12693165-nanomaterials-15-01833-g003.jpg",
+   "title": "Tetrametallic Au@Ag-Pd-Pt Nanozyme with Surface-Exposed Active Sites for Enhanced Catalytic Activity.",
+   "authorString": "Panferov VG, Byzova NA, Shumaev KB, Zherdev AV, Dzantiev BB.",
+   "doi": "10.3390/nano15231833",
+   "id": "PMC12693165",
+   "cap": " Characterization of chemical composition of Au 40nm Ag 400µM Pd 40% Pt 40% . ( a ) EDS spectrum confirming the presence of Au, Ag, Pd, and Pt. ( b ) EDS line profile across a cluster of nanoparticles, showing the distribution of elements. ( c – e ) TEM-EDS elemental maps of a single representative nanoparticle: ( c ) Au (red) and Ag (yellow), ( d ) Au (red) and Pd (blue), and ( e ) Au (red) and Pt (green). ",
+   "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12693165.1/nanomaterials-15-01833-g003.jpg",
    "license": "creativecommons.org/licenses/by/4.0/"
   },
   {
