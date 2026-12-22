@@ -1,0 +1,58 @@
+"""Make portable Electron distributions for Windows and Linux from verified binaries."""
+import sys, hashlib, zipfile, tarfile, shutil, tempfile, subprocess, json, os
+from pathlib import Path
+version='45.8.2'
+targets={
+ 'win32-x64':'995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3',
+ 'win32-arm64':'5d12016a128e277d8f765daccd6102ceae349f526b6f77879fb7b75fe8a55e94',
+ 'linux-x64':'fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3',
+ 'linux-arm64':'95495383472fad0dd0ad369db46ec53b59ec74b47ce44efc3f67011b8b31eecc'}
+def sha(p):
+ with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+cache=Path('.cache');cache.mkdir(exist_ok=True)
+dist=Path('dist');dist.mkdir(exist_ok=True)
+root='Analytics-Studio'
+def runtime(t):
+ archive=cache/(t+'.zip')
+ if not archive.exists() or sha(archive)!=targets[t]:
+  src=f'https://github.com/electron/electron/releases/download/v{version}/electron-v{version}-{t}.zip'
+  subprocess.run(['curl','-fLsS','--retry','4',src,'-o',str(archive)],check=True)
+ if sha(archive)!=targets[t]:raise ValueError(t+' digest mismatch')
+ return archive
+def resources():
+ files=set(Path(f) for f in subprocess.check_output(['git','ls-files','scope','atlas'],text=True).splitlines())
+ files.update(Path('scope',f) for f in Path('tools/data.txt').read_text().splitlines())
+ files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js NOTICE.txt'.split())
+ missing=[str(p) for p in files if not p.is_file() or not p.stat().st_size]
+ if missing:raise ValueError(f'{len(missing)} files missing: {missing[:5]}')
+ return sorted(files)
+def package(t,files):
+ windows=t.startswith('win')
+ filename=dist/(root+'-'+t+('.zip' if windows else '.tar.gz'))
+ with tempfile.TemporaryDirectory(dir=cache) as tmp:
+  stage=Path(tmp)/root
+  with zipfile.ZipFile(runtime(t)) as z:
+   for item in z.infolist():
+    if item.filename!='resources/default_app.asar':z.extract(item,stage)
+  (stage/('electron.exe' if windows else 'electron')).rename(stage/(root+('.exe' if windows else '')))
+  app=stage/'resources/app'
+  app.mkdir(parents=True,exist_ok=True)
+  for f in ['main.cjs','package.json']:shutil.copyfile(Path('desktop',f),app/f)
+  for p in files:
+   dest=app/'lab'/p
+   dest.parent.mkdir(parents=True,exist_ok=True)
+   try:os.link(p,dest)
+   except OSError:shutil.copyfile(p,dest)
+  if windows:
+   with zipfile.ZipFile(filename,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+    for p in stage.rglob('*'):
+     if p.is_file():z.write(p,p.relative_to(tmp).as_posix())
+  else:
+   def perms(i):
+    i.mode=0o755 if i.isdir() or Path(i.name).name in (root,'chrome-sandbox','chrome_crashpad_handler') else 0o644
+    return i
+   with tarfile.open(filename,'w:gz',compresslevel=2,dereference=True) as tar:tar.add(stage,arcname=root,filter=perms)
+ print(filename,filename.stat().st_size,flush=True)
+files=resources()
+for t in sys.argv[1:] or targets:package(t,files)
+(dist/'SHA256SUMS.txt').write_text(''.join(sha(f)+'  '+f.name+'\n' for f in sorted(dist.glob('Analytics-Studio-*'))))

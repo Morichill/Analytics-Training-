@@ -1,0 +1,55 @@
+name: Desktop
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: myscope
+          run-id: 51077888219
+          github-token: ${{ github.token }}
+          path: .cache/source
+      - name: Restore and verify instrument data
+        run: |
+          if [ -d .cache/source/scope ]; then
+            while read -r p; do
+              if [ -f ".cache/source/scope/$p" ]; then
+                install -D -m644 ".cache/source/scope/$p" "scope/$p"
+              fi
+            done < tools/data.txt
+          fi
+          cp data.sha256 expected.sha256
+          pip install requests
+          python tools/fetch.py
+          sha256sum --quiet -c expected.sha256
+      - run: node test.cjs
+      - run: python tools/build.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Analytics-Studio
+          path: dist/
+          compression-level: 0
+      - name: Publish desktop packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Analytics Studio ${GITHUB_REF_NAME}" --notes-file desktop/release.md
