@@ -1,0 +1,8 @@
+const {reflections,rank}=require('./physics.js'),assert=require('node:assert')
+const p=[1.5406,200,500],si=reflections('Si',...p)
+assert(Math.abs(si[0].angle-28.44)<.02)
+assert(Math.abs(si[0].radius-4)<.01)
+assert.equal(si[1].hkl,'2 2 0')
+assert.equal(reflections('α-Fe',...p)[0].hkl,'1 1 0')
+for(let mode of ['angle','radius'])assert.equal(rank(si.slice(0,5).map(x=>x[mode]),mode,p,1)[0].name,'Si')
+assert.equal(rank([28.44,28.44],'angle',p,1)[0].count,1)
