@@ -48,6 +48,8 @@ for(let lang of ['ru','zh']){
  let state={}
  vm.runInNewContext(fs.readFileSync('scope/locale-'+lang+'.js','utf8'),{window:state})
  const table=state[lang+'Text']
+ for(const value of Object.values(table))assert(!value.includes('▁'))
+ for(const key of ['TEM','FFT','HOPG','FIB','EDS','BSE','STEM'])assert.equal(table[key],key)
  for(let item of Object.values(atlas).flat())for(let field of ['title','cap'])assert(table[item[field].trim().replace(/\s+/g,' ')])
 }
 for(let m of ['TEM','FIB','APT','LFM']){
