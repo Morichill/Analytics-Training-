@@ -62,12 +62,16 @@ function spotsUI(){
   $('#paperInfo').textContent=T('Ручные метки. Эквивалентные U и L. Калибровка по |Manual markers. Equivalent U and L. Calibrated on |手动标记，等效电压和相机长度。标定反射 ')+p.ref
   solve()
  }
- function demo(hex){
+ const film=document.createElement('button')
+ film.textContent=T('Модель [001] для выбранной фазы|Model [001] for selected phase|所选物相的 [001] 模型')
+ $('#phase').after(film)
+ film.onclick=()=>demo(false,$('#phase').value||'Si')
+ function demo(hex,material=hex?'w-GaN':'Si'){
   ++loadId;$('#paperInfo').textContent=''
   source=document.createElement('canvas');source.width=960;source.height=650
   let c=source.getContext('2d')
   c.fillStyle='#091627';c.fillRect(0,0,960,650)
-  let cell=phases[hex?'w-GaN':'Si']
+  let cell=phases[material]
   for(let h=-6;h<=6;h++)for(let k=-6;k<=6;k++){
    if(!allowed(cell[1],h,k,0))continue
    let [u,v]=reciprocal(cell,h,k,0),g=Math.hypot(u,v),r=500*Math.tan(2*Math.asin(g*wavelength(200)/2))/.04
@@ -77,8 +81,8 @@ function spotsUI(){
    glow.addColorStop(0,'#fff');glow.addColorStop(.33,'#bdeeff');glow.addColorStop(1,'#73bcff00')
    c.fillStyle=glow;c.fillRect(x-20,y-20,40,40)
   }
-  $('#voltage').value=200;$('#camera').value=500;$('#pixel').value=.04;$('#phase').value='';$('#cut').value=35;$('#tolerance').value=1.5
-  $('#spotfile').value='';example=T('Расчётная картина|Simulated pattern|模拟衍射图')+' · '+(hex?'w-GaN':'Si')+' [001]'
+  $('#voltage').value=200;$('#camera').value=500;$('#pixel').value=.04;$('#phase').value=arguments.length>1?material:'';$('#cut').value=35;$('#tolerance').value=1.5
+  $('#spotfile').value='';example=T('Расчётная картина|Simulated pattern|模拟衍射图')+' · '+material+' [001]'
   detect()
  }
  $('#spotfile').onchange=async e=>{

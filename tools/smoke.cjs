@@ -42,6 +42,14 @@ const assert=require('node:assert')
    console.log(result.slice(0,60))
    assert(result.startsWith(name))
   }
+  for(const [i,expected] of ['Cu · [0 0 1] · 8/8','Si · [1 -1 0] · 11/11','w-GaN · [0 1 0] · 10/13'].entries()){
+   await page.click('[data-paper="'+i+'"]')
+   await page.waitForFunction(x=>document.querySelector('#zone').textContent===x,expected)
+   console.log(expected)
+  }
+  await page.selectOption('#phase','TiN₀.₈')
+  await page.click('#phase + button')
+  assert((await page.innerText('#zone')).startsWith('TiN₀.₈'))
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

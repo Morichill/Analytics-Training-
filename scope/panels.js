@@ -81,3 +81,23 @@
  })
 })()
 
+
+// Only these two source movies contain an elapsed acquisition counter.
+// Playback is accelerated eightfold. Keep all source pixels intact on disk.
+addEventListener('DOMContentLoaded',()=>{
+ const lang=new URLSearchParams(location.search).get('lang')
+ const screen=document.getElementById('smlm-canvas-left')
+ if(!screen||!['ru','zh'].includes(lang))return
+ const ctx=screen.getContext('2d'),draw=ctx.drawImage.bind(ctx)
+ ctx.drawImage=function(frame,...args){
+  draw(frame,...args)
+  if(!['smlm_10_1','smlm_10_5'].includes(frame.id))return
+  const w=screen.width,h=screen.height
+  ctx.save()
+  ctx.setTransform(1,0,0,1,0,0)
+  ctx.fillStyle='#111';ctx.fillRect(0,0,w*.215,h*.095)
+  ctx.fillStyle='#fff';ctx.font=(w*.048)+'px sans-serif';ctx.textAlign='left'
+  ctx.fillText(Math.floor(frame.currentTime*8)+(lang==='ru'?' с':' 秒'),w*.035,h*.071)
+  ctx.restore()
+ }
+})

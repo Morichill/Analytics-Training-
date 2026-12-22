@@ -50,7 +50,7 @@ function gallery(){
 }
 function scan(){
  let samples=['ABS · 3D','316','Al','Cu','BN',t('Углеволокно|Carbon fibre|碳纤维'),t('Стекло|Glass|玻璃'),t('Стеклоуглерод|Glassy carbon|玻璃碳'),'HOPG','Ni WC',t('Бумага|Paper|纸'),'PE','PP','PS','NaCl',t('Песок|Sand|沙'),'Si',t('Сахар|Sugar|糖'),'TiC','TiO']
- const films=['3C-SiC','w-GaN','TiN','TiOx · S1017','TiOx · S1018','TiC','MgO','GaAs','InP','AlN'].filter(k=>phases[k])
+ const films=['3C-SiC','w-GaN','TiN','TiOx · S1017','TiOx · S1018','TiC','MgO','GaAs','InP','TiN₀.₇','TiN₀.₈','TiN₀.₉'].filter(k=>phases[k])
  const base=samples.length
  samples.push(...films.map(k=>t('Модель|Model|模型')+' · '+(k==='TiN'?'TiNₓ (x ≈ 1)':k)))
  view.innerHTML='<h2>MyScope · XRD</h2><select id="sample">'+options(samples,'Si')+'</select><canvas width="900" height="490"></canvas>'+number('lo','2θ min (°)',5)+number('hi','2θ max (°)',80)
@@ -60,7 +60,7 @@ function scan(){
  const host=$('#paired')
  host.hidden=!selected
  if(selected){
-  if(current!==selected){current=selected;$('#strain').value=0;$('#mismatch').checked=false;$('#answer').textContent=''}
+  if(current!==selected){fault=false;current=selected;$('#strain').value=0;$('#mismatch').checked=false;$('#answer').textContent=''}
   const strain=+$('#strain').value/100
   const factor=1+strain
   let lines=reflections(selected,1.5406,200,500).map(r=>{

@@ -66,7 +66,7 @@ if(fs.existsSync('scope/js/apt/08/08_xydetector_30.js')){
  console.log('OK: 2701 dataset digests')
 }
 const crystal=require('./crystal.js'),{phases,allowed}=require('./physics.js')
-assert.equal(Object.keys(phases).length,69)
+assert.equal(Object.keys(phases).length,72)
 assert(!allowed('H',0,0,1))
 assert(Math.abs(reflections('w-GaN',...p)[0].angle-32.39)<.03)
 assert.deepEqual(crystal.index([[0,0],[1,1],[2,2]],200,500,.04,2),[])
@@ -100,6 +100,22 @@ for(const [i,sample] of published.entries()){
  assert.deepEqual(r.axis.map(Math.abs).sort(),i===1?[0,1,1]:[0,0,1])
  if(i===2)assert.equal(r.axis[2],0)
  assert.equal(r.count,[8,11,10][i])
+ const held=crystal.index(sample.points.filter((_,n)=>n!==1),200,500,referenceScale(sample),6,sample.phase)[0]
+ assert.equal(held.count,r.count-1)
+ assert.deepEqual(held.axis.map(Math.abs).sort(),r.axis.map(Math.abs).sort())
+ if(i===2)assert.equal(held.axis[2],0)
  assert(r.error<3)
  console.log('SAED',sample.phase,r.axis,r.count,r.error)
+}
+
+for(const m of ['LFM','TEM'])for(const lang of ['ru','zh']){
+ const c={location:{search:'?lang='+lang,pathname:m+'_simulator'},URLSearchParams}
+ c.window=c
+ vm.runInNewContext(fs.readFileSync('scope/js/'+m+'_instruction_steps.js','utf8'),c)
+ const before={...c}
+ vm.runInNewContext(fs.readFileSync('scope/guidance.js','utf8'),c)
+ for(const [k,v] of Object.entries(before))if(k.startsWith('instruction_step_')&&v){
+  assert.notEqual(c[k],v,m+' '+lang+' '+k)
+  assert.equal(c[k].split('onclick=').length,v.split('onclick=').length)
+ }
 }

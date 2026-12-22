@@ -1,5 +1,7 @@
 // Powder families. H = hexagonal close-packed basis or wurtzite. Lattice constants in Å, approximate room-temperature values.
 const phases={
+ // Nagakura et al., J. Appl. Cryst. (1975), 0.605 <= x <= 0.999
+ 'TiN₀.₇':[4.1925+.0467*.7,'F'],'TiN₀.₈':[4.1925+.0467*.8,'F'],'TiN₀.₉':[4.1925+.0467*.9,'F'],
  'TiOx · S1017':[4.181,'F'],'TiOx · S1018':[4.164,'F'],
  Si:[5.431,'D'],Ge:[5.658,'D'],C:[3.567,'D'],Al:[4.0495,'F'],Cu:[3.615,'F'],
  Ni:[3.524,'F'],Ag:[4.086,'F'],Au:[4.078,'F'],Pt:[3.924,'F'],Pd:[3.89,'F'],

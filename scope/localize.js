@@ -786,6 +786,160 @@
  ]
 })
  const terms=Object.fromEntries(Object.entries(common).map(([k,a])=>[k.toLowerCase(),a[lang==='ru'?0:1]]))
+ const optical={
+ "camera": [
+  "Камера",
+  "相机"
+ ],
+ "halogen lamp": [
+  "Галогенная лампа",
+  "卤素灯"
+ ],
+ "mirror": [
+  "Зеркало",
+  "反射镜"
+ ],
+ "stage": [
+  "Столик",
+  "载物台"
+ ],
+ "field diaphragm": [
+  "Полевая диафрагма",
+  "视场光阑"
+ ],
+ "50/50 beam splitter": [
+  "Светоделитель 50/50",
+  "分束镜 50/50"
+ ],
+ "condenser": [
+  "Конденсор",
+  "聚光镜"
+ ],
+ "with lens": [
+  "с линзой",
+  "含透镜"
+ ],
+ "and aperture": [
+  "и диафрагмой",
+  "和光阑"
+ ],
+ "objective turret": [
+  "Револьвер объективов",
+  "物镜转换器"
+ ],
+ "eyepiece": [
+  "Окуляр",
+  "目镜"
+ ],
+ "polariser": [
+  "Поляризатор",
+  "起偏器"
+ ],
+ "analyser": [
+  "Анализатор",
+  "检偏器"
+ ],
+ "dichroic mirror": [
+  "Дихроичное зеркало",
+  "二向色镜"
+ ],
+ "mercury lamp or led": [
+  "Ртутная лампа или LED",
+  "汞灯或 LED"
+ ],
+ "filter": [
+  "Фильтр",
+  "滤光片"
+ ],
+ "h&e kidney sample": [
+  "Срез почки (ГЭ)",
+  "肾切片（HE 染色）"
+ ],
+ "cells": [
+  "Клетки",
+  "细胞"
+ ],
+ "rock": [
+  "Порода",
+  "岩石"
+ ],
+ "specimen": [
+  "Образец",
+  "样品"
+ ],
+ "fluorescence": [
+  "Флуоресценция",
+  "荧光"
+ ],
+ "objective": [
+  "Объектив",
+  "物镜"
+ ],
+ "excitation laser": [
+  "Лазер возбуждения",
+  "激发激光器"
+ ],
+ "sted laser": [
+  "Лазер STED",
+  "STED 激光器"
+ ],
+ "phaseplate": [
+  "Фазовая пластинка",
+  "相板"
+ ],
+ "dichroic / beamsplitters": [
+  "Дихроичные делители",
+  "二向色分束镜"
+ ],
+ "pinhole": [
+  "Диафрагма",
+  "针孔"
+ ],
+ "detector": [
+  "Детектор",
+  "探测器"
+ ],
+ "dic prisms": [
+  "Призмы DIC",
+  "DIC 棱镜"
+ ],
+ "dic prism": [
+  "Призма DIC",
+  "DIC 棱镜"
+ ],
+ "ring stop": [
+  "Кольцевая диафрагма",
+  "环形光阑"
+ ],
+ "lamp": [
+  "Лампа",
+  "光源"
+ ],
+ "beam splitter": [
+  "Светоделитель",
+  "分束镜"
+ ],
+ "unstained cultured cells": [
+  "Клетки без окраски",
+  "未染色培养细胞"
+ ],
+ "unstained cells": [
+  "Неокрашенные клетки",
+  "未染色细胞"
+ ],
+ "unstained cultured cells in glass dish": [
+  "Неокрашенные клетки в чашке",
+  "玻璃皿中的未染色培养细胞"
+ ],
+ "channel 3 3d image projection and rotation.": [
+  "Канал 3. Поверните объёмную реконструкцию.",
+  "通道 3。旋转三维重建图像。"
+ ],
+ "all channels 3d image projection and rotation.": [
+  "Все каналы. Поверните объёмную реконструкцию.",
+  "全部通道。旋转三维重建图像。"
+ ]
+}
  const seen=new WeakMap()
  function replace(n){
   let raw=n.data
@@ -794,6 +948,8 @@
   if(!/[a-zA-Z]{2}/.test(key))return
   if(/^(?:TEM|SE|SEM|SAD|DIC|EDS|BSE|ICF|FEI|FIB|LUT|FFT|AFM|EBL|EBSD|STEM|PALM|HOPG|SMLM|ESEM|STED|STORM|APT|SPM|XRD|LFM|Leica|HT|Z-POS|DIC 40|min|mm|nm|kV|keV|MHz|kHz|rpm)$/.test(key))return
   let v=terms[key.toLowerCase()]
+  const optic=optical[key.toLowerCase()]
+  if(optic&&(n.parentElement.ownerSVGElement||key.endsWith('rotation.')))v=optic[lang==='ru'?0:1]
   const channel=key.match(/^CHANNEL (\d+)$/i),objective=key.match(/^(\d+x) (dry|oil) (NA .+)$/i)
   if(channel)v=(lang==='ru'?'Канал ':'通道 ')+channel[1]
   else if(objective)v=objective[1]+' '+(objective[2]==='oil'?(lang==='ru'?'масло':'油镜'):(lang==='ru'?'сух.':'干镜'))+' '+objective[3]
