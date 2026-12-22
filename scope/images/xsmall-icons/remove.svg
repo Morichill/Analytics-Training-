@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg width="13px" height="13px" viewBox="0 0 13 13" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <title>icon-contract-menu</title>
+  <desc>Created with Sketch.</desc>
+  <g transform="matrix(0.65, 0, 0, 0.65, -0.0014, 0)">
+    <ellipse cx="9.996" cy="10" rx="10" ry="10" style="fill: rgb(73, 144, 226);"/>
+    <path d="M 16.225 6.45 L 7.873 15.445 L 3.375 9.662 L 4.226 9.184 L 7.965 14.007 L 15.188 5.408 L 16.225 6.45 Z" style="fill: rgb(255, 255, 255);"/>
+  </g>
+</svg>

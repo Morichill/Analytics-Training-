@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg viewBox="0 0 268 175" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="e" width="131.3%" height="132.1%" x="-15.7%" y="-16%" filterUnits="objectBoundingBox">
+      <feOffset dy="2" in="SourceAlpha" result="shadowOffsetOuter1"/>
+      <feGaussianBlur in="shadowOffsetOuter1" result="shadowBlurOuter1" stdDeviation="2"/>
+      <feColorMatrix in="shadowBlurOuter1" result="shadowMatrixOuter1" values="0 0 0 0 0.838754252 0 0 0 0 0.130922973 0 0 0 0 0.130922973 0 0 0 0.5 0"/>
+      <feOffset dy="-2" in="SourceAlpha" result="shadowOffsetOuter2"/>
+      <feGaussianBlur in="shadowOffsetOuter2" result="shadowBlurOuter2" stdDeviation="2"/>
+      <feColorMatrix in="shadowBlurOuter2" result="shadowMatrixOuter2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feMerge>
+        <feMergeNode in="shadowMatrixOuter1"/>
+        <feMergeNode in="shadowMatrixOuter2"/>
+      </feMerge>
+    </filter>
+    <filter id="f" width="126.8%" height="128.5%" x="-13.4%" y="-14.3%" filterUnits="objectBoundingBox">
+      <feGaussianBlur in="SourceAlpha" result="shadowBlurInner1" stdDeviation="1.5"/>
+      <feOffset dy="1" in="shadowBlurInner1" result="shadowOffsetInner1"/>
+      <feComposite in="shadowOffsetInner1" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner1"/>
+      <feColorMatrix in="shadowInnerInner1" result="shadowMatrixInner1" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feGaussianBlur in="SourceAlpha" result="shadowBlurInner2" stdDeviation="1.5"/>
+      <feOffset dy="-1" in="shadowBlurInner2" result="shadowOffsetInner2"/>
+      <feComposite in="shadowOffsetInner2" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner2"/>
+      <feColorMatrix in="shadowInnerInner2" result="shadowMatrixInner2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feMerge>
+        <feMergeNode in="shadowMatrixInner1"/>
+        <feMergeNode in="shadowMatrixInner2"/>
+      </feMerge>
+    </filter>
+    <filter id="k" width="130.3%" height="131.9%" x="-15.2%" y="-15.9%" filterUnits="objectBoundingBox">
+      <feOffset dy="2" in="SourceAlpha" result="shadowOffsetOuter1"/>
+      <feGaussianBlur in="shadowOffsetOuter1" result="shadowBlurOuter1" stdDeviation="2"/>
+      <feColorMatrix in="shadowBlurOuter1" result="shadowMatrixOuter1" values="0 0 0 0 0.838754252 0 0 0 0 0.130922973 0 0 0 0 0.130922973 0 0 0 0.5 0"/>
+      <feOffset dy="-2" in="SourceAlpha" result="shadowOffsetOuter2"/>
+      <feGaussianBlur in="shadowOffsetOuter2" result="shadowBlurOuter2" stdDeviation="2"/>
+      <feColorMatrix in="shadowBlurOuter2" result="shadowMatrixOuter2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feMerge>
+        <feMergeNode in="shadowMatrixOuter1"/>
+        <feMergeNode in="shadowMatrixOuter2"/>
+      </feMerge>
+    </filter>
+    <filter id="l" width="126%" height="128.3%" x="-13%" y="-14.2%" filterUnits="objectBoundingBox">
+      <feGaussianBlur in="SourceAlpha" result="shadowBlurInner1" stdDeviation="1.5"/>
+      <feOffset dy="1" in="shadowBlurInner1" result="shadowOffsetInner1"/>
+      <feComposite in="shadowOffsetInner1" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner1"/>
+      <feColorMatrix in="shadowInnerInner1" result="shadowMatrixInner1" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feGaussianBlur in="SourceAlpha" result="shadowBlurInner2" stdDeviation="1.5"/>
+      <feOffset dy="-1" in="shadowBlurInner2" result="shadowOffsetInner2"/>
+      <feComposite in="shadowOffsetInner2" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner2"/>
+      <feColorMatrix in="shadowInnerInner2" result="shadowMatrixInner2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feMerge>
+        <feMergeNode in="shadowMatrixInner1"/>
+        <feMergeNode in="shadowMatrixInner2"/>
+      </feMerge>
+    </filter>
+    <filter id="n" width="117.6%" height="126.4%" x="-8.8%" y="-13.2%" filterUnits="objectBoundingBox">
+      <feOffset dy="2" in="SourceAlpha" result="shadowOffsetOuter1"/>
+      <feGaussianBlur in="shadowOffsetOuter1" result="shadowBlurOuter1" stdDeviation="2"/>
+      <feColorMatrix in="shadowBlurOuter1" result="shadowMatrixOuter1" values="0 0 0 0 0.838754252 0 0 0 0 0.130922973 0 0 0 0 0.130922973 0 0 0 0.5 0"/>
+      <feOffset dy="-2" in="SourceAlpha" result="shadowOffsetOuter2"/>
+      <feGaussianBlur in="shadowOffsetOuter2" result="shadowBlurOuter2" stdDeviation="2"/>
+      <feColorMatrix in="shadowBlurOuter2" result="shadowMatrixOuter2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feMerge>
+        <feMergeNode in="shadowMatrixOuter1"/>
+        <feMergeNode in="shadowMatrixOuter2"/>
+      </feMerge>
+    </filter>
+    <filter id="o" width="115.1%" height="123.4%" x="-7.5%" y="-11.7%" filterUnits="objectBoundingBox">
+      <feGaussianBlur in="SourceAlpha" result="shadowBlurInner1" stdDeviation="1.5"/>
+      <feOffset dy="1" in="shadowBlurInner1" result="shadowOffsetInner1"/>
+      <feComposite in="shadowOffsetInner1" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner1"/>
+      <feColorMatrix in="shadowInnerInner1" result="shadowMatrixInner1" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feGaussianBlur in="SourceAlpha" result="shadowBlurInner2" stdDeviation="1.5"/>
+      <feOffset dy="-1" in="shadowBlurInner2" result="shadowOffsetInner2"/>
+      <feComposite in="shadowOffsetInner2" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner2"/>
+      <feColorMatrix in="shadowInnerInner2" result="shadowMatrixInner2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0"/>
+      <feMerge>
+        <feMergeNode in="shadowMatrixInner1"/>
+        <feMergeNode in="shadowMatrixInner2"/>
+      </feMerge>
+    </filter>
+    <filter id="q" width="175.8%" height="119.1%" x="-37.9%" y="-9.5%" filterUnits="objectBoundingBox">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="shadowSpreadOuter1"/>
+      <feOffset in="shadowSpreadOuter1" result="shadowOffsetOuter1"/>
+      <feGaussianBlur in="shadowOffsetOuter1" result="shadowBlurOuter1" stdDeviation="3"/>
+      <feComposite in="shadowBlurOuter1" in2="SourceAlpha" operator="out" result="shadowBlurOuter1"/>
+      <feColorMatrix in="shadowBlurOuter1" values="0 0 0 0 0 0 0 0 0 0.538685408 0 0 0 0 0.842219256 0 0 0 0.2 0"/>
+    </filter>
+    <filter id="t" width="105%" height="104%" x="-2.5%" y="-2%" filterUnits="objectBoundingBox">
+      <feOffset dy=".5" in="SourceAlpha" result="shadowOffsetInner1"/>
+      <feComposite in="shadowOffsetInner1" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner1"/>
+      <feColorMatrix in="shadowInnerInner1" values="0 0 0 0 0.576470588 0 0 0 0 0.784313725 0 0 0 0 0.937254902 0 0 0 1 0"/>
+    </filter>
+    <linearGradient id="g" x1="6.562%" x2="100.995%" y1="94.991%" y2="11.693%">
+      <stop offset="0" stop-color="#FFF"/>
+      <stop offset="0.25" stop-color="#A3A3A3"/>
+      <stop offset="0.56" stop-color="#FFF"/>
+      <stop offset="0.59" stop-color="#9C9C9C"/>
+      <stop offset="0.84" stop-color="#D2D2D2"/>
+      <stop offset="1" stop-color="#FFF"/>
+    </linearGradient>
+    <linearGradient id="h" x1="24.256%" x2="75.769%" y1="83.671%" y2="16.325%">
+      <stop offset="0" stop-color="#F5F5F5"/>
+      <stop offset="0.26" stop-color="#FFF"/>
+      <stop offset="1" stop-color="#9C9C9C"/>
+    </linearGradient>
+    <linearGradient id="i" x1="75.124%" x2="25.093%" y1="36.421%" y2="63.587%">
+      <stop offset="0" stop-color="#333"/>
+      <stop offset="1" stop-color="#C4C4C4"/>
+    </linearGradient>
+    <linearGradient id="r" x1="5.688%" x2="167.639%" y1="83.671%" y2="83.671%">
+      <stop offset="0" stop-color="#F4FDFF"/>
+      <stop offset="0.26" stop-color="#E6F2F6"/>
+      <stop offset="1" stop-color="#536469"/>
+    </linearGradient>
+    <polygon id="d" points="96.73 61.219 119.528 90.66 130.894 81.853 135.791 117.329 102.661 103.728 113.864 95.048 91.079 65.634"/>
+    <polygon id="j" points="83.644 56.487 42.879 4.31 48.395 0 89.04 52.023"/>
+    <polygon id="m" points="74.036 63.746 30.797 61.344 29.987 75.701 0 56.121 32 40.042 31.201 54.191 68.264 56.358 33.392 11.722 38.907 7.413 79.552 59.436"/>
+    <path id="p" d="M17,0 C20.7854517,0 23.8690987,3.00478338 23.995941,6.75935025 L24,7 L24.0010367,99.7996588 C29.342987,102.530914 33,108.088387 33,114.5 C33,123.612698 25.6126984,131 16.5,131 C7.38730163,131 0,123.612698 0,114.5 C0,107.695363 4.11909411,101.852793 9.99986542,99.329705 L10,7 L10.004059,6.75935025 C10.1309013,3.00478338 13.2145483,0 17,0 Z"/>
+    <path id="s" d="M36.6640263,58.255787 C36.6640263,60.3022382 36.2397455,61.8578506 35.3911712,62.9226707 C34.5425969,63.9874909 33.3002277,64.5198929 31.6640263,64.5198929 C30.0512663,64.5198929 28.8147573,63.9847179 27.9544623,62.9143519 C27.0941674,61.8439858 26.6640263,60.2856005 26.6640263,58.2391493 C26.6640263,56.2148819 27.0918233,54.6689748 27.94743,53.6013817 C28.8030367,52.5337885 30.0465779,52 31.678091,52 C33.3142924,52 34.5543175,52.5296292 35.3982035,53.5889034 C36.2420896,54.6481776 36.6640263,56.2037899 36.6640263,58.255787 Z M29.5894834,58.255787 C29.5894834,60.6072648 30.2809908,61.7829861 31.6640263,61.7829861 C32.3672647,61.7829861 32.8888254,61.4973746 33.2287239,60.9261429 C33.5686225,60.3549113 33.7385692,59.4648016 33.7385692,58.255787 C33.7385692,57.0412266 33.5662784,56.1441845 33.2216916,55.564634 C32.8771048,54.9850834 32.3625764,54.6953125 31.678091,54.6953125 C30.285679,54.6953125 29.5894834,55.8821255 29.5894834,58.255787 Z"/>
+    <linearGradient x1="91.4973472%" y1="86.75%" x2="53.0878323%" y2="13.2578125%" id="linearGradient-1">
+      <stop stop-color="#298EDF" stop-opacity="0.409024004" offset="0"/>
+      <stop stop-color="#CCEEFF" offset="1"/>
+    </linearGradient>
+    <radialGradient cx="66.9192308%" cy="49.7459426%" r="33.3168219%" id="radialGradient-2">
+      <stop stop-color="#FFFFFF" offset="0"/>
+      <stop stop-color="#A9D6F6" stop-opacity="0.703238225" offset="1"/>
+    </radialGradient>
+    <filter x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox" id="filter-3">
+      <feGaussianBlur stdDeviation="49.773233 4.75660322" in="SourceGraphic"/>
+    </filter>
+  </defs>
+  <g fill="none" fill-rule="evenodd">
+    <rect id="Rectangle-11" fill="url(#linearGradient-1)" width="268" height="175" rx="5" style=""/>
+    <ellipse id="Oval" fill="url(#radialGradient-2)" fill-rule="nonzero" filter="url(#filter-3)" cx="135.24" cy="87.735" rx="70.101" ry="71.735" style=""/>
+    <g transform="translate(35 22)">
+      <g transform="translate(0 7)">
+        <polygon points="96.73 61.219 119.528 90.66 130.894 81.853 135.791 117.329 102.661 103.728 113.864 95.048 91.079 65.634" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#e)"/>
+        <polygon points="96.73 61.219 119.528 90.66 130.894 81.853 135.791 117.329 102.661 103.728 113.864 95.048 91.079 65.634" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#F8E21C"/>
+        <polygon points="96.73 61.219 119.528 90.66 130.894 81.853 135.791 117.329 102.661 103.728 113.864 95.048 91.079 65.634" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#f)"/>
+        <g transform="rotate(7 -114.195 363.963)">
+          <polygon fill="url(#g)" fill-rule="nonzero" points="78.082 .752 45.081 61.042 .342 69.568 39.131 15.207"/>
+          <polygon fill="url(#h)" fill-rule="nonzero" points="53.708 70.768 92.57 15.583 78.082 .752 39.203 55.937"/>
+          <polygon fill="url(#i)" fill-rule="nonzero" points="14.613 84.632 53.349 70.392 38.843 55.561 0 69.908"/>
+          <polygon stroke="#1C1C1C" stroke-linejoin="bevel" points="93.307 14.849 78.801 0 38.771 15.583 .162 69.765 .467 69.604 .054 69.281 14.559 84.13 52.612 71.144 52.989 71.52"/>
+        </g>
+        <polygon points="83.644 56.487 42.879 4.31 48.395 0 89.04 52.023" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#k)"/>
+        <polygon points="83.644 56.487 42.879 4.31 48.395 0 89.04 52.023" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#F8E21C"/>
+        <polygon points="83.644 56.487 42.879 4.31 48.395 0 89.04 52.023" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#l)"/>
+        <polygon points="74.036 63.746 30.797 61.344 29.987 75.701 0 56.121 32 40.042 31.201 54.191 68.264 56.358 33.392 11.722 38.907 7.413 79.552 59.436" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#n)"/>
+        <polygon points="74.036 63.746 30.797 61.344 29.987 75.701 0 56.121 32 40.042 31.201 54.191 68.264 56.358 33.392 11.722 38.907 7.413 79.552 59.436" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#F8E21C"/>
+        <polygon points="74.036 63.746 30.797 61.344 29.987 75.701 0 56.121 32 40.042 31.201 54.191 68.264 56.358 33.392 11.722 38.907 7.413 79.552 59.436" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#o)"/>
+      </g>
+      <g transform="translate(157)">
+        <g fill-rule="nonzero">
+          <path d="M17,0 C20.7854517,0 23.8690987,3.00478338 23.995941,6.75935025 L24,7 L24.0010367,99.7996588 C29.342987,102.530914 33,108.088387 33,114.5 C33,123.612698 25.6126984,131 16.5,131 C7.38730163,131 0,123.612698 0,114.5 C0,107.695363 4.11909411,101.852793 9.99986542,99.329705 L10,7 L10.004059,6.75935025 C10.1309013,3.00478338 13.2145483,0 17,0 Z" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#q)"/>
+          <path d="M17,0 C20.7854517,0 23.8690987,3.00478338 23.995941,6.75935025 L24,7 L24.0010367,99.7996588 C29.342987,102.530914 33,108.088387 33,114.5 C33,123.612698 25.6126984,131 16.5,131 C7.38730163,131 0,123.612698 0,114.5 C0,107.695363 4.11909411,101.852793 9.99986542,99.329705 L10,7 L10.004059,6.75935025 C10.1309013,3.00478338 13.2145483,0 17,0 Z" transform="matrix(1, 0, 0, 1, 0, 0)" fill="url(#r)" stroke="#000"/>
+        </g>
+        <path fill="#69BFFD" fill-rule="nonzero" d="M18.5,98 L18.5009807,104.700235 C23.0649727,105.627155 26.5,109.662431 26.5,114.5 C26.5,120.022847 22.0228475,124.5 16.5,124.5 C10.9771525,124.5 6.5,120.022847 6.5,114.5 C6.5,109.662077 9.93552894,105.626566 14.5000191,104.700032 L14.5,98 L18.5,98 Z"/>
+        <line x1="24" x2="20" y1="11.131" y2="11.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="19.131" y2="19.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="27.131" y2="27.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="35.131" y2="35.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="43.131" y2="43.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="51.131" y2="51.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="59.131" y2="59.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="67.131" y2="67.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="75.131" y2="75.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="83.131" y2="83.131" stroke="#000" stroke-width="1.5"/>
+        <line x1="24" x2="20" y1="91.131" y2="91.131" stroke="#000" stroke-width="1.5"/>
+        <path d="M36.6640263,58.255787 C36.6640263,60.3022382 36.2397455,61.8578506 35.3911712,62.9226707 C34.5425969,63.9874909 33.3002277,64.5198929 31.6640263,64.5198929 C30.0512663,64.5198929 28.8147573,63.9847179 27.9544623,62.9143519 C27.0941674,61.8439858 26.6640263,60.2856005 26.6640263,58.2391493 C26.6640263,56.2148819 27.0918233,54.6689748 27.94743,53.6013817 C28.8030367,52.5337885 30.0465779,52 31.678091,52 C33.3142924,52 34.5543175,52.5296292 35.3982035,53.5889034 C36.2420896,54.6481776 36.6640263,56.2037899 36.6640263,58.255787 Z M29.5894834,58.255787 C29.5894834,60.6072648 30.2809908,61.7829861 31.6640263,61.7829861 C32.3672647,61.7829861 32.8888254,61.4973746 33.2287239,60.9261429 C33.5686225,60.3549113 33.7385692,59.4648016 33.7385692,58.255787 C33.7385692,57.0412266 33.5662784,56.1441845 33.2216916,55.564634 C32.8771048,54.9850834 32.3625764,54.6953125 31.678091,54.6953125 C30.285679,54.6953125 29.5894834,55.8821255 29.5894834,58.255787 Z" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000"/>
+        <path d="M36.6640263,58.255787 C36.6640263,60.3022382 36.2397455,61.8578506 35.3911712,62.9226707 C34.5425969,63.9874909 33.3002277,64.5198929 31.6640263,64.5198929 C30.0512663,64.5198929 28.8147573,63.9847179 27.9544623,62.9143519 C27.0941674,61.8439858 26.6640263,60.2856005 26.6640263,58.2391493 C26.6640263,56.2148819 27.0918233,54.6689748 27.94743,53.6013817 C28.8030367,52.5337885 30.0465779,52 31.678091,52 C33.3142924,52 34.5543175,52.5296292 35.3982035,53.5889034 C36.2420896,54.6481776 36.6640263,56.2037899 36.6640263,58.255787 Z M29.5894834,58.255787 C29.5894834,60.6072648 30.2809908,61.7829861 31.6640263,61.7829861 C32.3672647,61.7829861 32.8888254,61.4973746 33.2287239,60.9261429 C33.5686225,60.3549113 33.7385692,59.4648016 33.7385692,58.255787 C33.7385692,57.0412266 33.5662784,56.1441845 33.2216916,55.564634 C32.8771048,54.9850834 32.3625764,54.6953125 31.678091,54.6953125 C30.285679,54.6953125 29.5894834,55.8821255 29.5894834,58.255787 Z" transform="matrix(1, 0, 0, 1, 0, 0)" fill="#000" filter="url(#t)"/>
+        <path fill="#000" fill-rule="nonzero" d="M39.1818359,57.0976562 C40.0184245,57.0976562 40.6710938,56.8470052 41.1398438,56.3457031 C41.6085938,55.844401 41.8429688,55.1494141 41.8429688,54.2607422 C41.8429688,53.6878255 41.7355469,53.188151 41.5207031,52.7617188 C41.3058594,52.3352865 40.9982422,52.008138 40.5978516,51.7802734 C40.1974609,51.5524089 39.7352214,51.4384766 39.2111328,51.4384766 C38.3680339,51.4384766 37.713737,51.6858724 37.2482422,52.1806641 C36.7827474,52.6754557 36.55,53.3688151 36.55,54.2607422 C36.55,54.8336589 36.6574219,55.3349609 36.8722656,55.7646484 C37.0871094,56.1943359 37.3947266,56.5239258 37.7951172,56.753418 C38.1955078,56.9829102 38.6577474,57.0976562 39.1818359,57.0976562 Z M39.2013672,55.9013672 C38.8009766,55.9013672 38.5120768,55.7630208 38.334668,55.4863281 C38.1572591,55.2096354 38.0685547,54.8011068 38.0685547,54.2607422 C38.0685547,53.7171224 38.1564453,53.3110352 38.3322266,53.0424805 C38.5080078,52.7739258 38.7944661,52.6396484 39.1916016,52.6396484 C39.5919922,52.6396484 39.8800781,52.7747396 40.0558594,53.0449219 C40.2316406,53.3151042 40.3195313,53.7203776 40.3195313,54.2607422 C40.3195313,54.804362 40.2324544,55.2137044 40.0583008,55.4887695 C39.8841471,55.7638346 39.5985026,55.9013672 39.2013672,55.9013672 Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

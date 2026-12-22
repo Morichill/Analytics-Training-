@@ -1,0 +1,13 @@
+Analytics Studio — offline educational edition
+
+MyScope simulators, code, images and measurements by Andres Vasquez for Microscopy Australia / AMMRF.
+https://myscope.training/SEM_simulator.html
+https://myscope.training/EDS_simulator.html
+https://myscope.training/SPM_simulator.html
+https://myscope.training/XRD_simulator.html
+The simulator source headers specify Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Portal general notice CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Our simulator adaptations are shared under CC BY-SA 4.0. Analytics and third-party tracking removed, local paths and embedded image loading added for offline use. Original third-party library notices remain applicable. No endorsement implied.
+Interface style adapted from Morichill, VLSI Studio https://github.com/Morichill/VLSI-calc
+Article figures retain original licenses. See catalog.js for authors, article titles, captions, source URLs and license for each image. XML tags stripped from captions. Figures collected automatically through Europe PMC and PMC Open Access. Original figure credits take precedence.

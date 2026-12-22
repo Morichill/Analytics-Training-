@@ -1,0 +1,437 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 268 175">
+    <defs>
+        <radialGradient id="b" cx="66.919%" cy="49.746%" r="33.328%" fx="66.919%" fy="49.746%" gradientTransform="scale(1 .97722) rotate(6.982 .574 .503)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#A9D6F6" stop-opacity=".703" />
+        </radialGradient>
+        <radialGradient id="k" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="l" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="m" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="n" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="o" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="p" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="q" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="r" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="s" cx="43.418%" cy="68.499%" r="83.472%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.32103 .94551 -.89008 -.30121 1.183 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="t" cx="43.418%" cy="68.499%" r="83.472%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.32103 .94551 -.89008 -.30121 1.183 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="u" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#F2F1F1" />
+            <stop offset="50.086%" stop-color="#E1E0E0" />
+            <stop offset="60.904%" stop-color="#DCDADA" />
+            <stop offset="76.458%" stop-color="silver" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="v" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="w" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="x" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="y" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="z" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="A" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="B" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="C" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="D" cx="43.418%" cy="68.499%" r="83.472%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.32103 .94551 -.89008 -.30121 1.183 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="E" cx="43.418%" cy="68.499%" r="83.472%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.32103 .94551 -.89008 -.30121 1.183 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <radialGradient id="F" cx="43.418%" cy="68.499%" r="85.394%" fx="43.418%" fy="68.499%" gradientTransform="matrix(-.3138 .92423 -.89235 -.28707 1.182 .48)">
+            <stop offset="0%" stop-color="#FFF" />
+            <stop offset="34.407%" stop-color="#EEE" />
+            <stop offset="50.086%" stop-color="#D7D7D7" />
+            <stop offset="60.904%" stop-color="#D5CFCF" />
+            <stop offset="76.458%" stop-color="#888" stop-opacity=".693" />
+            <stop offset="97.838%" stop-color="#FFF" />
+            <stop offset="100%" stop-color="#EEE" />
+        </radialGradient>
+        <linearGradient x1="91.4973472%" y1="86.75%" x2="53.0878323%" y2="13.2578125%" id="a">
+            <stop stop-color="#298EDF" stop-opacity="0.409024004" offset="0" />
+            <stop stop-color="#CCEEFF" offset="1" />
+        </linearGradient>
+        <linearGradient id="g" x1="40.161%" x2="168.262%" y1="63.601%" y2="-76.187%">
+            <stop offset="0%" stop-color="#7C7C7C" />
+            <stop offset="60.086%" stop-color="#E2DFDF" />
+            <stop offset="68.712%" stop-color="#FDFDFD" />
+            <stop offset="100%" stop-color="#D3D3D3" />
+        </linearGradient>
+        <linearGradient id="h" x1="114.223%" x2="7.378%" y1="23.593%" y2="82.113%">
+            <stop offset="0%" stop-color="#7C7C7C" />
+            <stop offset="46.483%" stop-color="#E2DFDF" />
+            <stop offset="68.712%" stop-color="#FDFDFD" />
+            <stop offset="100%" stop-color="#D3D3D3" />
+        </linearGradient>
+        <linearGradient id="i" x1="107.432%" x2="11.885%" y1="23.593%" y2="82.113%">
+            <stop offset="0%" stop-color="#7C7C7C" />
+            <stop offset="46.483%" stop-color="#E2DFDF" />
+            <stop offset="68.712%" stop-color="#FDFDFD" />
+            <stop offset="100%" stop-color="#D3D3D3" />
+        </linearGradient>
+        <linearGradient id="j" x1="107.286%" x2="11.983%" y1="23.593%" y2="82.113%">
+            <stop offset="0%" stop-color="#7C7C7C" />
+            <stop offset="46.483%" stop-color="#E2DFDF" />
+            <stop offset="68.712%" stop-color="#FDFDFD" />
+            <stop offset="100%" stop-color="#D3D3D3" />
+        </linearGradient>
+        <radialGradient cx="66.9192308%" cy="49.7459426%" r="33.3168219%" id="radialGradient-2">
+            <stop stop-color="#FFFFFF" offset="0" />
+            <stop stop-color="#A9D6F6" stop-opacity="0.703238225" offset="1" />
+        </radialGradient>
+        <filter x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox" id="filter-3">
+            <feGaussianBlur stdDeviation="49.773233 4.75660322" in="SourceGraphic" />
+        </filter>
+        <filter id="c" width="314%" height="309.1%" x="-107%" y="-104.6%" filterUnits="objectBoundingBox">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="49.773233 4.75660322" />
+        </filter>
+        <filter id="e" width="108.3%" height="115.2%" x="-4.1%" y="-7.6%" filterUnits="objectBoundingBox">
+            <feOffset dy="2" in="SourceAlpha" result="shadowOffsetOuter1" />
+            <feGaussianBlur in="shadowOffsetOuter1" result="shadowBlurOuter1" stdDeviation="2" />
+            <feColorMatrix in="shadowBlurOuter1" result="shadowMatrixOuter1" values="0 0 0 0 0.838754252 0 0 0 0 0.130922973 0 0 0 0 0.130922973 0 0 0 0.5 0" />
+            <feOffset dy="-2" in="SourceAlpha" result="shadowOffsetOuter2" />
+            <feGaussianBlur in="shadowOffsetOuter2" result="shadowBlurOuter2" stdDeviation="2" />
+            <feColorMatrix in="shadowBlurOuter2" result="shadowMatrixOuter2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0" />
+            <feMerge>
+                <feMergeNode in="shadowMatrixOuter1" />
+                <feMergeNode in="shadowMatrixOuter2" />
+            </feMerge>
+        </filter>
+        <filter id="f" width="107.1%" height="113.5%" x="-3.6%" y="-6.8%" filterUnits="objectBoundingBox">
+            <feGaussianBlur in="SourceAlpha" result="shadowBlurInner1" stdDeviation="1.5" />
+            <feOffset dy="1" in="shadowBlurInner1" result="shadowOffsetInner1" />
+            <feComposite in="shadowOffsetInner1" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner1" />
+            <feColorMatrix in="shadowInnerInner1" result="shadowMatrixInner1" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0" />
+            <feGaussianBlur in="SourceAlpha" result="shadowBlurInner2" stdDeviation="1.5" />
+            <feOffset dy="-1" in="shadowBlurInner2" result="shadowOffsetInner2" />
+            <feComposite in="shadowOffsetInner2" in2="SourceAlpha" k2="-1" k3="1" operator="arithmetic" result="shadowInnerInner2" />
+            <feColorMatrix in="shadowInnerInner2" result="shadowMatrixInner2" values="0 0 0 0 0.839215686 0 0 0 0 0.129411765 0 0 0 0 0.129411765 0 0 0 0.5 0" />
+            <feMerge>
+                <feMergeNode in="shadowMatrixInner1" />
+                <feMergeNode in="shadowMatrixInner2" />
+            </feMerge>
+        </filter>
+        <polygon id="d" points="83 0 0 85.383 23.957 90.438 33.056 118.438 166.504 93.16 169 1.174" />
+    </defs>
+    <g fill="none" fill-rule="evenodd">
+        <rect width="268" height="175" fill="url(#a)" rx="5" />
+        <ellipse id="Oval" fill="url(#radialGradient-2)" fill-rule="nonzero" filter="url(#filter-3)" cx="135.24" cy="87.735" rx="70.101" ry="71.735" style="" />
+        <g transform="matrix(-1 0 0 1 218 27)">
+            <g transform="rotate(180 84.5 59.22)">
+                <use xlink:href="#d" fill="#000" filter="url(#e)" />
+                <use xlink:href="#d" fill="#F8E21C" />
+                <use xlink:href="#d" fill="#000" filter="url(#f)" />
+            </g>
+            <polygon fill="url(#g)" fill-rule="nonzero" stroke="#4D4D4D" stroke-width=".6" points="169 33.056 167.056 35 137.889 31.111 134 1.944 135.944 0 169 0" />
+            <polygon fill="url(#h)" fill-rule="nonzero" stroke="#4D4D4D" stroke-width=".7" points="134 2 167.056 2 167.056 35.056 134 35.056" transform="rotate(180 150.528 18.528)" />
+            <g transform="rotate(180 44 59.22)">
+                <polygon fill="url(#i)" fill-rule="nonzero" stroke="#4D4D4D" points=".5 2.5 2.5 .5 87.5 90.5 85.5 92.5 .5 92.5" />
+                <polygon fill="url(#j)" fill-rule="nonzero" stroke="#4D4D4D" points="3 0 88 0 88 90 3 90" />
+                <line x1="3" x2="1" y1="90" y2="92" stroke="#4D4D4D" />
+                <g fill-rule="nonzero" transform="translate(14 13.58)">
+                    <g transform="translate(0 8)">
+                        <ellipse cx="13.504" cy="13.873" fill="url(#k)" stroke="#333" rx="13.504" ry="13.873" />
+                        <ellipse cx="15.915" cy="8.489" fill="#FFF" opacity=".6" rx="5.25" ry="4.2" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="rotate(-92 35.328 14.377)">
+                        <ellipse cx="19.291" cy="19.818" fill="url(#l)" stroke="#333" rx="19.291" ry="19.818" />
+                        <ellipse cx="22.736" cy="12.127" fill="#FFF" opacity=".6" rx="7.5" ry="6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(31 35)">
+                        <ellipse cx="3.858" cy="3.964" fill="url(#m)" stroke="#333" rx="3.858" ry="3.964" />
+                        <ellipse cx="4.547" cy="2.425" fill="#FFF" opacity=".6" rx="1.5" ry="1.2" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(0 32)">
+                        <ellipse cx="8.199" cy="8.423" fill="url(#n)" stroke="#333" rx="8.199" ry="8.423" />
+                        <ellipse cx="9.663" cy="5.154" fill="#FFF" opacity=".6" rx="3.188" ry="2.55" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(14 32)">
+                        <ellipse cx="3.376" cy="3.468" fill="url(#o)" stroke="#333" rx="3.376" ry="3.468" />
+                        <ellipse cx="3.979" cy="2.122" fill="#FFF" opacity=".6" rx="1.313" ry="1.05" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(24 19)">
+                        <ellipse cx="3.376" cy="3.468" fill="url(#o)" stroke="#333" rx="3.376" ry="3.468" />
+                        <ellipse cx="3.979" cy="2.122" fill="#FFF" opacity=".6" rx="1.313" ry="1.05" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(34 9)">
+                        <ellipse cx="3.376" cy="3.468" fill="url(#o)" stroke="#333" rx="3.376" ry="3.468" />
+                        <ellipse cx="3.979" cy="2.122" fill="#FFF" opacity=".6" rx="1.313" ry="1.05" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(54 19)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(54 59)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(4 29)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(0 9)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(17 53)">
+                        <ellipse cx="4.823" cy="4.955" fill="url(#q)" stroke="#333" rx="4.823" ry="4.955" />
+                        <ellipse cx="5.684" cy="3.032" fill="#FFF" opacity=".6" rx="1.875" ry="1.5" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(51 40)">
+                        <ellipse cx="4.823" cy="4.955" fill="url(#q)" stroke="#333" rx="4.823" ry="4.955" />
+                        <ellipse cx="5.684" cy="3.032" fill="#FFF" opacity=".6" rx="1.875" ry="1.5" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(53)">
+                        <ellipse cx="4.823" cy="4.955" fill="url(#q)" stroke="#333" rx="4.823" ry="4.955" />
+                        <ellipse cx="5.684" cy="3.032" fill="#FFF" opacity=".6" rx="1.875" ry="1.5" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(29)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(19 1)">
+                        <ellipse cx="3.376" cy="3.468" fill="url(#o)" stroke="#333" rx="3.376" ry="3.468" />
+                        <ellipse cx="3.979" cy="2.122" fill="#FFF" opacity=".6" rx="1.313" ry="1.05" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(39 4)">
+                        <ellipse cx="1.929" cy="1.982" fill="url(#r)" stroke="#333" rx="1.929" ry="1.982" />
+                        <circle cx="2.274" cy="1.213" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(39 53)">
+                        <ellipse cx="2.473" cy="2.477" fill="url(#s)" stroke="#333" rx="2.473" ry="2.477" />
+                        <circle cx="2.915" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(29 49)">
+                        <ellipse cx="1.979" cy="1.982" fill="url(#t)" stroke="#333" rx="1.979" ry="1.982" />
+                        <circle cx="2.332" cy="1.213" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(60 9)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(59 29)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(19 29)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(19 49)">
+                        <ellipse cx="2.411" cy="2.477" fill="url(#p)" stroke="#333" rx="2.411" ry="2.477" />
+                        <circle cx="2.842" cy="1.516" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" />
+                    </g>
+                    <g transform="translate(31 51)">
+                        <ellipse cx="2.894" cy="2.973" fill="url(#u)" stroke="#333" rx="2.894" ry="2.973" />
+                        <ellipse cx="3.41" cy="1.819" fill="#FFF" opacity=".6" rx="1.125" ry="1" style="mix-blend-mode:soft-light" />
+                    </g>
+                </g>
+            </g>
+        </g>
+        <g fill-rule="nonzero" transform="translate(55.664 33.544)">
+            <ellipse cx="4.853" cy="15.123" fill="url(#v)" stroke="#333" stroke-width=".5" rx="4.853" ry="4.986" transform="matrix(1 0 0 -1 0 30.246)" />
+            <ellipse cx="5.72" cy="17.058" fill="#FFF" opacity=".6" rx="1.887" ry="1.509" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 34.116)" />
+            <ellipse cx="14.851" cy="12.125" fill="url(#w)" stroke="#333" stroke-width=".5" rx="6.933" ry="7.122" transform="scale(-1 1) rotate(88 0 -3.254)" />
+            <ellipse cx="12.046" cy="13.266" fill="#FFF" opacity=".6" rx="2.695" ry="2.156" style="mix-blend-mode:soft-light" transform="scale(-1 1) rotate(88 0 .792)" />
+            <ellipse cx="12.527" cy="8.981" fill="url(#x)" stroke="#333" stroke-width=".5" rx="1.387" ry="1.424" transform="matrix(1 0 0 -1 0 17.962)" />
+            <circle cx="12.775" cy="9.534" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 19.068)" />
+            <ellipse cx="2.946" cy="8.457" fill="url(#y)" stroke="#333" stroke-width=".5" rx="2.946" ry="3.027" transform="matrix(1 0 0 -1 0 16.913)" />
+            <ellipse cx="3.473" cy="9.631" fill="#FFF" opacity=".6" rx="1.146" ry="1" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 19.263)" />
+            <ellipse cx="6.244" cy="10.237" fill="url(#z)" stroke="#333" stroke-width=".5" rx="1.213" ry="1.246" transform="matrix(1 0 0 -1 0 20.475)" />
+            <circle cx="6.461" cy="10.721" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 21.442)" />
+            <ellipse cx="9.838" cy="14.909" fill="url(#z)" stroke="#333" stroke-width=".5" rx="1.213" ry="1.246" transform="matrix(1 0 0 -1 0 29.818)" />
+            <circle cx="10.055" cy="15.393" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 30.786)" />
+            <ellipse cx="13.432" cy="18.503" fill="url(#z)" stroke="#333" stroke-width=".5" rx="1.213" ry="1.246" transform="matrix(1 0 0 -1 0 37.006)" />
+            <circle cx="13.649" cy="18.987" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 37.973)" />
+            <circle cx="20.273" cy="15.265" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 30.53)" />
+            <circle cx="20.428" cy="15.611" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 31.222)" />
+            <circle cx="20.273" cy=".89" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 1.78)" />
+            <circle cx="20.428" cy="1.236" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 2.472)" />
+            <circle cx="2.304" cy="11.672" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 23.343)" />
+            <circle cx="2.459" cy="12.017" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 24.034)" />
+            <circle cx=".867" cy="18.859" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 37.718)" />
+            <circle cx="1.021" cy="19.205" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 38.409)" />
+            <ellipse cx="7.843" cy="2.156" fill="url(#B)" stroke="#333" stroke-width=".5" rx="1.733" ry="1.781" transform="matrix(1 0 0 -1 0 4.313)" />
+            <circle cx="8.152" cy="2.847" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 5.694)" />
+            <ellipse cx="20.061" cy="6.828" fill="url(#B)" stroke="#333" stroke-width=".5" rx="1.733" ry="1.781" transform="matrix(1 0 0 -1 0 13.656)" />
+            <circle cx="20.371" cy="7.519" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 15.038)" />
+            <ellipse cx="20.78" cy="21.203" fill="url(#B)" stroke="#333" stroke-width=".5" rx="1.733" ry="1.781" transform="matrix(1 0 0 -1 0 42.406)" />
+            <circle cx="21.09" cy="21.894" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 43.788)" />
+            <circle cx="11.288" cy="22.093" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 44.187)" />
+            <circle cx="11.443" cy="22.439" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 44.878)" />
+            <ellipse cx="8.041" cy="21.378" fill="url(#z)" stroke="#333" stroke-width=".5" rx="1.213" ry="1.246" transform="matrix(1 0 0 -1 0 42.756)" />
+            <circle cx="8.258" cy="21.862" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 43.723)" />
+            <circle cx="14.709" cy="20.834" r="1" fill="url(#C)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 41.668)" />
+            <circle cx="14.833" cy="21.11" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 42.22)" />
+            <circle cx="14.904" cy="3.047" r="1" fill="url(#D)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 6.093)" />
+            <circle cx="15.063" cy="3.392" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 6.784)" />
+            <circle cx="11.133" cy="4.662" r="1" fill="url(#E)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 9.324)" />
+            <circle cx="11.26" cy="4.938" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 9.877)" />
+            <circle cx="22.429" cy="18.859" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 37.718)" />
+            <circle cx="22.584" cy="19.205" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 38.409)" />
+            <circle cx="22.07" cy="11.672" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 23.343)" />
+            <circle cx="22.224" cy="12.017" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 24.034)" />
+            <circle cx="7.695" cy="11.672" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 23.343)" />
+            <circle cx="7.849" cy="12.017" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 24.034)" />
+            <circle cx="7.695" cy="4.484" r="1" fill="url(#A)" stroke="#333" stroke-width=".5" transform="matrix(1 0 0 -1 0 8.968)" />
+            <circle cx="7.849" cy="4.83" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 9.659)" />
+            <ellipse cx="12.181" cy="3.587" fill="url(#F)" stroke="#333" stroke-width=".5" rx="1.04" ry="1.068" transform="matrix(1 0 0 -1 0 7.174)" />
+            <circle cx="12.366" cy="4.002" r="1" fill="#FFF" opacity=".6" style="mix-blend-mode:soft-light" transform="matrix(1 0 0 -1 0 8.004)" />
+        </g>
+    </g>
+</svg>

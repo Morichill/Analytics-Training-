@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg width="17px" height="17px" viewBox="0 0 17 17" xmlns="http://www.w3.org/2000/svg">
+  <title>search</title>
+  <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" transform="matrix(0.0339, 0, 0, 0.0339, 0.006416, 0.014229)">
+    <g id="search" transform="translate(20.000000, 20.000000)" stroke="#909090">
+      <path d="M340,170 C340,263.888 263.888,340 170,340 C76.112,340 0,263.888 0,170 C0,76.112 76.112,0 170,0 C263.888,0 340,76.112 340,170 Z" id="magnifier" stroke-width="40"/>
+      <path d="M437.5,437.5 L307.28,306.281 L437.5,437.5 Z" id="handle" stroke-width="86"/>
+    </g>
+  </g>
+</svg>
