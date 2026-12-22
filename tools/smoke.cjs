@@ -1,0 +1,31 @@
+const {_electron}=require('playwright')
+const assert=require('node:assert')
+;(async()=>{
+ const app=await _electron.launch({executablePath:require('node:path').resolve(process.argv[2]),args:['--disable-gpu'],timeout:45000})
+ try{
+  const page=await app.firstWindow()
+  await page.waitForSelector('nav button')
+  console.log('studio',page.url(),await page.title())
+  let failures=[]
+  for(let m of ['TEM','XRD','SEM','APT','EDS','SPM','FIB','LM']){
+   await page.click('[data-key="'+m+'"]')
+   const win=app.waitForEvent('window')
+   await page.click('.instrument')
+   const w=await win
+   w.on('pageerror',e=>failures.push([m,e.message]))
+   w.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')failures.push([m,r.url(),r.failure()?.errorText])})
+   await w.waitForLoadState('domcontentloaded')
+   await w.waitForTimeout(1400)
+   console.log(m,await w.title(),await w.evaluate(()=>[document.images.length,Array.from(document.querySelectorAll('video')).map(v=>[v.readyState,v.error?.message])]))
+   await w.close()
+  }
+  console.log('errors',failures.length,failures.slice(0,8))
+  assert.equal(failures.length,0)
+  await page.locator('nav button').nth(3).click()
+  for(let mode of ['XRD','TEM']){
+   await page.selectOption('#mode',mode)
+   await page.click('#demo')
+   assert((await page.innerText('#results')).startsWith('Si'))
+  }
+ }finally{await app.close()}
+})().catch(err=>{console.error(err);process.exit(1)})

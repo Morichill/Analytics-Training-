@@ -43,3 +43,23 @@ for(let xrd of [true,false]){
  points.forEach(([u],i)=>assert(Math.abs(u-(xrd?[118,232,296]:[56,103,156])[i])<2))
 }
 console.log('OK: trace peaks, off-center diffraction rings')
+const crypto=require('node:crypto')
+for(let lang of ['ru','zh']){
+ let state={}
+ vm.runInNewContext(fs.readFileSync('scope/locale-'+lang+'.js','utf8'),{window:state})
+ const table=state[lang+'Text']
+ for(let item of Object.values(atlas).flat())for(let field of ['title','cap'])assert(table[item[field].trim().replace(/\s+/g,' ')])
+}
+for(let m of ['TEM','FIB','APT','LFM']){
+ let html=fs.readFileSync('scope/'+m+'_simulator.html','utf8')
+ for(let [,file] of html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g))assert(fs.existsSync('scope/'+file),file)
+}
+if(fs.existsSync('scope/js/apt/08/08_xydetector_30.js')){
+ const lines=fs.readFileSync('data.sha256','utf8').trim().split(/\r?\n/)
+ assert.equal(lines.length,2701)
+ for(let row of lines){
+  const [hash,file]=row.split('  ')
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),hash,file)
+ }
+ console.log('OK: 2701 dataset digests')
+}

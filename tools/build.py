@@ -25,6 +25,9 @@ def resources():
  files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js NOTICE.txt'.split())
  missing=[str(p) for p in files if not p.is_file() or not p.stat().st_size]
  if missing:raise ValueError(f'{len(missing)} files missing: {missing[:5]}')
+ for line in Path('data.sha256').read_text().splitlines():
+  digest,name=line.split('  ')
+  if sha(Path(name))!=digest:raise ValueError('Data mismatch '+name)
  return sorted(files)
 def package(t,files):
  windows=t.startswith('win')

@@ -2,7 +2,7 @@ name: MyScope data
 on:
   workflow_dispatch:
   push:
-    paths: ['tools/data.txt','tools/fetch.py','.github/workflows/data.yml']
+    paths: ['tools/data.txt','.github/workflows/data.yml']
 permissions:
   contents: read
 jobs:
@@ -22,3 +22,4 @@ jobs:
             data.sha256
           compression-level: 1
           retention-days: 14
+

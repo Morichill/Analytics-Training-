@@ -30,6 +30,11 @@ with cf.ThreadPoolExecutor(6) as pool:
     for i,x in enumerate(pool.map(get,names)):
         rows.append(x)
         if i%100==0:print(i,len(names),flush=True)
-Path('data.sha256').write_text('\n'.join(filter(bool,rows))+'\n')
+result='\n'.join(filter(bool,rows))+'\n'
+expected=Path('data.sha256')
+if expected.exists() and expected.read_text()!=result:
+    print('Data failed verification',flush=True)
+    sys.exit(1)
+if not expected.exists():expected.write_text(result)
 print('missing',rows.count(''))
 sys.exit(int('' in rows))
