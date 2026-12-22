@@ -119,3 +119,18 @@ for(const m of ['LFM','TEM'])for(const lang of ['ru','zh']){
   assert.equal(c[k].split('onclick=').length,v.split('onclick=').length)
  }
 }
+
+const rbs=require('./rbs.js')
+assert(Math.abs(rbs.factor(4,12,180)-.25)<1e-12)
+assert(rbs.factor(4,197,170)>rbs.factor(4,28,170))
+const beam={beam:4,E:2000,angle:170,fwhm:15}
+const film={name:'GaN',depth:80,stop:.35},sub={name:'Si',depth:300,stop:.2}
+const spec=layers=>rbs.spectrum({...beam,layers})
+assert(spec([film,sub]).edges[2].high<spec([sub]).edges[0].high)
+assert.equal(spec([film,sub]).edges[0].high,spec([{...film,depth:160}]).edges[0].high)
+assert.equal(spec([{...film,depth:5000}]),null)
+for(const name of Object.keys(rbs.samples)){
+ const result=spec([{...film,name,x:1}])
+ assert(result.points.every(p=>Number.isFinite(p[1])&&p[1]>=0&&p[1]<=100.00001))
+}
+console.log('OK: RBS factors, layer order, edges and finite spectra')
