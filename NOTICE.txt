@@ -11,3 +11,10 @@ Portal general notice CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.
 Our simulator adaptations are shared under CC BY-SA 4.0. Analytics and third-party tracking removed, local paths and embedded image loading added for offline use. Original third-party library notices remain applicable. No endorsement implied.
 Interface style adapted from Morichill, VLSI Studio https://github.com/Morichill/VLSI-calc
 Article figures retain original licenses. See catalog.js for authors, article titles, captions, source URLs and license for each image. XML tags stripped from captions. Figures collected automatically through Europe PMC and PMC Open Access. Original figure credits take precedence.
+
+Additional simulators and datasets by Andres Vasquez for Microscopy Australia / AMMRF (CC BY 4.0 in the source headers).
+https://myscope.training/TEM_simulator.html
+https://myscope.training/APT_simulator.html
+https://myscope.training/FIB_simulator.html
+https://myscope.training/LFM_simulator.html
+Source paths relative to https://myscope.training/ are listed in tools/data.txt. The desktop edition includes local copies. Instrument prompts, interface strings and article titles and captions were translated or adapted for this edition with the help of Argos Translate English to Russian and English to Chinese 1.9 models. See https://github.com/argosopentech/argospm-index. These translations are unofficial and may contain errors. Original authors did not review them.
