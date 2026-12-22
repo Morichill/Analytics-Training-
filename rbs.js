@@ -1,7 +1,7 @@
 // Single hard collision, normal incidence. Mass numbers approximate isotopic masses.
 // Depth-independent stopping and Z² weights are teaching approximations.
 const RBS=(()=>{
- const atoms={C:[6,12],N:[7,14],O:[8,16],Al:[13,27],Si:[14,28],Ti:[22,48],Fe:[26,56],Cu:[29,63],Ga:[31,69],Ge:[32,74],Ag:[47,107],W:[74,184],Au:[79,197]}
+ const atoms={C:[6,12],N:[7,14],O:[8,16],Al:[13,27],Si:[14,28],Ti:[22,48],Fe:[26,56],Ni:[28,59],Cu:[29,63],Ga:[31,69],Ge:[32,74],Ag:[47,107],W:[74,184],Au:[79,197]}
  const samples={SiC:{Si:1,C:1},GaN:{Ga:1,N:1},TiNx:{Ti:1,N:1},TiOx:{Ti:1,O:1},SiO2:{Si:1,O:2},Al2O3:{Al:2,O:3},GaAs:{Ga:1,As:1},...Object.fromEntries(Object.keys(atoms).map(e=>[e,{[e]:1}]))}
  atoms.As=[33,75]
  function factor(m,M,angle){

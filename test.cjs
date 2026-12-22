@@ -208,3 +208,21 @@ assert.equal(crystal.bounds(3,200,100),null)
  }
  console.log('Trilingual SMLM timers and dictionary keys OK')
 }
+
+{
+ const ion=require('./ion.js'),screened=require('./screened.js'),stopping=require('./stopping.js')
+ const e2=.00143996455,energy=1500
+ assert(Math.abs(ion.cross(2,79,4,1e15,energy,180)/(2*79*e2/(4*energy))**2-1)<1e-12)
+ const goldScreen=screened.cross(2,79,4,197,energy,150,1)/ion.cross(2,79,4,197,energy,150)
+ assert(goldScreen>.97&&goldScreen<.99)
+ const loss=stopping.range([[0,.1],[1000,1.1]])
+ const part=loss(500,85)
+ assert(Math.abs(loss(part,100)-loss(500,185))<1e-9)
+ assert(Math.abs(loss(500,185)-(600*Math.exp(-.185)-100))<1e-9)
+ const p=require('./ion-benchmarks.js').niAu1500
+ const spectrum=ion.simulate(p)
+ assert(spectrum.edges[0].high>1150&&spectrum.edges[1].high>1388)
+ assert(spectrum.edges[2].high>874&&spectrum.edges[2].high<877)
+ assert(spectrum.map[0].counts.every(v=>Number.isFinite(v)&&v>=0))
+ console.log('Rutherford normalization, Molière, tabulated stopping, and 1.5 MeV preset OK')
+}

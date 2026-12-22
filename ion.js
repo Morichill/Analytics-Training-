@@ -2,6 +2,8 @@
 // Quadrature and weighted Monte Carlo use the same cross section and geometry.
 const Ion=(()=>{
  const db=typeof module==='object'?require('./rbs.js'):RBS
+ const physics=typeof module==='object'?require('./screened.js'):Screened
+ const stopData=typeof module==='object'?require('./stopping.js'):Stopping
  const rad=Math.PI/180,e2=0.00143996455 // keV nm
  const requireRange=(x,a,b,k)=>{if(!Number.isFinite(x)||x<a||x>b)throw Error(k+' ∈ ['+a+', '+b+']');return x}
  const integer=(n,a,b,k)=>{if(!Number.isInteger(n))throw Error(k+' ∈ ℤ');return requireRange(n,a,b,k)}
@@ -19,7 +21,7 @@ const Ion=(()=>{
  function cross(z,Z,m,M,E,theta){
   const ratio=m/M,q=Math.sqrt(1-(ratio*Math.sin(theta*rad))**2)
   // Rationalized lab expression stays finite at 180 degrees.
-  return (z*Z*e2/E*(1-ratio*ratio)/(q-Math.cos(theta*rad)))**2/q
+  return (z*Z*e2/(2*E)*(1-ratio*ratio)/(q-Math.cos(theta*rad)))**2/q
  }
  function components(layer){
   const formula=layer.name==='custom'?Object.fromEntries(layer.mix.trim().split(/\s+/).map(item=>{
@@ -34,6 +36,9 @@ const Ion=(()=>{
  }
  function simulate(p){
   const m=p.beam,z=m===4?2:1
+  const screen=p.screening??(p.screen?'lecuyer':'rutherford')
+  if(!['rutherford','lecuyer','moliere'].includes(screen))throw Error('σ')
+  const sigma=screen==='moliere'?physics.evaluator(cross):cross
   if(![1,4].includes(m))throw Error('¹H / ⁴He')
   const E=requireRange(p.E,60,10000,'E₀'),alpha=requireRange(p.tilt,-75,75,'α'),inc=1/Math.cos(alpha*rad)
   const n=integer(p.bins,64,4096,'N'),na=integer(p.angles,1,100,'Nθ')
@@ -54,29 +59,19 @@ const Ion=(()=>{
   const layers=p.layers.map(l=>{
    const species=components(l),density=requireRange(l.density,.001,500,'ρ')
    requireRange(l.depth,.001,100000,'d')
-   const table=l.table?.trim()?parse(l.table):null
+   const custom=l.table?.trim()?parse(l.table):null
+   const table=custom??(p.astar&&m===4?stopData.table(l.name,density):null)
    if(table&&table.some(([,s])=>s<=0))throw Error('S > 0')
    if(!table)requireRange(l.stop,.00001,50,'S')
    const bohr=p.bohr?4*Math.PI*(z*e2)**2*density*species.reduce((s,c)=>s+c.fraction*c.Z,0):0
-   return {...l,table,species,density,bohr}
+   return {...l,table,range:table&&stopData.range(table,!custom),species,density,bohr}
   })
   if(!mc&&n*na*samples*layers.reduce((v,l)=>v+l.species.length,0)>80000000)throw Error('N × Nθ × Nᵣ ↑')
   const cost=layers.reduce((a,l,i)=>a+l.species.length*(1+i),0)*na*samples
   if(cost>(layers.some(l=>l.table)?3e6:12e6))throw Error('Nθ × Nᵣ × layers² ↑')
   function attenuate(energy,l,length){
    if(!l.table)return energy-length*l.stop
-   // Midpoint integration. Require tabulated coverage; never extrapolate.
-   const step=length/12
-   for(let j=0;j<12&&energy>0;j++){
-    const s=interp(l.table,energy)
-    if(s===null)throw Error('S(E) @ '+energy.toFixed(2)+' keV')
-    const mid=energy-s*step/2
-    if(mid<=0)return 0
-    const sm=interp(l.table,mid)
-    if(sm===null)throw Error('S(E) @ '+mid.toFixed(2)+' keV')
-    energy-=sm*step
-   }
-   return energy
+   return l.range(energy,length)
   }
   const time=e=>p.flight*1e9*Math.sqrt(m*1.6605390666e-27/(2*e*1.602176634e-16))
   const map=[],edges=[],energies=Array.from({length:n},(_,i)=>lo+(i+.5)*dx)
@@ -105,9 +100,9 @@ const Ion=(()=>{
       const [inE,energy]=scatter(depth)
       events++
       if(energy<=0||inE<=0){stopped++;continue}
-      const screening=p.screen?1-.049*z*c.Z**(4/3)/(inE*c.mass/(m+c.mass)):1
+      const screening=screen==='lecuyer'?1-.049*z*c.Z**(4/3)/(inE*c.mass/(m+c.mass)):1
       if(screening<=0)throw Error('Ecm ↓ · L’Ecuyer')
-      const yield0=screening*dose*omega*l.density*c.fraction*inc*l.depth/samples*cross(z,c.Z,m,c.mass,inE,theta)
+      const yield0=screening*dose*omega*l.density*c.fraction*inc*l.depth/samples*sigma(z,c.Z,m,c.mass,inE,theta,m===4?1:0)
       const spread=(K*K*inc+out)*(variance+depth*l.bohr)
       const fwhm=tof?2*energy*p.res/time(energy):p.res
       const sd=Math.sqrt((fwhm/2.35482)**2+spread)
