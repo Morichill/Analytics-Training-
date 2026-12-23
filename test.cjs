@@ -229,3 +229,26 @@ assert.equal(crystal.bounds(3,200,100),null)
  assert(spectrum.map[0].counts.every(v=>Number.isFinite(v)&&v>=0))
  console.log('Rutherford normalization, Molière, tabulated stopping, and 1.5 MeV preset OK')
 }
+
+{
+ const Measure=require('./measure.js')
+ const image=Uint8Array.from([0,5,10,15,20,25,30,35,40])
+ assert.deepEqual(Measure.profile(image,3,3,[0,1,2,1]),[[0,15],[1,20],[2,25]])
+ const diagonal=Measure.profile(image,3,3,[0,0,2,2])
+ assert(Math.abs(diagonal[1][1]-40/3)<1e-10)
+ assert.deepEqual(Measure.region(image,3,[2,1,1,0]),{pixels:4,mean:15,min:5,max:25})
+ assert.equal(Measure.length([0,0,3,4]),5)
+ const pattern=Uint8Array.from([200,0,0,200,0,200,0,200,200])
+ const particles=Measure.particles(pattern,3,3,160,1,false)
+ assert.deepEqual(particles.rows.map(p=>p.pixels),[2,3])
+ assert.deepEqual(Measure.particles(pattern,3,3,160,3,false).rows.map(p=>p.pixels),[3])
+ assert.deepEqual(Measure.particles(Uint8Array.from([0,255,255,0]),2,2,0,1,true).rows.map(p=>p.pixels),[1,1])
+ const metadata={version:1,width:3,height:3,slices:2,slice:1,regions:[{name:'round trip',z:1,points:[0,0,2,2]}],scale:{units:'nm',factor:.5}}
+ assert.deepEqual(Measure.session(metadata,3,3,2),{regions:metadata.regions,slice:1,scale:metadata.scale})
+ assert.throws(()=>Measure.session(metadata,4,3,2))
+ assert.throws(()=>Measure.session({...metadata,regions:[{name:'b',z:1,points:[0,0,3,2]}]},3,3,2))
+ const output=Measure.csv([['=2+2','a,b "c"',6]])
+ assert(output.startsWith(String.fromCharCode(34,39)+'=2+2'))
+ assert(output.includes('"a,b ""c""",6'))
+ console.log('Image calibration, line interpolation, particle connectivity, ROI validation and CSV OK')
+}

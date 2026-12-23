@@ -1,10 +1,10 @@
 const $=q=>document.querySelector(q),left=$('aside'),right=$('aside:last-child'),view=$('section')
-let page=0,method='SEM',photo=0,lang=$('#lang'),mat='Si',mode='angle'
+let page=location.hash==='#measurements'?7:0,method='SEM',photo=0,lang=$('#lang'),mat='Si',mode='angle'
 const t=s=>s.split('|')[lang.selectedIndex]||s.split('|')[0]
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')
 const number=(id,title,value)=>'<label>'+title+'<input type="number" step="any" id="'+id+'" value="'+value+'"></label>'
-const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配','Монокристалл TEM|TEM spots|单晶衍射','RBS','Теория TEM|TEM theory|透射电镜理论']
+const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配','Монокристалл TEM|TEM spots|单晶衍射','RBS','Теория TEM|TEM theory|透射电镜理论','Измерения|Measurements|测量']
 function sampleLabel(key){
  const [k,signal]=key.split('_')
  const labels={wood:'Древесина|Wood|木材',pollen:'Пыльца|Pollen|花粉',rock:'Порода|Rock|岩石',steel:'Сталь|Steel|钢',composite:'Совмещение|Composite|叠加',bse:'BSE'}
@@ -12,8 +12,9 @@ function sampleLabel(key){
 }
 function render(){
  document.documentElement.lang=['ru','en','zh'][lang.selectedIndex];document.querySelector('footer a').textContent='MyScope / Microscopy Australia · CC BY 4.0 · '+t('Источники|Credits|来源')
- $('nav').innerHTML=nav.map((s,i)=>'<button class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
+ $('nav').innerHTML=nav.map((s,i)=>'<button '+(i===7?'id="measurementsNav" ':'')+'class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
  $('.toolbar').innerHTML='<strong>'+t(nav[page])+'</strong> / '+(page<2?method+' · '+t(lessons[method][0]):t('Фазы|Phases|物相')+' · '+Object.keys(phases).length)
+ if(page===7)return measureUI()
  if(page>4){
   $('.toolbar').textContent=page===5?'RBS · '+t('Модель двух слоёв|Two-layer model|双层模型'):'DoITPoMS · '+t('Индексация дифракционных картин|Indexing diffraction patterns|衍射花样标定')
   return page===5?rbsUI():theoryUI()
