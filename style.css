@@ -92,3 +92,15 @@ label[hidden]{display:none}
 #sicChart{border-radius:5px;cursor:default}
 #sicStatus{font-weight:600;margin:8px 0}
 #sicTable{max-height:330px;overflow:auto;margin:8px 0}
+
+#grainCanvas{display:block;width:auto;max-width:100%;height:auto;max-height:58vh;margin:0 auto 10px;border-radius:5px}
+#grainLegend{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+#grainLegend span{background:#102239;color:#fff;padding:3px 8px;border-radius:4px}
+#grainLegend span::before{content:'';display:inline-block;width:8px;height:8px;border:2px solid var(--marker);border-radius:50%;margin-right:5px}
+#grainRows{overflow:auto;max-height:260px;margin:10px 0}
+#grainStatus{font-weight:600}#grainSource{overflow-wrap:anywhere}
+#grainPick button{flex:none}
+
+.grainFilePicker{position:relative;display:block;padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+.grainFilePicker:hover{background:#f5f8ff}.grainFilePicker:focus-within{outline:2px solid #4880ed;outline-offset:1px}
+.grainFilePicker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer}

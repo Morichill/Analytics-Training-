@@ -11,6 +11,8 @@ function spotsUI(){
  right.innerHTML='<h2>'+T('Кандидаты|Candidates|候选物相')+'</h2><div id="results"></div><p>'+T('Указаны ось зоны [uvw], доля совпадений и среднеквадратичная относительная ошибка векторов. Симметрично эквивалентные индексы и обратная ось возможны.|Zone axis [uvw], matches and relative vector RMS error. Symmetry-equivalent indices and the reverse axis are possible.|显示晶带轴 [uvw]、匹配数与矢量相对均方根误差。可能存在对称等价指数及反向晶带轴。')+'</p><p>'+T('Проверьте масштаб и независимые отражения. Одна проекция не доказывает состав.|Check the scale and independent reflections. A single projection cannot establish composition.|请核对标定和独立反射。单一投影不能确定成分。')+'</p>'
  view.insertAdjacentHTML('beforeend','<button id="report">↓ CSV · '+T('Все отметки|All markers|所有标记')+'</button>')
  right.insertAdjacentHTML('beforeend','<div id="hexaxis"></div>'+number('uncertainty',T('Погрешность масштаба, %|Scale uncertainty, %|标尺误差 %'),1)+'<p id="spread"></p>')
+ right.insertAdjacentHTML('beforeend','<button id="openGrains">'+T('Распознать два зерна|Index two grains|标定两个晶粒')+'</button>')
+ $('#openGrains').onclick=()=>{page=10;render()}
  let active=null
  $('#uncertainty').oninput=()=>show(active)
  $('#report').onclick=()=>{

@@ -1,0 +1,174 @@
+function grainsUI(){
+ const T=t,G=Grains
+ const title=T('Два зерна TEM|TEM two grains|双晶粒衍射')
+ const btn=(id,label)=>'<button type="button" id="'+id+'">'+T(label)+'</button>'
+ const heading=label=>'<h2>'+T(label)+'</h2>'
+ const select=(id,label,items)=>'<label class="stacked">'+T(label)+'<select id="'+id+'">'+items+'</select></label>'
+ const phasesList=options(Object.keys(phases),'Si')
+ const colors={center:'#fff',a:'#68d9ff',b:'#ffc76c',shared:'#f7a5ed',unassigned:'#ddd'}
+ const labels={a:'A',b:'B',shared:T('Общие|Shared|共有'),unassigned:T('Без индекса|Unassigned|未标定')}
+ $('.toolbar').textContent=title
+ left.innerHTML=heading('Электронограмма|Diffraction pattern|电子衍射花样')+
+  select('grainExample','Учебный пример|Practice example|练习示例',
+   '<option value="same">'+T('Si / Si · разные зоны|Si / Si · different zones|Si / Si · 不同晶带')+'</option>'+
+   '<option value="mixed">Si / Cu</option><option value="gan">Si / w-GaN</option>'+
+   '<option value="shared">'+T('Si / Si · общие пятна|Si / Si · shared spots|Si / Si · 共有斑点')+'</option>'+
+   '<option value="single">'+T('Si · одно зерно|Si · one grain|Si · 单晶粒')+'</option>')+
+  btn('grainReset','Загрузить пример заново|Reload example|重新载入示例')+
+  '<label class="grainFilePicker">'+T('Открыть файл изображения|Open image file|打开图像文件')+'<input id="grainFile" type="file" accept="image/*"></label>'+
+  heading('Калибровка|Calibration|标定参数')+
+  number('grainKv',T('Напряжение, кВ|Voltage, kV|电压，kV'),G.energy.kv)+
+  number('grainCamera',T('Длина камеры, мм|Camera length, mm|相机长度，mm'),G.energy.camera)+
+  number('grainScale',T('Масштаб исходника, мм/пиксель|Source scale, mm/pixel|原图比例，mm/像素'),G.energy.scale)+
+  select('grainPhaseA','Фаза A|Phase A|A 相',phasesList)+select('grainPhaseB','Фаза B|Phase B|B 相',phasesList)+
+  number('grainTolerance',T('Допуск, %|Tolerance, %|容差，%'),G.energy.tolerance)+
+  number('grainThreshold',T('Порог контраста, %|Contrast threshold, %|对比度阈值，%'),12)+
+  btn('grainDetect','Найти пятна|Detect spots|检测斑点')+
+  btn('grainFit','Индексировать две зоны|Index two zones|标定两个晶带')
+ view.innerHTML='<canvas id="grainCanvas" role="img" aria-label="'+title+'"></canvas>'+
+  '<p id="grainSource"></p>'+
+  '<div id="grainLegend">'+Object.keys(labels).map(k=>'<span style="--marker:'+colors[k]+'">'+labels[k]+'</span>').join('')+'</div>'+
+  '<details><summary>'+T('Уточнить центр и пятна|Adjust center and spots|修正中心和斑点')+'</summary>'+
+  '<p>'+T('Щёлкните на снимке или введите координаты в пикселях показанного изображения.|Click the pattern or enter coordinates in displayed image pixels.|点击衍射图，或输入以显示图像像素为单位的坐标。')+'</p>'+
+  select('grainEdit','Действие|Action|操作',
+    '<option value="toggle">'+T('Добавить или убрать пятно|Add or remove spot|添加或移除斑点')+'</option>'+
+    '<option value="center">'+T('Указать прямой пучок|Set direct beam|设定直射束位置')+'</option>')+
+  '<div class="row">'+number('grainX','X',0)+number('grainY','Y',0)+btn('grainApply','Применить|Apply|应用')+'</div></details>'+
+  '<div id="grainRows"></div>'+btn('grainCsv','↓ CSV')
+ right.innerHTML=heading('Результат|Result|结果')+
+  '<p id="grainStatus" role="status"></p><div id="grainZones"></div>'+
+  '<p>'+T('Для каждого зерна нужны четыре собственных пятна как минимум в двух направлениях. Пятна, совпадающие в обеих решётках, получают два набора индексов.|Each grain requires four exclusive spots in at least two directions. Coincident spots retain both sets of indices.|每个晶粒至少需要四个独有斑点，且分布在至少两个方向上。两套点阵共有的斑点保留两套指数。')+'</p>'+
+  '<p>'+T('Для своего снимка задайте масштаб и фазы, затем проверьте положение прямого пучка. Модель сравнивает геометрию точек и не моделирует двойную дифракцию.|For your image, set the scale and phases, then check the direct beam. The model compares spot geometry and does not model double diffraction.|分析自己的图像时，请设置比例和物相，再检查直射束位置。模型比较斑点几何位置，不模拟双重衍射。')+'</p>'
+ const canvas=$('#grainCanvas'),ctx=canvas.getContext('2d')
+ const source=document.createElement('canvas'),src=source.getContext('2d',{willReadFrequently:true})
+ const status=$('#grainStatus'),file=$('#grainFile'),csv=$('#grainCsv')
+ const val=id=>Number($('#'+id).value)
+ let points=[],result=null,sourceScale=1,loadId=0
+
+ function show(){
+  canvas.width=source.width;canvas.height=source.height
+  ctx.drawImage(source,0,0)
+  const groups=new Map(result?.rows?.map(row=>[row.id,row.group]))
+  ctx.lineWidth=Math.max(1.5,source.width/380)
+  points.forEach(([x,y],i)=>{
+   ctx.strokeStyle=colors[i===0?'center':groups.get(i-1)||'unassigned']
+   ctx.beginPath()
+   ctx.arc(x,y,Math.max(i===0?10:7,source.width/100),0,2*Math.PI)
+   ctx.stroke()
+  })
+ }
+ function report(){
+  const messages={
+   invalid:'Проверьте параметры калибровки и допуск от 0 до 4 %.|Check calibration and use a tolerance above 0 and up to 4%.|请检查标定参数，并将容差设为大于 0 且不超过 4%。',
+   insufficient:'Нужно не менее восьми пятен помимо прямого пучка.|At least eight spots are needed in addition to the direct beam.|除直射束外，至少需要八个斑点。',
+   unresolved:'Вторая зона не подтверждена.|A second zone could not be established.|无法确认第二个晶带。',
+   ambiguous:'Две зоны поддерживаются данными. Есть альтернативное распределение пятен.|The spots support two zones. Another assignment fits nearly as well.|斑点支持两个晶带，但也存在拟合接近的另一种归属方案。',
+   resolved:'Найдены две зоны.|Two zones found.|找到两个晶带。'
+  }
+  status.dataset.state=result?.status||'ready'
+  status.textContent=result?T(messages[result.status]):T('Пятен помимо прямого пучка|Spots excluding direct beam|斑点数（不含直射束）')+' · '+Math.max(0,points.length-1)
+  if(result?.single!==undefined)status.textContent+=' '+T('Одна зона|One zone|单晶带')+' '+result.single+'/'+result.total+'.'
+  if(result?.rows)status.textContent+=' '+T('Две зоны|Two zones|双晶带')+' '+result.covered+'/'+result.total+'.'
+  $('#grainZones').innerHTML=result?.rows?[result.a,result.b].map((fit,i)=>{
+   const letter=i?'B':'A',phase=$('#grainPhase'+letter).value
+   const axis=phases[phase][1]==='H'?Crystal.millerBravais(fit.axis):fit.axis
+   return '<p><strong>'+letter+' · '+esc(phase)+' ['+axis.join(' ')+']</strong><br>'+
+    T('Собственных пятен|Exclusive spots|独有斑点')+' '+(i?result.onlyB:result.onlyA)+' · RMS '+(100*fit.error).toFixed(2)+' %</p>'
+  }).join(''):''
+  const headers=['#',T('Распределение|Assignment|归属'),'d (Å)','A (h k l)','B (h k l)']
+  $('#grainRows').innerHTML=result?.rows?'<table><thead><tr>'+headers.map(x=>'<th scope="col">'+x+'</th>').join('')+
+    '</tr></thead><tbody>'+result.rows.map(row=>'<tr data-group="'+row.group+'"><td>'+(row.id+1)+'</td><td>'+labels[row.group]+
+    '</td><td>'+row.d.toFixed(4)+'</td><td>'+(row.a?.hkl||'—')+'</td><td>'+(row.b?.hkl||'—')+'</td></tr>').join('')+
+    '</tbody></table>':''
+  csv.disabled=!result?.rows
+  show()
+ }
+ function fit(){
+  result=G.index(points,{kv:val('grainKv'),camera:val('grainCamera'),scale:val('grainScale')*sourceScale,
+   tolerance:val('grainTolerance'),phaseA:$('#grainPhaseA').value,phaseB:$('#grainPhaseB').value})
+  report()
+ }
+ function detect(){
+  const threshold=val('grainThreshold')
+  if(!(threshold>0&&threshold<100)){
+   status.textContent=T('Введите порог контраста между 0 и 100 %.|Enter a contrast threshold between 0 and 100%.|请输入介于 0 和 100% 之间的对比度阈值。')
+   return false
+  }
+  points=Crystal.spots(src.getImageData(0,0,source.width,source.height),threshold/100)
+  result=null
+  report()
+  return true
+ }
+ function example(){
+  loadId++;file.value=''
+  const e=G.example($('#grainExample').value)
+  source.width=e.width;source.height=e.height;sourceScale=1
+  src.fillStyle='#15191f';src.fillRect(0,0,e.width,e.height)
+  for(const {xy:[x,y],group} of e.points){
+   const radius=group==='center'?6:group==='b'?3:group==='unassigned'?2.5:3.5
+   src.fillStyle=group==='b'?'#9ca8b1':group==='unassigned'?'#6c7378':'#e5e9ec'
+   src.beginPath();src.arc(x,y,radius,0,2*Math.PI);src.fill()
+  }
+  $('#grainKv').value=e.kv;$('#grainCamera').value=e.camera;$('#grainScale').value=e.scale
+  $('#grainTolerance').value=e.tolerance;$('#grainThreshold').value=12
+  $('#grainPhaseA').value=e.phaseA;$('#grainPhaseB').value=e.phaseB
+  $('#grainSource').textContent=T('Расчётное изображение|Synthetic image|模拟图像')
+  detect();fit()
+ }
+ async function loadImage(){
+  const selected=file.files[0]
+  if(!selected)return
+  const id=++loadId,objectUrl=URL.createObjectURL(selected),image=new Image()
+  try{
+   image.src=objectUrl
+   await image.decode()
+   if(id!==loadId||!canvas.isConnected)return
+   const down=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight))
+   source.width=Math.max(1,Math.round(image.naturalWidth*down))
+   source.height=Math.max(1,Math.round(image.naturalHeight*down))
+   sourceScale=1/down
+   src.fillStyle='#000';src.fillRect(0,0,source.width,source.height)
+   src.drawImage(image,0,0,source.width,source.height)
+   $('#grainSource').textContent=selected.name+' · '+image.naturalWidth+' × '+image.naturalHeight
+   detect()
+  }catch{
+   if(id===loadId&&canvas.isConnected)status.textContent=T('Изображение не прочитано.|Could not read the image.|无法读取图像。')
+  }finally{URL.revokeObjectURL(objectUrl)}
+ }
+ function adjust(x,y){
+  if(!(x>=0&&y>=0&&x<source.width&&y<source.height))return
+  const distance=([px,py])=>Math.hypot(x-px,y-py)
+  if($('#grainEdit').value==='center'||!points.length){
+   points=[[x,y],...points.slice(1).filter(p=>distance(p)>4)]
+  }else if(distance(points[0])>4){
+   const i=points.findIndex((p,i)=>i>0&&distance(p)<Math.max(5,source.width/150))
+   if(i>0)points.splice(i,1)
+   else if(points.length<=100)points.push([x,y])
+  }
+  result=null;report()
+ }
+ csv.onclick=()=>{
+  const header='spot,x_display_px,y_display_px,d_angstrom,assignment,phase_a,hkl_a,error_a_percent,phase_b,hkl_b,error_b_percent'
+  const rows=result.rows.map(row=>[
+   row.id+1,...points[row.id+1].map(x=>x.toFixed(3)),row.d.toFixed(6),row.group,
+   $('#grainPhaseA').value,row.a?.hkl||'',row.a?(row.a.err*100).toFixed(5):'',
+   $('#grainPhaseB').value,row.b?.hkl||'',row.b?(row.b.err*100).toFixed(5):''
+  ].join(','))
+  const url=URL.createObjectURL(new Blob([[header,'0,'+points[0].join(',')+',,direct_beam,,,,,,',...rows].join('\n')+'\n'],{type:'text/csv'}))
+  const link=document.createElement('a');link.href=url;link.download='tem-grains.csv';link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),2000)
+ }
+ $('#grainExample').onchange=example;$('#grainReset').onclick=example
+ $('#grainDetect').onclick=detect;$('#grainFit').onclick=fit;file.onchange=loadImage
+ $('#grainApply').onclick=()=>adjust(val('grainX'),val('grainY'))
+ for(const name of ['Kv','Camera','Scale','Tolerance','PhaseA','PhaseB']){
+  $('#grain'+name).onchange=()=>{result=null;report()}
+ }
+ canvas.onclick=event=>{
+  const rect=canvas.getBoundingClientRect()
+  const x=(event.clientX-rect.left)*canvas.width/rect.width,y=(event.clientY-rect.top)*canvas.height/rect.height
+  $('#grainX').value=x.toFixed(2);$('#grainY').value=y.toFixed(2)
+  adjust(x,y)
+ }
+ example()
+}

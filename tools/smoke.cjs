@@ -101,6 +101,7 @@ const assert=require('node:assert')
   await require('./measurement-smoke.cjs')(page,undefined,app)
   await require('./petro-smoke.cjs')(page,process.env.STUDIO_PETRO_REPORT)
   await require('./sic-smoke.cjs')(page,process.env.STUDIO_SIC_REPORT,app)
+  await require('./grains-smoke.cjs')(page,process.env.STUDIO_GRAIN_REPORT,app)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

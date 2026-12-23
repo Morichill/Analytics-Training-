@@ -300,3 +300,5 @@ assert.equal(crystal.bounds(3,200,100),null)
  }
  console.log('SiC reflection conditions, d-spacings, zone geometry and diagnostic examples OK')
 }
+
+require('./tools/grains-test.cjs')
