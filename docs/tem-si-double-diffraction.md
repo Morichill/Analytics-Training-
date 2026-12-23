@@ -34,3 +34,16 @@
 | `j-42-00242-fig12.jpg` | Весь рисунок | `c0881768d1451dbd710c43c0ff32d88f77d75359ddd7d3fc63c5b10a6bc57aff` |
 | `grain-reference/si-nanowire.png` | (5,298)–(105,399) | `28a1f2a9511ecc3951c37cc0880a0fb907af933ce536cd40e5d756e23f3b05ef` |
 | `grain-reference/si-film-011.png` | (113,52)–(215,154) | `8829a66b4c14714f48fa1b3ca57ab97c2fed2a0b9d1fe912abb10a24c5be5ca5` |
+
+## Приёмка
+
+В автономных прогонах на русском, английском и упрощённом китайском проверены включение и выключение проверки сумм, фильтр таблицы и CSV. Клавиша Tab последовательно переводит фокус на 21 элемент управления. В Electron проверены экспериментальный пример и выбор кандидатов при масштабе 150 % на трёх языках.
+
+Архивы v0.14.0 проверены нативным Electron без сети. Сохранены журналы и скриншоты нанопроволоки и тонкой плёнки. [Артефакты GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51288619995)
+
+| Платформа | Журнал прогона |
+| --- | --- |
+| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51288619995/job/158434955715) |
+| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51288619995/job/158434955601) |
+| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51288619995/job/158434955456) |
+| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51288619995/job/158434955439) |
