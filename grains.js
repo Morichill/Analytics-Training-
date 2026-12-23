@@ -4,30 +4,59 @@ const Grains=(()=>{
  const {zone}=typeof module==='object'?require('./crystal.js'):Crystal
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
  const cross=(a,b)=>a.x*b.y-a.y*b.x
+ const cross3=(a,b)=>a.map((_,i)=>a[(i+1)%3]*b[(i+2)%3]-a[(i+2)%3]*b[(i+1)%3])
+ const twinAxes=[[1,1,1],[1,1,-1],[1,-1,1],[-1,1,1]].map(axis=>axis.map(v=>v/Math.sqrt(3)))
+ function cubicTwin(a,b){
+  // Equivalent cubic settings differ by a proper signed permutation.
+  for(const axis of twinAxes)for(const sign of [-1,1]){
+   const rotated=a.frame.map(v=>{
+    const crossed=cross3(axis,v),projection=dot(axis,v)
+    return v.map((x,i)=>.5*(x+axis[i]*projection+sign*Math.sqrt(3)*crossed[i]))
+   })
+   const rows=a.frame[0].map((_,i)=>b.frame[0].map((_,j)=>rotated.reduce((sum,v,k)=>sum+v[i]*b.frame[k][j],0)))
+   const aligned=rows.map(row=>row.findIndex(v=>Math.abs(v)>Math.cos(3*Math.PI/180)))
+   if(!aligned.includes(-1)&&new Set(aligned).size===3)return true
+  }
+  return false
+ }
  const energy={kv:200,camera:100,scale:.012,tolerance:2}
  const minExclusive=4,maxIndex=10
 
  function candidates(obs,cell,tolerance){
   const [a,type,c]=cell,hex=type==='H'
-  const anchors=[]
-  for(const p of obs){
-   if(anchors.filter(q=>Math.abs(cross(p,q))<.035).length<2)anchors.push(p)
-   if(anchors.length===26)break
-  }
-  const maxG=anchors.at(-1).g/(1-tolerance)
+  const catalog=[]
+  const maxG=obs.at(-1).g/(1-tolerance)
   const limit=Math.min(maxIndex,Math.ceil(maxG*Math.max(a,c||0)))
-  const possible=anchors.map(()=>[])
   for(let h=-limit;h<=limit;h++)for(let k=-limit;k<=limit;k++)for(let l=-limit;l<=limit;l++){
    if(!allowed(type,h,k,l))continue
    const vector=reciprocal(cell,h,k,l)
    const g=Math.hypot(...vector)
    if(!g||g>maxG)continue
-   const canonical=h>=k&&k>=0&&l>=0&&(hex||k>=l)
-   for(let i=0;i<anchors.length;i++){
-    if(Math.abs(g-anchors[i].g)<=tolerance*g)possible[i].push({indices:[h,k,l],vector,g,canonical})
-   }
+   catalog.push({indices:[h,k,l],vector,g,canonical:h>=k&&k>=0&&l>=0&&(hex||k>=l)})
+  }
+  const anchors=[],possible=[]
+  for(const p of obs){
+   if(anchors.some(q=>Math.abs(cross(p,q))<.035&&Math.abs(q.g-p.g)<tolerance*q.g))continue
+   const reflections=catalog.filter(r=>Math.abs(r.g-p.g)<=tolerance*r.g)
+   if(!reflections.length)continue
+   anchors.push(p);possible.push(reflections)
+   if(anchors.length===32)break
   }
 
+  function match(axis,e,f,px,py,gate){
+   const used=new Map()
+   for(const o of obs){
+    const u=o.g*(o.x*px+o.y*py),v=o.g*(o.y*px-o.x*py)
+    const g=e.map((x,k)=>x*u+f[k]*v)
+    const h=Math.round(g[0]*a),k=Math.round(hex?(Math.sqrt(3)*g[1]-g[0])*a/2:g[1]*a),l=Math.round(g[2]*(c||a))
+    if(Math.max(Math.abs(h),Math.abs(k),Math.abs(l))>maxIndex||!allowed(type,h,k,l)||dot(axis,[h,k,l]))continue
+    const ref=reciprocal(cell,h,k,l),err=Math.hypot(...g.map((x,k)=>x-ref[k]))/o.g
+    if(err>gate)continue
+    const hkl=[h,k,l].join(' ')
+    if(!used.has(hkl)||used.get(hkl).err>err)used.set(hkl,{hkl,err,id:o.id,o,ref})
+   }
+   return used
+  }
   const fits=new Map()
   let attempts=0
   pairs:for(let i=0;i<anchors.length;i++)for(let j=i+1;j<anchors.length;j++){
@@ -43,33 +72,41 @@ const Grains=(()=>{
      if(++attempts>12000)break pairs
      const e=A.vector.map(x=>x/A.g)
      const f=B.vector.map((v,k)=>(v/B.g-angle*e[k])*Math.sign(sin)/Math.sqrt(1-angle*angle))
-     const used=new Map()
-     for(const o of obs){
-      const u=o.g*(o.x*p.x+o.y*p.y),v=o.g*cross(p,o)
-      const g=e.map((x,k)=>x*u+f[k]*v)
-      const h=Math.round(g[0]*a),k=Math.round(hex?(Math.sqrt(3)*g[1]-g[0])*a/2:g[1]*a),l=Math.round(g[2]*(c||a))
-      if(Math.max(Math.abs(h),Math.abs(k),Math.abs(l))>maxIndex||!allowed(type,h,k,l)||dot(axis,[h,k,l]))continue
-      const ref=reciprocal(cell,h,k,l),err=Math.hypot(...g.map((x,k)=>x-ref[k]))/o.g
-      if(err>tolerance)continue
-      const hkl=[h,k,l].join(' ')
-      if(!used.has(hkl)||used.get(hkl).err>err)used.set(hkl,{hkl,err,id:o.id})
+     const seed=match(axis,e,f,p.x,p.y,tolerance*1.35)
+     if(seed.size<minExclusive)continue
+     // Fit the in-plane rotation using all provisional matches. Normalize each
+     // contribution because the assignment tolerance is relative, not in pixels.
+     let sine=0,cosine=0
+     for(const {o,ref} of seed.values()){
+      const u=dot(e,ref),v=dot(f,ref)
+      const x=u*p.x-v*p.y,y=u*p.y+v*p.x
+      sine+=(x*o.y-y*o.x)/o.g
+      cosine+=(x*o.x+y*o.y)/o.g
      }
+     const change=Math.atan2(sine,cosine)
+     const rotation=Math.abs(change)<tolerance?change:0
+     const px=p.x*Math.cos(rotation)-p.y*Math.sin(rotation)
+     const py=p.y*Math.cos(rotation)+p.x*Math.sin(rotation)
+     const used=match(axis,e,f,px,py,tolerance)
      if(used.size<minExclusive)continue
-     const rows=[...used.values()].sort((a,b)=>a.id-b.id)
+     const rows=[...used.values()].map(({hkl,err,id})=>({hkl,err,id})).sort((a,b)=>a.id-b.id)
      if(!rows.some(r=>r.id===p.id)||!rows.some(r=>r.id===q.id))continue
      const key=rows.map(r=>r.id).join(',')
      const error=Math.sqrt(rows.reduce((sum,r)=>sum+r.err**2,0)/rows.length)
-     if(!fits.has(key)||fits.get(key).error>error+1e-10)fits.set(key,{axis,error,rows,key})
+     if(!fits.has(key)||fits.get(key).error>error+1e-10)fits.set(key,{axis,error,rows,key,frame:[
+      e.map((v,k)=>v*px-f[k]*py),e.map((v,k)=>v*py+f[k]*px),cross3(e,f)
+     ]})
     }
    }
   }
   return [...fits.values()].sort((a,b)=>b.rows.length-a.rows.length||a.error-b.error).slice(0,40)
  }
 
- function index(points,{kv,camera,scale,tolerance,phaseA,phaseB}){
+ function index(points,{kv,camera,scale,tolerance,phaseA,phaseB,twin=false}){
   const cellA=phases[phaseA],cellB=phases[phaseB]
   if(!Array.isArray(points)||!cellA||!cellB||![kv,camera,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)
      ||tolerance>4||!points[0]?.every(Number.isFinite)||points.length>101)return {status:'invalid'}
+  if(twin&&(phaseA!==phaseB||cellA[1]==='H'))return {status:'invalid'}
   const [cx,cy]=points[0],lambda=wavelength(kv)
   const obs=points.slice(1).map(([x,y],id)=>{
    const dx=x-cx,dy=cy-y,r=Math.hypot(dx,dy)
@@ -77,10 +114,13 @@ const Grains=(()=>{
   }).filter(p=>p.g>0&&Number.isFinite(p.g)).sort((a,b)=>a.g-b.g)
   if(obs.length<2*minExclusive)return {status:'insufficient',total:obs.length}
   const byId=new Map(obs.map(p=>[p.id,p]))
-  const independent=rows=>{
-   if(rows.length<minExclusive)return false
-   const first=byId.get(rows[0].id)
-   return rows.some(row=>Math.abs(cross(first,byId.get(row.id)))>.2)
+  const directions=rows=>{
+   const distinct=[]
+   for(const row of rows){
+    const position=byId.get(row.id)
+    if(distinct.every(q=>Math.abs(cross(position,q))>.2))distinct.push(position)
+   }
+   return distinct.length
   }
   const poolA=candidates(obs,cellA,tolerance/100)
   const poolB=phaseA===phaseB?poolA:candidates(obs,cellB,tolerance/100)
@@ -92,14 +132,18 @@ const Grains=(()=>{
    const a=poolA[i],b=poolB[j]
    const idsA=new Map(a.rows.map(r=>[r.id,r])),idsB=new Map(b.rows.map(r=>[r.id,r]))
    const onlyA=a.rows.filter(r=>!idsB.has(r.id)),onlyB=b.rows.filter(r=>!idsA.has(r.id))
-   if(!independent(onlyA)||!independent(onlyB))continue
+   const directionsA=directions(onlyA),directionsB=directions(onlyB)
+   if(Math.min(onlyA.length,onlyB.length)<minExclusive||Math.min(directionsA,directionsB)<2)continue
    const covered=a.rows.length+onlyB.length
-   if(covered<Math.max(single+minExclusive,Math.ceil(total*.7)))continue
+   if(covered<single+minExclusive||twin&&!cubicTwin(a,b))continue
+   const partial=covered<Math.ceil(total*.7)
+   if(partial&&(covered<Math.ceil(total*(twin ? .4 : .45))||Math.min(onlyA.length,onlyB.length)<(twin?5:6)||
+     Math.min(directionsA,directionsB)<3))continue
    const error=Math.sqrt(obs.reduce((sum,{id})=>{
     const rowA=idsA.get(id),rowB=idsB.get(id)
     return sum+(rowA||rowB?Math.min(rowA?.err??Infinity,rowB?.err??Infinity)**2:0)
    },0)/covered)
-   pairs.push({a,b,idsA,idsB,onlyA:onlyA.length,onlyB:onlyB.length,covered,error})
+   pairs.push({a,b,idsA,idsB,onlyA:onlyA.length,onlyB:onlyB.length,covered,error,partial})
   }
   pairs.sort((a,b)=>b.covered-a.covered||a.error-b.error||Math.min(b.onlyA,b.onlyB)-Math.min(a.onlyA,a.onlyB))
   if(!pairs.length)return {status:'unresolved',single,total}
@@ -110,7 +154,7 @@ const Grains=(()=>{
    const a=best.idsA.get(id),b=best.idsB.get(id)
    return {id,d:1/g,a,b,group:a?(b?'shared':'a'):(b?'b':'unassigned')}
   })
-  return {status:ambiguous?'ambiguous':'resolved',a:best.a,b:best.b,rows,single,total,
+  return {status:ambiguous?'ambiguous':best.partial?'partial':'resolved',a:best.a,b:best.b,rows,single,total,
    onlyA:best.onlyA,onlyB:best.onlyB,covered:best.covered,error:best.error}
  }
 

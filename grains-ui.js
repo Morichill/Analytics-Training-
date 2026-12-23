@@ -11,7 +11,7 @@ function grainsUI(){
  left.innerHTML=heading('Электронограмма|Diffraction pattern|电子衍射花样')+
   select('grainExample','Учебный пример|Practice example|练习示例',
    '<option value="same">'+T('Si / Si · разные зоны|Si / Si · different zones|Si / Si · 不同晶带')+'</option>'+
-   '<option value="mixed">Si / Cu</option><option value="gan">Si / w-GaN</option>'+
+   '<option value="mixed">Si / Cu</option><option value="gan">Si / w-GaN</option><option value="si-wire">'+T('Si · электронограмма Cayron|Si · Cayron diffraction pattern|Si · Cayron 电子衍射图')+'</option>'+
    '<option value="shared">'+T('Si / Si · общие пятна|Si / Si · shared spots|Si / Si · 共有斑点')+'</option>'+
    '<option value="single">'+T('Si · одно зерно|Si · one grain|Si · 单晶粒')+'</option>')+
   btn('grainReset','Загрузить пример заново|Reload example|重新载入示例')+
@@ -21,6 +21,7 @@ function grainsUI(){
   number('grainCamera',T('Длина камеры, мм|Camera length, mm|相机长度，mm'),G.energy.camera)+
   number('grainScale',T('Масштаб исходника, мм/пиксель|Source scale, mm/pixel|原图比例，mm/像素'),G.energy.scale)+
   select('grainPhaseA','Фаза A|Phase A|A 相',phasesList)+select('grainPhaseB','Фаза B|Phase B|B 相',phasesList)+
+  '<label>'+T('Известный двойник Σ3 (куб.)|Known cubic Σ3 twin|已知立方 Σ3 孪晶')+'<input id="grainTwin" type="checkbox"></label>'+
   number('grainTolerance',T('Допуск, %|Tolerance, %|容差，%'),G.energy.tolerance)+
   number('grainThreshold',T('Порог контраста, %|Contrast threshold, %|对比度阈值，%'),12)+
   btn('grainDetect','Найти пятна|Detect spots|检测斑点')+
@@ -49,11 +50,12 @@ function grainsUI(){
   canvas.width=source.width;canvas.height=source.height
   ctx.drawImage(source,0,0)
   const groups=new Map(result?.rows?.map(row=>[row.id,row.group]))
-  ctx.lineWidth=Math.max(1.5,source.width/380)
+  ctx.lineWidth=canvas.classList.contains('grainPublished') ? .45:Math.max(1.5,source.width/380)
   points.forEach(([x,y],i)=>{
    ctx.strokeStyle=colors[i===0?'center':groups.get(i-1)||'unassigned']
    ctx.beginPath()
-   ctx.arc(x,y,Math.max(i===0?10:7,source.width/100),0,2*Math.PI)
+   const radius=canvas.classList.contains('grainPublished')?(i===0?3.5:1.55):Math.max(i===0?10:7,source.width/100)
+   ctx.arc(x,y,radius,0,2*Math.PI)
    ctx.stroke()
   })
  }
@@ -62,9 +64,12 @@ function grainsUI(){
    invalid:'Проверьте параметры калибровки и допуск от 0 до 4 %.|Check calibration and use a tolerance above 0 and up to 4%.|请检查标定参数，并将容差设为大于 0 且不超过 4%。',
    insufficient:'Нужно не менее восьми пятен помимо прямого пучка.|At least eight spots are needed in addition to the direct beam.|除直射束外，至少需要八个斑点。',
    unresolved:'Вторая зона не подтверждена.|A second zone could not be established.|无法确认第二个晶带。',
+   partial:'Найдены кандидаты двух зон. Значительная часть пятен не индексирована.|Two candidate zones found. Many spots remain unassigned.|找到两个候选晶带，仍有较多斑点未标定。',
    ambiguous:'Две зоны поддерживаются данными. Есть альтернативное распределение пятен.|The spots support two zones. Another assignment fits nearly as well.|斑点支持两个晶带，但也存在拟合接近的另一种归属方案。',
    resolved:'Найдены две зоны.|Two zones found.|找到两个晶带。'
   }
+  $('#grainTwin').disabled=$('#grainPhaseA').value!==$('#grainPhaseB').value||phases[$('#grainPhaseA').value][1]==='H'
+  if($('#grainTwin').disabled)$('#grainTwin').checked=false
   status.dataset.state=result?.status||'ready'
   status.textContent=result?T(messages[result.status]):T('Пятен помимо прямого пучка|Spots excluding direct beam|斑点数（不含直射束）')+' · '+Math.max(0,points.length-1)
   if(result?.single!==undefined)status.textContent+=' '+T('Одна зона|One zone|单晶带')+' '+result.single+'/'+result.total+'.'
@@ -85,7 +90,7 @@ function grainsUI(){
  }
  function fit(){
   result=G.index(points,{kv:val('grainKv'),camera:val('grainCamera'),scale:val('grainScale')*sourceScale,
-   tolerance:val('grainTolerance'),phaseA:$('#grainPhaseA').value,phaseB:$('#grainPhaseB').value})
+   tolerance:val('grainTolerance'),phaseA:$('#grainPhaseA').value,phaseB:$('#grainPhaseB').value,twin:$('#grainTwin').checked})
   report()
  }
  function detect(){
@@ -99,9 +104,36 @@ function grainsUI(){
   report()
   return true
  }
+ function setParameters(e){
+  $('#grainKv').value=e.kv;$('#grainCamera').value=e.camera;$('#grainScale').value=e.scale
+  $('#grainTolerance').value=e.tolerance;$('#grainThreshold').value=12
+  $('#grainPhaseA').value=e.phaseA;$('#grainPhaseB').value=e.phaseB;$('#grainTwin').checked=Boolean(e.twin)
+ }
+ async function published(id){
+  const image=new Image()
+  image.src='grain-reference/si-nanowire.png'
+  try{await image.decode()}catch{
+   if(id===loadId&&canvas.isConnected)status.textContent=T('Электронограмма не прочитана.|Could not load the diffraction pattern.|无法载入电子衍射图。')
+   return
+  }
+  if(id!==loadId||!canvas.isConnected)return
+  const e=GrainData.siWire
+  sourceScale=1
+  source.width=image.naturalWidth;source.height=image.naturalHeight
+  src.drawImage(image,0,0)
+  canvas.classList.add('grainPublished')
+  setParameters(e.parameters)
+  points=[e.center,...e.spots.map(([x,y])=>[x,y])]
+  $('#grainSource').textContent=T('Эксперимент · оцифрованные пятна|Experiment · digitized spots|实验 · 数字化斑点')+
+   ' · Cayron et al. · Fig. 12 · CC BY 2.0 UK'
+  fit()
+ }
  function example(){
-  loadId++;file.value=''
-  const e=G.example($('#grainExample').value)
+  const id=++loadId;file.value=''
+  const mode=$('#grainExample').value
+  if(mode==='si-wire'){published(id);return}
+  canvas.classList.remove('grainPublished')
+  const e=G.example(mode)
   source.width=e.width;source.height=e.height;sourceScale=1
   src.fillStyle='#15191f';src.fillRect(0,0,e.width,e.height)
   for(const {xy:[x,y],group} of e.points){
@@ -109,9 +141,7 @@ function grainsUI(){
    src.fillStyle=group==='b'?'#9ca8b1':group==='unassigned'?'#6c7378':'#e5e9ec'
    src.beginPath();src.arc(x,y,radius,0,2*Math.PI);src.fill()
   }
-  $('#grainKv').value=e.kv;$('#grainCamera').value=e.camera;$('#grainScale').value=e.scale
-  $('#grainTolerance').value=e.tolerance;$('#grainThreshold').value=12
-  $('#grainPhaseA').value=e.phaseA;$('#grainPhaseB').value=e.phaseB
+  setParameters(e)
   $('#grainSource').textContent=T('Расчётное изображение|Synthetic image|模拟图像')
   detect();fit()
  }
@@ -123,6 +153,7 @@ function grainsUI(){
    image.src=objectUrl
    await image.decode()
    if(id!==loadId||!canvas.isConnected)return
+   canvas.classList.remove('grainPublished')
    const down=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight))
    source.width=Math.max(1,Math.round(image.naturalWidth*down))
    source.height=Math.max(1,Math.round(image.naturalHeight*down))
@@ -141,7 +172,8 @@ function grainsUI(){
   if($('#grainEdit').value==='center'||!points.length){
    points=[[x,y],...points.slice(1).filter(p=>distance(p)>4)]
   }else if(distance(points[0])>4){
-   const i=points.findIndex((p,i)=>i>0&&distance(p)<Math.max(5,source.width/150))
+   const radius=canvas.classList.contains('grainPublished')?2:Math.max(5,source.width/150)
+   const i=points.findIndex((p,i)=>i>0&&distance(p)<radius)
    if(i>0)points.splice(i,1)
    else if(points.length<=100)points.push([x,y])
   }
@@ -161,7 +193,7 @@ function grainsUI(){
  $('#grainExample').onchange=example;$('#grainReset').onclick=example
  $('#grainDetect').onclick=detect;$('#grainFit').onclick=fit;file.onchange=loadImage
  $('#grainApply').onclick=()=>adjust(val('grainX'),val('grainY'))
- for(const name of ['Kv','Camera','Scale','Tolerance','PhaseA','PhaseB']){
+ for(const name of ['Kv','Camera','Scale','Tolerance','PhaseA','PhaseB','Twin']){
   $('#grain'+name).onchange=()=>{result=null;report()}
  }
  canvas.onclick=event=>{

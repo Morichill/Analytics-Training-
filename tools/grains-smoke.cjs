@@ -14,6 +14,12 @@ module.exports=async function runGrains(page,report,app){
   await fs.mkdir(report,{recursive:true})
   await page.screenshot({path:path.join(report,'tem-two-grains.png'),fullPage:true})
  }
+ await page.selectOption('#grainExample','si-wire')
+ await page.waitForFunction(()=>document.querySelector('#grainStatus').dataset.state==='partial')
+ assert.equal(await page.locator('#grainTwin').isChecked(),true)
+ assert.equal(await count('shared'),6)
+ assert.equal(await count('unassigned'),28)
+ if(report)await page.screenshot({path:path.join(report,'tem-experimental-si.png'),fullPage:true})
  await page.selectOption('#grainExample','mixed')
  assert.equal(await state(),'resolved')
  assert.match(await page.locator('#grainZones').textContent(),/B · Cu/)
@@ -64,6 +70,7 @@ module.exports=async function runGrains(page,report,app){
   'Analytics Studio '+await page.locator('.version').textContent(),
   os.version()+' · '+process.arch,
   'Offline. Image detection and two-zone indexing for Si/Si, Si/Cu and Si/w-GaN.',
+  'Published Si nanowire panel loaded offline. 19 of 47 digitized spots matched under the cubic Sigma3 constraint.',
   'Shared spots retained both indices in native CSV. A single grain remains unresolved.',
   'Local image import, downsampling calibration, keyboard beam editing and reset passed.'
  ].join('\n')+'\n')
