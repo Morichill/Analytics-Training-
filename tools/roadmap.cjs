@@ -12,7 +12,7 @@ const extra={
  ImageJ:['Калибровать пиксель по отрезку','Строить профиль интенсивности вдоль линии','Выделять частицы по порогу','Сохранять набор областей ROI','Просматривать срезы стека по Z','Экспортировать измерения CSV'],
  Studio:['Сверять длину камеры по паре XRD и TEM','Оценить неопределённость масштаба SAED','Сравнить политипы SiC','Распознать наложенные зоны двух зёрен','Отделить динамические отражения Si','Сопоставить EDS и XRD для TiNₓ','Различить фазы TiOₓ по набору пиков','Сравнить оси зоны GaN в трёх и четырёх индексах','Оценить эллиптическое искажение колец','Проверить индексирование без подсказки состава','Сформировать отчёт с исходными измерениями','Проверить лицензии набора снимков','Проверить локализацию титров по кадрам','Обновить автономный пакет без потери прогресса']
 }
-for(const [group,list] of Object.entries(extra))list.forEach((name,i)=>topics.set(group+'-'+(i+1),[group,name,group==='VM'?'https://www.virtualmicroscope.org/about/background':group==='ImageJ'?'https://imagej.net/ij/docs/guide/':'GUIDE.md']))
+for(const [group,list] of Object.entries(extra))list.forEach((name,i)=>topics.set(group+'-'+(i+1),[group,name,group==='VM'?'https://www.virtualmicroscope.org/about/background':group==='ImageJ'?'https://imagej.net/ij/docs/menus/analyze.html':'GUIDE.md']))
 const tasks=[
  ['Аудит','Сверить содержание с источником','Перечислены экраны, действия и пробелы'],
  ['Аудит','Зафиксировать права на текст и иллюстрации','Есть источник и лицензия или план авторской замены'],
@@ -43,6 +43,10 @@ const rows=[['ID','Модуль','Тема','Этап','Действие','Кр�
 const evidence=new Map()
 function track(start,offsets,proof){
  for(const offset of offsets)evidence.set(start+offset-1,proof)
+}
+for(let i=0;i<extra.ImageJ.length;i++){
+ const start=(574+extra.VM.length+i)*25+1
+ track(start,[3,4,6,8,11,12,13],'docs/measurements.md · tools/measurement-smoke.cjs')
 }
 track(14651,[3,6,8,11,12,20],'app.js · GUIDE.md')
 track(14676,[3,6,8,11,12],'Crystal.bounds · test.cjs · GUIDE.md')
