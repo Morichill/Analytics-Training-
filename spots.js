@@ -12,6 +12,8 @@ function spotsUI(){
  view.insertAdjacentHTML('beforeend','<button id="report">↓ CSV · '+T('Все отметки|All markers|所有标记')+'</button>')
  right.insertAdjacentHTML('beforeend','<div id="hexaxis"></div>'+number('uncertainty',T('Погрешность масштаба, %|Scale uncertainty, %|标尺误差 %'),1)+'<p id="spread"></p>')
  right.insertAdjacentHTML('beforeend','<button id="openGrains">'+T('Распознать два зерна|Index two grains|标定两个晶粒')+'</button>')
+ right.insertAdjacentHTML('beforeend','<button id="openGaN">'+T('Сравнить оси зоны GaN|Compare GaN zone axes|比较 GaN 晶带轴')+'</button>')
+ $('#openGaN').onclick=()=>{page=13;render()}
  $('#openGrains').onclick=()=>{page=10;render()}
  let active=null
  $('#uncertainty').oninput=()=>show(active)

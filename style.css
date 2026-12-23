@@ -128,3 +128,6 @@ label[hidden]{display:none}
 #tioxLegend span{background:#102239;color:#fff;padding:3px 8px;border-radius:4px}
 #tioxLegend span::before{content:'';display:inline-block;width:9px;height:9px;background:var(--marker);border-radius:50%;margin-right:5px}
 #tioxCandidates [data-selected=true]{color:var(--teal)}
+
+#ganPlot{display:block;width:auto;max-width:100%;height:auto;margin:8px auto 12px;border-radius:5px}
+#ganRows{margin:12px 0;max-height:300px;overflow:auto}
