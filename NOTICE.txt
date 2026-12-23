@@ -40,3 +40,5 @@ grains: grain-reference/si-nanowire.png and grain-reference/si-film-011.png are 
 TiOx XRD: published peak positions and a digitized P25 trace from S. A. Hasanova (2021), Fig. 3 / Table 1, and other numerical sources credited in docs/tiox-xrd.md. Paper images are not distributed.
 
 GaN lab: measured spot coordinates from Kim and Ra (Fig. 1d) and ACS Omega 10.1021/acsomega.0c02411 (Fig. 3f). The second figure is not distributed. See docs/gan-zone-axes.md.
+
+TEM ring images: crops of Labár et al., Fig. 1a (10.3390/nano13243136), and Mitchell, Fig. 3a–b (10.1002/jemt.24124), CC BY 4.0. See docs/tem-rings.md for provenance.

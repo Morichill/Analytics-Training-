@@ -106,6 +106,7 @@ jobs:
           STUDIO_TIN_REPORT: tin-acceptance
           STUDIO_TIOX_REPORT: tiox-acceptance
           STUDIO_GAN_REPORT: gan-acceptance
+          STUDIO_RINGS_REPORT: rings-acceptance
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6
@@ -122,6 +123,7 @@ jobs:
           STUDIO_TIN_REPORT: tin-acceptance
           STUDIO_TIOX_REPORT: tiox-acceptance
           STUDIO_GAN_REPORT: gan-acceptance
+          STUDIO_RINGS_REPORT: rings-acceptance
         shell: pwsh
         run: |
           Expand-Archive -LiteralPath 'dist/Analytics-Studio-${{ matrix.target }}.zip' -DestinationPath .
@@ -159,6 +161,12 @@ jobs:
         with:
           name: acceptance-gan-${{ matrix.target }}
           path: gan-acceptance/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-rings-${{ matrix.target }}
+          path: rings-acceptance/
           if-no-files-found: error
 
   release:
