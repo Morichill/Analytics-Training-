@@ -46,7 +46,9 @@ function track(start,offsets,proof){
 }
 for(let i=0;i<extra.VM.length;i++){
  const start=(574+i)*25+1
- track(start,[2,3,4,5,6,8,9,10,11,12,13],'docs/petrography.md · petro-data/manifest.json · tools/petro-smoke.cjs')
+ track(start,[2,3,4,5,6,8,9,10,11,12,13,14,15,16],'docs/petrography.md · petro-data/manifest.json · tools/petro-smoke.cjs')
+ track(start,[18,19],'tools/petro-access.cjs')
+ track(start,[22,23,24,25],'docs/petrography.md · GitHub Actions 51270823691')
 }
 for(let i=0;i<extra.ImageJ.length;i++){
  const start=(574+extra.VM.length+i)*25+1

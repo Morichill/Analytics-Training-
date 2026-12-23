@@ -19,3 +19,13 @@
 
 ![Образец UTSC27 в PPL и XPL](petrography.png)
 
+Проверен обход всех 21 элемента управления клавишей Tab и отображение при масштабе 100 и 150 % на русском, английском и китайском. [Сценарий проверки](../tools/petro-access.cjs)
+
+## Приёмка сборок 0.10.0
+
+Во всех четырёх сборках проверены 36 пар кадров, переключение освещения, измерение, увеличение с сохранением центра и восстановление метки. Каждый архив проверки содержит скриншот и журнал с версией приложения и ОС. Доступ к архивам через GitHub может требовать входа.
+
+- [Windows x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51270823691/artifacts/17637245721)
+- [Windows ARM64](https://github.com/Morichill/Analytics-Training-/actions/runs/51270823691/artifacts/17636347487)
+- [Linux x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51270823691/artifacts/17636442062)
+- [Linux ARM64](https://github.com/Morichill/Analytics-Training-/actions/runs/51270823691/artifacts/17636921005)
