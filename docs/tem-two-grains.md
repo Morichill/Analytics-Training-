@@ -30,3 +30,16 @@
 Количественная проверка проведена на расчётных изображениях с пиксельным округлением, шумом координат и посторонними отметками. Для экспериментальных электронограмм с известными ориентациями двух зёрен нужна отдельная валидация. Геометрическая модель оставляет неклассифицированные пятна и не включает динамическую или двойную дифракцию.
 
 Геометрию точечных электронограмм и осей зон разбирает [DoITPoMS — Diffraction Patterns](https://www.doitpoms.ac.uk/tlplib/diffraction-patterns/printall.php). Разделение вкладов перекрывающихся кристаллов на экспериментальных электронограммах обсуждается в работе [Retrieving overlapping crystals information from TEM nano-beam electron diffraction patterns](https://doi.org/10.1111/jmi.12599).
+
+## Приёмка
+
+В автономных проверках сценарий прошёл на русском, английском и упрощённом китайском. Все 17 элементов управления доступны по Tab, выбор файла открывается по Enter. В Electron проверены вход в раздел с клавиатуры и размещение подписей при масштабе 150 % на трёх языках.
+
+Релизные архивы v0.12.0 проверены нативным Electron без сети. Сценарий включает опознавание трёх пар фаз, локальный импорт, общий рефлекс в CSV, коррекцию центра с клавиатуры и контроль одного зерна. Журнал и снимок каждого прогона сохранены в артефактах [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874).
+
+| Платформа | Журнал прогона |
+| --- | --- |
+| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736414) |
+| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736433) |
+| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736439) |
+| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736345) |
