@@ -29,3 +29,16 @@
 | --- | --- |
 | Bricchi и соавт., PDF | `38f933175f39ba5b180804e1d4bc4115fbd8de31f65839368074c8d530158f15` |
 | Bricchi и соавт., рисунок 2 | `bdc76ac47c8305998e1c2715da6aa27745069042ba23713a018d0f709c8a452f` |
+
+## Приёмка
+
+Автономные сценарии проверены на русском, английском и упрощённом китайском. Клавиша Tab переводит фокус на все 14 элементов управления, Enter запускает сброс набора. В Electron проверены подписи при масштабе 150 % на всех трёх языках.
+
+Архивы v0.15.0 проверены нативным Electron без сети. Сохранены журналы и снимки согласованного примера и опубликованной плёнки. [Артефакты GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51292472063)
+
+| Платформа | Журнал прогона |
+| --- | --- |
+| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51292472063/job/158448226307) |
+| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51292472063/job/158448226479) |
+| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51292472063/job/158448226216) |
+| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51292472063/job/158448226227) |
