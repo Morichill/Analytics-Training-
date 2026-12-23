@@ -30,3 +30,7 @@ The offline RBS teaching calculation and TEM lessons are original implementation
 Reference interfaces and reading (no PowerMEIS code or DoITPoMS media bundled):
 PowerMEIS / UFRGS http://tars.if.ufrgs.br/
 University of Cambridge, DoITPoMS https://www.doitpoms.ac.uk/tlplib/diffraction-patterns/printall.php
+
+Petrography specimen UTSC27, field 27_1. Photographs and paired PPL/XPL views: Virtual Petrography Lab, University of Toronto Scarborough. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+Source: https://planetearth.utsc.utoronto.ca/VirtualMic/
+Unmodified JPEG files. On-screen scale bars and markers are overlays. Individual URLs and SHA-256 digests are in petro-data/manifest.json.

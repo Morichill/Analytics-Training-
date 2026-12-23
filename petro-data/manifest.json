@@ -1,0 +1,391 @@
+{
+  "specimen": "UTSC27",
+  "field": "27_1",
+  "author": "Virtual Petrography Lab, University of Toronto Scarborough",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "fieldWidthUm": 5000,
+  "angleStep": 10,
+  "items": [
+    {
+      "file": "ppl00.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/00.jpg",
+      "sha256": "6873c1f10412368d1790beca69569d1b60744ebd10f3d12ab68245f8aeee5698"
+    },
+    {
+      "file": "ppl01.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/01.jpg",
+      "sha256": "38cfdfd18649fe1cae16acaa3153b64bceee933309a26a056583f9b1f444f198"
+    },
+    {
+      "file": "ppl02.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/02.jpg",
+      "sha256": "5e6261fb95da3665083df1bd472401550556647f6b24e33896474bcc24215391"
+    },
+    {
+      "file": "ppl03.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/03.jpg",
+      "sha256": "36ded696e0a55aa4cc4be07c9eeed8b092814a7bfae93581da43f7918b608031"
+    },
+    {
+      "file": "ppl04.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/04.jpg",
+      "sha256": "2dc1107e4726369bc3b85efe0efc2797f0e0174946e7b160c9fe55e94157dd32"
+    },
+    {
+      "file": "ppl05.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/05.jpg",
+      "sha256": "28a7febe7baa6b6c1624556c02819b483ca5a6a2afc38556ef1cac4ed7e996fe"
+    },
+    {
+      "file": "ppl06.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/06.jpg",
+      "sha256": "e8362eaebdc8af582c4092849bfb4d8afa13fa13fd94abe9730060444ffa2aad"
+    },
+    {
+      "file": "ppl07.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/07.jpg",
+      "sha256": "e56dd10f53e0d28e714607f6056c8f873cc760f2ccc742bfd7449c35ce3c549e"
+    },
+    {
+      "file": "ppl08.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/08.jpg",
+      "sha256": "1d93fa5cb590aa90475ceb4c8b9ec683d51ab8dbdc8b0454901e5b0bb66e4f60"
+    },
+    {
+      "file": "ppl09.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/09.jpg",
+      "sha256": "297ef6720600c03654f4f848cad4c774a7ab8fee98425f661291ecdfbde99054"
+    },
+    {
+      "file": "ppl10.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/10.jpg",
+      "sha256": "902f65a904c8640661c584f8c1fb3fff48a7f141957cbc867e97b81b8257e699"
+    },
+    {
+      "file": "ppl11.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/11.jpg",
+      "sha256": "163c03be4721dd50adb93f1e59ca0899d43aee2b84863f2bf86d8e49a8798750"
+    },
+    {
+      "file": "ppl12.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/12.jpg",
+      "sha256": "afa41b352071d95672058d287c359900856168ca2fc51311425c75aa3ffbe605"
+    },
+    {
+      "file": "ppl13.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/13.jpg",
+      "sha256": "5585f7384c0f983bea5b4e591721669860e37574c57a5a2747a10aa0d5d6fc9b"
+    },
+    {
+      "file": "ppl14.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/14.jpg",
+      "sha256": "18ec6cc5d82125d3c47d277ba640dc99beb10897fd031e244a002f153fbc9f72"
+    },
+    {
+      "file": "ppl15.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/15.jpg",
+      "sha256": "f417b7f6cf4e7f62b0fcbf54dba213ef9a75615451fe10f6a82344515f6ff251"
+    },
+    {
+      "file": "ppl16.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/16.jpg",
+      "sha256": "8adeb1047f5c35da5a28c8623dc4f5ed5b17206091cefdd0ac5ee380e0e1bf66"
+    },
+    {
+      "file": "ppl17.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/17.jpg",
+      "sha256": "4bb9d766ab3f37498ac3bd872448073f6b684416fa2a100d7bef68d72e1999d4"
+    },
+    {
+      "file": "ppl18.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/18.jpg",
+      "sha256": "ccbe5142623de113da3619ba34e3e060651620f2b5b02dba9d8285766084c73c"
+    },
+    {
+      "file": "ppl19.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/19.jpg",
+      "sha256": "8359f32e038921124b23365147aaf54d9d974a0b6b4878054c82daa48271900e"
+    },
+    {
+      "file": "ppl20.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/20.jpg",
+      "sha256": "4af87cf086eb18d3bf139cb35b76ca30a365ca3642ede1a2579735f92ac0794b"
+    },
+    {
+      "file": "ppl21.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/21.jpg",
+      "sha256": "f4d533f5d8c70aaa3e15c5d8c4b964104dbb548055c69af4a5777e97ce1484e7"
+    },
+    {
+      "file": "ppl22.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/22.jpg",
+      "sha256": "10eb57b432b6ad41bcad21636fe64412755a378855e8aa84d1ca8e19a3f31d00"
+    },
+    {
+      "file": "ppl23.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/23.jpg",
+      "sha256": "40253cded09ac02387be121b2f9a5bc0cfd4128248c0e83983844ba4286d39cf"
+    },
+    {
+      "file": "ppl24.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/24.jpg",
+      "sha256": "4a110e36d5a2b6369f0eeab98c3f47821348693e9612b1a7d69229becc378a4e"
+    },
+    {
+      "file": "ppl25.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/25.jpg",
+      "sha256": "34e9afc3448ecd7e170ea2e101c402ac198ff012c8421cfbb77dd53762a5f3ef"
+    },
+    {
+      "file": "ppl26.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/26.jpg",
+      "sha256": "a0e943f1c7872a7cbe4e33d4ed7af0556602cd88a4d1420342e715c281a8db5f"
+    },
+    {
+      "file": "ppl27.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/27.jpg",
+      "sha256": "06ce88accf9717b0fd83955770d7b424d9558615c0e5ae4fdf591c5d35e3361f"
+    },
+    {
+      "file": "ppl28.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/28.jpg",
+      "sha256": "02b1ac8d36ff068817117956958bafbdad94726f64c987a6bb86118095bf046a"
+    },
+    {
+      "file": "ppl29.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/29.jpg",
+      "sha256": "e8668873f62d684dbadd8f51bb0ee06431baac909bc30a38899c6eff59f90a75"
+    },
+    {
+      "file": "ppl30.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/30.jpg",
+      "sha256": "ec7d38b73849ff66b19381c745e82f43f9c5cc4bea59e6d7eec9f680f7fe3d93"
+    },
+    {
+      "file": "ppl31.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/31.jpg",
+      "sha256": "7209397bc0e0366f44f0b8f8db21428383189c9de110147b082939cd89424094"
+    },
+    {
+      "file": "ppl32.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/32.jpg",
+      "sha256": "f0dec93b1cbeb7e63389873a905c0bc326b24a2d4026b60ff70f217bccf51b5f"
+    },
+    {
+      "file": "ppl33.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/33.jpg",
+      "sha256": "7644ba9f35cb8338bfc0527621256593b6c3472170fd9f7a5e07785e9a57c7b3"
+    },
+    {
+      "file": "ppl34.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/34.jpg",
+      "sha256": "09eb8d44f2ba26053c3c3c1ac553c9932fc546c642f2f5ab04f0167c158b55eb"
+    },
+    {
+      "file": "ppl35.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/ppl/35.jpg",
+      "sha256": "0c4a1a162454dde649acdc9b8f5b1663c60a60d9393f1d19b9369dc4c31b6e28"
+    },
+    {
+      "file": "xpl00.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/00.jpg",
+      "sha256": "32a3a78dd59bf678c31777d71e60e25d1f747f0304c1ab3a8e347f76f913b820"
+    },
+    {
+      "file": "xpl01.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/01.jpg",
+      "sha256": "8df0fb9fdd88820a9b1e54d50113b1821a32f01f43ec364fa469e3b234c80985"
+    },
+    {
+      "file": "xpl02.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/02.jpg",
+      "sha256": "174f5a9fc9e3c485c29e884bdea0fb06f2247072f46f5d553ea213686e1ba924"
+    },
+    {
+      "file": "xpl03.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/03.jpg",
+      "sha256": "f51583c90e7ab3957637c2d6d6370c1154f3af858ed71df9cae498c15f5c870d"
+    },
+    {
+      "file": "xpl04.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/04.jpg",
+      "sha256": "9fd0d63733cf68b537250748130cced651c847aeb0bd784b8963f16a4ff3b3ca"
+    },
+    {
+      "file": "xpl05.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/05.jpg",
+      "sha256": "df81ac1d6215fdeede621241db7135446d94633a3cc9e23d0b441724bd95611e"
+    },
+    {
+      "file": "xpl06.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/06.jpg",
+      "sha256": "396700227249699f961081f0ec920e5c7b863afc8303899314e89bd5cfe3590a"
+    },
+    {
+      "file": "xpl07.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/07.jpg",
+      "sha256": "9d83be121b2afe0932b032a16af3ec4dca816155fc70ef066e3037ccf60e2bcd"
+    },
+    {
+      "file": "xpl08.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/08.jpg",
+      "sha256": "d7733edbc4505f44f4a6388b74e41bfd7ea5131186f907031801583004934cf6"
+    },
+    {
+      "file": "xpl09.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/09.jpg",
+      "sha256": "4ed07d3a40cfac0fd84cec41f3469055a17a7bc45c390b14da0bb7f458b10cd8"
+    },
+    {
+      "file": "xpl10.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/10.jpg",
+      "sha256": "2bec1aec63af45e8324ad8ff6f5ad1918136b947ea29fe10623934410c7c6c50"
+    },
+    {
+      "file": "xpl11.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/11.jpg",
+      "sha256": "be97e6840af4fe6fa5a369b419a616b4ce039f542dca7cf53c54fc0d595fb67f"
+    },
+    {
+      "file": "xpl12.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/12.jpg",
+      "sha256": "e831335ef04342dfd28a880741b42623220456d699b330c5c0333d3c3e6cd24c"
+    },
+    {
+      "file": "xpl13.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/13.jpg",
+      "sha256": "ecad54dd3b14e0d1535749d1b8b5dfa3a5d08d982ef9e738aed617f1f7187e53"
+    },
+    {
+      "file": "xpl14.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/14.jpg",
+      "sha256": "a2507c3ebc21ab91b80898ce7daeda60724d93dfc55893f301082f3516b1208c"
+    },
+    {
+      "file": "xpl15.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/15.jpg",
+      "sha256": "2eacbf181bdaa4daae4e241d69ac5563926afe7b0ca2b19963da28c2a809f55b"
+    },
+    {
+      "file": "xpl16.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/16.jpg",
+      "sha256": "17f183e5183d1d9f05cf56b1a0ee1c897ef554c9efa12a0ac431c05ee9ff2552"
+    },
+    {
+      "file": "xpl17.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/17.jpg",
+      "sha256": "8526b2ced12aebc69e9d51e2bddcb78610864a07f0905697f6e7e7f11d7992b4"
+    },
+    {
+      "file": "xpl18.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/18.jpg",
+      "sha256": "63445c9b4ed7bfbbe739f026d97feb0abad83fdda94b00e28920b6f1a8530382"
+    },
+    {
+      "file": "xpl19.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/19.jpg",
+      "sha256": "1a6c1ebbea63cd4e94814c2fa8814b3d5de9fafa345eea938dd3376dc418e9fe"
+    },
+    {
+      "file": "xpl20.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/20.jpg",
+      "sha256": "516613ecb475d0f9a9ce216a9a4d0815591c38483ba6fc9a0027f3a4c5d790c8"
+    },
+    {
+      "file": "xpl21.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/21.jpg",
+      "sha256": "03ce7839c424cd54b5d20dee97ae8d2a700b6df77be24471b37c8e10c0bc1dfd"
+    },
+    {
+      "file": "xpl22.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/22.jpg",
+      "sha256": "05192d19e91e0f22ca057dc6a1feefa4344320f6220fc5a8773a7bbdb146441f"
+    },
+    {
+      "file": "xpl23.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/23.jpg",
+      "sha256": "c84c1317e26762f39967c27b43051561d76ac72cd04400844790a1d8b8f5c6ab"
+    },
+    {
+      "file": "xpl24.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/24.jpg",
+      "sha256": "c0aa2a1450f6dd2e55fec3c3b67ca9322088d218aff4fba27f289f1d30e6d965"
+    },
+    {
+      "file": "xpl25.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/25.jpg",
+      "sha256": "2d899cb6d7b0fd583c62e1ea8a5c23776174444c951f3d14871e74d7a79d8842"
+    },
+    {
+      "file": "xpl26.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/26.jpg",
+      "sha256": "761d904fc63558e7163e843d288fc9401983bd85926ef81d3dd071fc28ac14b0"
+    },
+    {
+      "file": "xpl27.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/27.jpg",
+      "sha256": "4d7d5e45271431d71de64683abf8f13073334d0cdc3e89a96dbb41e8ebe96337"
+    },
+    {
+      "file": "xpl28.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/28.jpg",
+      "sha256": "dbf497250549b12e39a9957792d5b716b4480922e0da8e376dfc0dd20040d159"
+    },
+    {
+      "file": "xpl29.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/29.jpg",
+      "sha256": "7cbcac78f30034a95bcb80e0cb076c9694e041dc0fe93fae733c965f424597d0"
+    },
+    {
+      "file": "xpl30.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/30.jpg",
+      "sha256": "9f03cd90eaf3ebc0dc75c833f53eba745eb92f57d96e719270a162dc5b48ccaa"
+    },
+    {
+      "file": "xpl31.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/31.jpg",
+      "sha256": "71bf8a5f4ea48a78723c5278824c95180f3620e19f13199156d78e070b465262"
+    },
+    {
+      "file": "xpl32.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/32.jpg",
+      "sha256": "24b169c83d2084718bf9b6400e7b1d53c1a56d33ab3c6f248773d85639ae944b"
+    },
+    {
+      "file": "xpl33.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/33.jpg",
+      "sha256": "bcc0269606c9f2bbcacf963d87f94af13073a3a37784e320d27a20298bc400a0"
+    },
+    {
+      "file": "xpl34.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/34.jpg",
+      "sha256": "4ae3eb93b3da04d9c375d409b3827936c3e90a1c91eee9061768552bd7776280"
+    },
+    {
+      "file": "xpl35.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/rotatables/27_1/4x/xpl/35.jpg",
+      "sha256": "d55bcb7569fd70a58cd4411e28a41743af464a35d7b7c223ceb5e52e9d4d53ff"
+    },
+    {
+      "file": "hand0.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/photos/UTSC27_0.jpg",
+      "sha256": "f32011ee2c42355327ea97fc812a774ffc22ad481a98fb19f97f164ef780a813"
+    },
+    {
+      "file": "hand1.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/photos/UTSC27_1.jpg",
+      "sha256": "942760a2a478b0392ae139c20b6b156bfc94cba644cbfc8a112af6bed3c64df8"
+    },
+    {
+      "file": "hand2.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/photos/UTSC27_2.jpg",
+      "sha256": "d1f20ff123a46cc066e7e1fab274c895f39ac32e33537c443ce287b769fabf2a"
+    },
+    {
+      "file": "hand3.jpg",
+      "source": "https://planetearth.utsc.utoronto.ca/VirtualMic/photos/UTSC27_3.jpg",
+      "sha256": "12a4a076966c9e97f33701dc8e55b5e1413ba6d9b5473a4dbc89fda4329d50f0"
+    }
+  ]
+}
