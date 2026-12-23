@@ -119,3 +119,12 @@ label[hidden]{display:none}
 .tinInterval[data-interval=overlap] i{background:#007d7c}
 #tinStatus{font-weight:600}
 @media(max-width:540px){.tinInterval{grid-template-columns:1fr auto}.tinTrack{grid-column:1/-1;grid-row:2}}
+
+#tioxInput{width:100%;resize:vertical;border:1px solid var(--line);border-radius:5px;padding:8px}
+#tioxPlot{display:block;width:100%;height:auto;border-radius:5px}
+#tioxStatus{font-weight:600}
+#tioxMatches{margin:12px 0;max-height:300px;overflow:auto}
+#tioxLegend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#tioxLegend span{background:#102239;color:#fff;padding:3px 8px;border-radius:4px}
+#tioxLegend span::before{content:'';display:inline-block;width:9px;height:9px;background:var(--marker);border-radius:50%;margin-right:5px}
+#tioxCandidates [data-selected=true]{color:var(--teal)}

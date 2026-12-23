@@ -104,6 +104,7 @@ jobs:
           STUDIO_SIC_REPORT: sic-acceptance
           STUDIO_GRAIN_REPORT: grain-acceptance
           STUDIO_TIN_REPORT: tin-acceptance
+          STUDIO_TIOX_REPORT: tiox-acceptance
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6
@@ -118,6 +119,7 @@ jobs:
           STUDIO_SIC_REPORT: sic-acceptance
           STUDIO_GRAIN_REPORT: grain-acceptance
           STUDIO_TIN_REPORT: tin-acceptance
+          STUDIO_TIOX_REPORT: tiox-acceptance
         shell: pwsh
         run: |
           Expand-Archive -LiteralPath 'dist/Analytics-Studio-${{ matrix.target }}.zip' -DestinationPath .
@@ -143,6 +145,12 @@ jobs:
         with:
           name: acceptance-tin-${{ matrix.target }}
           path: tin-acceptance/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-tiox-${{ matrix.target }}
+          path: tiox-acceptance/
           if-no-files-found: error
 
   release:
