@@ -30,3 +30,13 @@
 
 ![Сопоставление трёх линий с 4H](sic-xrd.png)
 
+В распакованной версии Windows x64 проверен обход клавишей Tab. В режиме XRD доступны 12 элементов управления, в TEM — 11. Проверка при масштабе 100 и 150 % прошла на русском, английском и китайском. [Сценарий проверки](../tools/sic-access.cjs)
+
+## Приёмка сборок 0.11.0
+
+В каждой сборке выполнен один автономный сценарий с проверкой неоднозначного пика, примеров 4H и 6H, смены зон TEM и записи двух CSV. В архивах сохранены журналы с ОС и версией приложения и снимки интерфейса. Для скачивания GitHub может запросить вход.
+
+- [Windows x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51273311280/artifacts/17636828016)
+- [Windows ARM64](https://github.com/Morichill/Analytics-Training-/actions/runs/51273311280/artifacts/17638145286)
+- [Linux x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51273311280/artifacts/17637267456)
+- [Linux ARM64](https://github.com/Morichill/Analytics-Training-/actions/runs/51273311280/artifacts/17636244210)
