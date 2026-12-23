@@ -98,7 +98,7 @@ const assert=require('node:assert')
   await page.click('#practice')
   await page.waitForSelector('#spotmap')
   console.log('RBS and TEM theory OK')
-  await require('./measurement-smoke.cjs')(page)
+  await require('./measurement-smoke.cjs')(page,undefined,app)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

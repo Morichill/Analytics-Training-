@@ -46,7 +46,8 @@ function track(start,offsets,proof){
 }
 for(let i=0;i<extra.ImageJ.length;i++){
  const start=(574+extra.VM.length+i)*25+1
- track(start,[3,4,6,8,11,12,13],'docs/measurements.md · tools/measurement-smoke.cjs')
+ track(start,[3,4,6,8,11,12,13,14,15,16],'docs/measurements.md · tools/measurement-smoke.cjs')
+ track(start,[18,19],'tools/measurement-access.cjs')
 }
 track(14651,[3,6,8,11,12,20],'app.js · GUIDE.md')
 track(14676,[3,6,8,11,12],'Crystal.bounds · test.cjs · GUIDE.md')
