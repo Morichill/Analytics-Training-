@@ -20,6 +20,20 @@ module.exports=async function runGrains(page,report,app){
  assert.equal(await count('shared'),6)
  assert.equal(await count('unassigned'),28)
  if(report)await page.screenshot({path:path.join(report,'tem-experimental-si.png'),fullPage:true})
+ await page.check('#grainLocal')
+ assert.equal(await state(),'ready')
+ await page.click('#grainFit')
+ assert.equal(await state(),'partial')
+ assert.match(await page.locator('#grainStatus').textContent(),/18\/42/)
+ const image=await page.evaluate(()=>GrainData.image.split(',')[1])
+ await page.locator('#grainFile').setInputFiles({name:'si-paper.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')})
+ await page.waitForFunction(()=>document.querySelector('#grainSource').textContent.startsWith('si-paper.png'))
+ await page.click('#grainFit')
+ assert.equal(await state(),'partial')
+ assert.match(await page.locator('#grainStatus').textContent(),/18\/42/)
+ const axes=await page.locator('#grainZones strong').allTextContents()
+ assert.equal(axes.length,2)
+ assert(axes.every(axis=>axis.match(/-?\d+/g).map(Number).map(Math.abs).sort().join()==='1,2,3'))
  await page.selectOption('#grainExample','mixed')
  assert.equal(await state(),'resolved')
  assert.match(await page.locator('#grainZones').textContent(),/B · Cu/)
@@ -71,6 +85,7 @@ module.exports=async function runGrains(page,report,app){
   os.version()+' · '+process.arch,
   'Offline. Image detection and two-zone indexing for Si/Si, Si/Cu and Si/w-GaN.',
   'Published Si nanowire panel loaded offline. 19 of 47 digitized spots matched under the cubic Sigma3 constraint.',
+  'Local contrast reproduced the Si zone families automatically from 42 pixel peaks.',
   'Shared spots retained both indices in native CSV. A single grain remains unresolved.',
   'Local image import, downsampling calibration, keyboard beam editing and reset passed.'
  ].join('\n')+'\n')

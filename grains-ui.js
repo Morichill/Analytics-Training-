@@ -23,6 +23,7 @@ function grainsUI(){
   select('grainPhaseA','Фаза A|Phase A|A 相',phasesList)+select('grainPhaseB','Фаза B|Phase B|B 相',phasesList)+
   '<label>'+T('Известный двойник Σ3 (куб.)|Known cubic Σ3 twin|已知立方 Σ3 孪晶')+'<input id="grainTwin" type="checkbox"></label>'+
   number('grainTolerance',T('Допуск, %|Tolerance, %|容差，%'),G.energy.tolerance)+
+  '<label>'+T('Локальный контраст|Local contrast|局部对比度')+'<input id="grainLocal" type="checkbox"></label>'+
   number('grainThreshold',T('Порог контраста, %|Contrast threshold, %|对比度阈值，%'),12)+
   btn('grainDetect','Найти пятна|Detect spots|检测斑点')+
   btn('grainFit','Индексировать две зоны|Index two zones|标定两个晶带')
@@ -44,7 +45,7 @@ function grainsUI(){
  const source=document.createElement('canvas'),src=source.getContext('2d',{willReadFrequently:true})
  const status=$('#grainStatus'),file=$('#grainFile'),csv=$('#grainCsv')
  const val=id=>Number($('#'+id).value)
- let points=[],result=null,sourceScale=1,loadId=0
+ let points=[],result=null,sourceScale=1,loadId=0,centerOverride=null
 
  function show(){
   canvas.width=source.width;canvas.height=source.height
@@ -99,7 +100,8 @@ function grainsUI(){
    status.textContent=T('Введите порог контраста между 0 и 100 %.|Enter a contrast threshold between 0 and 100%.|请输入介于 0 和 100% 之间的对比度阈值。')
    return false
   }
-  points=Crystal.spots(src.getImageData(0,0,source.width,source.height),threshold/100)
+  const pixels=src.getImageData(0,0,source.width,source.height)
+  points=$('#grainLocal').checked?GrainPeaks.detect(pixels,threshold/100,centerOverride):Crystal.spots(pixels,threshold/100)
   result=null
   report()
   return true
@@ -108,10 +110,11 @@ function grainsUI(){
   $('#grainKv').value=e.kv;$('#grainCamera').value=e.camera;$('#grainScale').value=e.scale
   $('#grainTolerance').value=e.tolerance;$('#grainThreshold').value=12
   $('#grainPhaseA').value=e.phaseA;$('#grainPhaseB').value=e.phaseB;$('#grainTwin').checked=Boolean(e.twin)
+  $('#grainLocal').checked=false;centerOverride=null
  }
  async function published(id){
   const image=new Image()
-  image.src='grain-reference/si-nanowire.png'
+  image.src=GrainData.image
   try{await image.decode()}catch{
    if(id===loadId&&canvas.isConnected)status.textContent=T('Электронограмма не прочитана.|Could not load the diffraction pattern.|无法载入电子衍射图。')
    return
@@ -157,7 +160,7 @@ function grainsUI(){
    const down=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight))
    source.width=Math.max(1,Math.round(image.naturalWidth*down))
    source.height=Math.max(1,Math.round(image.naturalHeight*down))
-   sourceScale=1/down
+   sourceScale=1/down;centerOverride=null
    src.fillStyle='#000';src.fillRect(0,0,source.width,source.height)
    src.drawImage(image,0,0,source.width,source.height)
    $('#grainSource').textContent=selected.name+' · '+image.naturalWidth+' × '+image.naturalHeight
@@ -170,7 +173,8 @@ function grainsUI(){
   if(!(x>=0&&y>=0&&x<source.width&&y<source.height))return
   const distance=([px,py])=>Math.hypot(x-px,y-py)
   if($('#grainEdit').value==='center'||!points.length){
-   points=[[x,y],...points.slice(1).filter(p=>distance(p)>4)]
+   centerOverride=[x,y]
+   points=[centerOverride,...points.slice(1).filter(p=>distance(p)>4)]
   }else if(distance(points[0])>4){
    const radius=canvas.classList.contains('grainPublished')?2:Math.max(5,source.width/150)
    const i=points.findIndex((p,i)=>i>0&&distance(p)<radius)
@@ -191,6 +195,10 @@ function grainsUI(){
   setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
  $('#grainExample').onchange=example;$('#grainReset').onclick=example
+ $('#grainLocal').onchange=()=>{
+  $('#grainThreshold').value=$('#grainLocal').checked?3.5:12
+  detect()
+ }
  $('#grainDetect').onclick=detect;$('#grainFit').onclick=fit;file.onchange=loadImage
  $('#grainApply').onclick=()=>adjust(val('grainX'),val('grainY'))
  for(const name of ['Kv','Camera','Scale','Tolerance','PhaseA','PhaseB','Twin']){

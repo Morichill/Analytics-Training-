@@ -137,8 +137,8 @@ const Grains=(()=>{
    const covered=a.rows.length+onlyB.length
    if(covered<single+minExclusive||twin&&!cubicTwin(a,b))continue
    const partial=covered<Math.ceil(total*.7)
-   if(partial&&(covered<Math.ceil(total*(twin ? .4 : .45))||Math.min(onlyA.length,onlyB.length)<(twin?5:6)||
-     Math.min(directionsA,directionsB)<3))continue
+   if(partial&&(covered<Math.ceil(total*(twin ? .4 : .45))||Math.min(onlyA.length,onlyB.length)<(twin?4:6)||
+     Math.min(directionsA,directionsB)<(twin?2:3)))continue
    const error=Math.sqrt(obs.reduce((sum,{id})=>{
     const rowA=idsA.get(id),rowB=idsB.get(id)
     return sum+(rowA||rowB?Math.min(rowA?.err??Infinity,rowB?.err??Infinity)**2:0)

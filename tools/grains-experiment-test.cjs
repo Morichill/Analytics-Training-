@@ -9,6 +9,7 @@ const data=require('../grains-data.js')
 const index=({center,spots,parameters})=>G.index([center,...spots.map(([x,y])=>[x,y])],parameters)
 const family=axis=>axis.map(Math.abs).sort((a,b)=>a-b)
 const image=fs.readFileSync(path.join(__dirname,'../grain-reference/si-nanowire.png'))
+assert.deepEqual(Buffer.from(data.image.split(',')[1],'base64'),image)
 assert.equal(createHash('sha256').update(image).digest('hex'),'28a1f2a9511ecc3951c37cc0880a0fb907af933ce536cd40e5d756e23f3b05ef')
 
 const si=index(data.siWire)
