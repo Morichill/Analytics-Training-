@@ -35,4 +35,4 @@ Petrography specimen UTSC27, field 27_1. Photographs and paired PPL/XPL views: V
 Source: https://planetearth.utsc.utoronto.ca/VirtualMic/
 Unmodified JPEG files. On-screen scale bars and markers are overlays. Individual URLs and SHA-256 digests are in petro-data/manifest.json.
 
-grains: grain-reference/si-nanowire.png is a crop of Fig. 12, row 3, column 1, by Cyril Cayron et al. (2009), DOI 10.1107/S0021889808042131, CC BY 2.0 UK. See docs/tem-two-grains.md for provenance.
+grains: grain-reference/si-nanowire.png and grain-reference/si-film-011.png are crops of Fig. 12 (row 3, column 1 and row 1, column 2) by Cyril Cayron et al. (2009), DOI 10.1107/S0021889808042131, CC BY 2.0 UK. See docs/tem-si-double-diffraction.md for provenance.

@@ -102,7 +102,39 @@ const Grains=(()=>{
   return [...fits.values()].sort((a,b)=>b.rows.length-a.rows.length||a.error-b.error).slice(0,40)
  }
 
- function index(points,{kv,camera,scale,tolerance,phaseA,phaseB,twin=false}){
+ function doubleDiffraction(rows,byId,fitA,fitB,tolerance){
+  const vector=({x,y,g})=>[x*g,y*g]
+  function parents(group,fit){
+   return rows.filter(row=>row.group===group).map(row=>{
+    const ref=reciprocal(phases.Si,...row[group].hkl.split(' ').map(Number))
+    return {spot:row.id+1,hkl:row[group].hkl,
+     measured:vector(byId.get(row.id)),fitted:fit.frame.slice(0,2).map(axis=>dot(ref,axis))}
+   })
+  }
+  const parentsA=parents('a',fitA),parentsB=parents('b',fitB)
+  let count=0
+  for(const row of rows){
+   // A direct reflection retains its assignment even when a sum also reaches it.
+   if(row.group!=='unassigned')continue
+   const spot=byId.get(row.id),[x,y]=vector(spot)
+   const error=(a,b)=>Math.hypot(x-a[0]-b[0],y-a[1]-b[1])/spot.g
+   let best=null,paths=0
+   for(const a of parentsA)for(const b of parentsB){
+    const fittedError=error(a.fitted,b.fitted)
+    if(fittedError>tolerance)continue
+    const measuredError=error(a.measured,b.measured)
+    if(measuredError>tolerance)continue
+    paths++
+    if(!best||fittedError+measuredError<best.fittedError+best.measuredError)
+     best={a:{spot:a.spot,hkl:a.hkl},b:{spot:b.spot,hkl:b.hkl},fittedError,measuredError}
+   }
+   if(!best)continue
+   row.group='double';row.double={...best,paths};count++
+  }
+  return count
+ }
+
+ function index(points,{kv,camera,scale,tolerance,phaseA,phaseB,twin=false,double=false}){
   const cellA=phases[phaseA],cellB=phases[phaseB]
   if(!Array.isArray(points)||!cellA||!cellB||![kv,camera,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)
      ||tolerance>4||!points[0]?.every(Number.isFinite)||points.length>101)return {status:'invalid'}
@@ -154,8 +186,9 @@ const Grains=(()=>{
    const a=best.idsA.get(id),b=best.idsB.get(id)
    return {id,d:1/g,a,b,group:a?(b?'shared':'a'):(b?'b':'unassigned')}
   })
+  const doubleCount=double&&phaseA==='Si'&&phaseB==='Si'&&!ambiguous?doubleDiffraction(rows,byId,best.a,best.b,tolerance/100):0
   return {status:ambiguous?'ambiguous':best.partial?'partial':'resolved',a:best.a,b:best.b,rows,single,total,
-   onlyA:best.onlyA,onlyB:best.onlyB,covered:best.covered,error:best.error}
+   onlyA:best.onlyA,onlyB:best.onlyB,covered:best.covered,error:best.error,doubleCount}
  }
 
  function example(mode){
@@ -181,6 +214,25 @@ const Grains=(()=>{
   }
   add('Si',[0,0,1],11,'a')
   if(mode!=='single')add(phaseB,[1,-1,0],mode==='shared'?11:41,'b')
+  if(mode==='double'){
+   const asVector=({xy:[x,y]})=>{
+    const dx=x-center[0],dy=center[1]-y,r=Math.hypot(dx,dy)
+    const g=2*Math.sin(Math.atan(r*energy.scale/energy.camera)/2)/lambda
+    return [dx*g/r,dy*g/r]
+   }
+   const a=points.filter(p=>p.group==='a'),b=points.filter(p=>p.group==='b')
+   const target=points.length+8
+   sums:for(const pa of a)for(const pb of b){
+    if(points.length>=target)break sums
+    const [ax,ay]=asVector(pa),[bx,by]=asVector(pb)
+    const gx=ax+bx,gy=ay+by,g=Math.hypot(gx,gy)
+    if(g<.2||g>1.3)continue
+    const r=energy.camera*Math.tan(2*Math.asin(g*lambda/2))/energy.scale
+    const xy=[center[0]+gx*r/g,center[1]-gy*r/g]
+    if(points.some(p=>Math.hypot(p.xy[0]-xy[0],p.xy[1]-xy[1])<8))continue
+    points.push({xy,group:'double'})
+   }
+  }
   points.push({xy:[96,67],group:'unassigned'},{xy:[509,117],group:'unassigned'})
   return {points,phaseA:'Si',phaseB,...energy,width:586,height:586}
  }

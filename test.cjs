@@ -303,3 +303,4 @@ assert.equal(crystal.bounds(3,200,100),null)
 
 require('./tools/grains-test.cjs')
 require('./tools/grains-experiment-test.cjs')
+require('./tools/grains-double-test.cjs')
