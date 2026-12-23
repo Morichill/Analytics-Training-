@@ -1,7 +1,10 @@
+const tinBulk=Object.freeze({intercept:4.1925,slope:.0467,min:.605,max:.999})
+const tinLattice=x=>tinBulk.intercept+tinBulk.slope*x
+
 // Powder families. H = hexagonal close-packed basis or wurtzite. Lattice constants in Å, approximate room-temperature values.
 const phases={
  // Nagakura et al., J. Appl. Cryst. (1975), 0.605 <= x <= 0.999
- 'TiN₀.₇':[4.1925+.0467*.7,'F'],'TiN₀.₈':[4.1925+.0467*.8,'F'],'TiN₀.₉':[4.1925+.0467*.9,'F'],
+ 'TiN₀.₇':[tinLattice(.7),'F'],'TiN₀.₈':[tinLattice(.8),'F'],'TiN₀.₉':[tinLattice(.9),'F'],
  'TiOx · S1017':[4.181,'F'],'TiOx · S1018':[4.164,'F'],
  Si:[5.431,'D'],Ge:[5.658,'D'],C:[3.567,'D'],Al:[4.0495,'F'],Cu:[3.615,'F'],
  Ni:[3.524,'F'],Ag:[4.086,'F'],Au:[4.078,'F'],Pt:[3.924,'F'],Pd:[3.89,'F'],
@@ -60,5 +63,5 @@ function rank(points,mode,params,tolerance){
   return {name,count:errors.length,error:errors.reduce((a,b)=>a+b,0)/errors.length}
  }).filter(r=>r.count).sort((a,b)=>b.count-a.count||a.error-b.error)
 }
-if(typeof module!=='undefined')module.exports={phases,allowed,reciprocal,wavelength,reflections,rank}
-if(typeof window!=='undefined')window.crystalGeometry={phases,allowed,reciprocal,wavelength}
+if(typeof module!=='undefined')module.exports={phases,allowed,reciprocal,wavelength,reflections,rank,tinBulk,tinLattice}
+if(typeof window!=='undefined')window.crystalGeometry={phases,allowed,reciprocal,wavelength,tinBulk,tinLattice}

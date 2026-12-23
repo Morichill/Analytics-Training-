@@ -106,3 +106,16 @@ label[hidden]{display:none}
 .grainFilePicker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer}
 
 #grainCanvas.grainPublished{width:min(100%,480px);max-height:none;image-rendering:pixelated}
+
+.tinInputGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0 12px}
+.tinInputGrid label{margin:4px 0}
+#tinPeaks{overflow:auto;margin:12px 0}
+#tinIntervals{display:grid;gap:8px;margin:12px 0;max-width:680px}
+.tinInterval{display:grid;grid-template-columns:minmax(5em,2fr) minmax(0,5fr) minmax(8em,2fr);align-items:center;gap:8px}
+.tinTrack{height:13px;border-radius:4px;background:#edf3fa;position:relative;overflow:hidden}
+.tinTrack i{position:absolute;height:100%;border-radius:3px;background:#1268ff}
+.tinInterval[data-interval=calibration] i{background:#7890b4}
+.tinInterval[data-interval=xrd] i{background:#7854b4}
+.tinInterval[data-interval=overlap] i{background:#007d7c}
+#tinStatus{font-weight:600}
+@media(max-width:540px){.tinInterval{grid-template-columns:1fr auto}.tinTrack{grid-column:1/-1;grid-row:2}}
