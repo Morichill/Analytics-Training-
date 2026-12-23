@@ -57,13 +57,13 @@
 
 ## Приёмка
 
-В автономных проверках сценарий прошёл на русском, английском и упрощённом китайском. Все 17 элементов управления доступны по Tab, выбор файла открывается по Enter. В Electron проверены вход в раздел с клавиатуры и размещение подписей при масштабе 150 % на трёх языках.
+В автономных проверках сценарий прошёл на русском, английском и упрощённом китайском. Все 19 элементов управления доступны по Tab, выбор файла открывается по Enter. В Electron проверены вход в раздел с клавиатуры и размещение подписей при масштабе 150 % на трёх языках.
 
-Релизные архивы v0.12.0 проверены нативным Electron без сети. Сценарий включает опознавание трёх пар фаз, локальный импорт, общий рефлекс в CSV, коррекцию центра с клавиатуры и контроль одного зерна. Журнал и снимок каждого прогона сохранены в артефактах [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874).
+Релизные архивы v0.13.1 проверены нативным Electron без сети. Сценарий включает опознавание трёх пар фаз, локальный импорт, общий рефлекс в CSV, коррекцию центра с клавиатуры контроль одного зерна и автоматическое выделение пятен из исходного фрагмента Si при открытии локального файла. Журнал и снимок каждого прогона сохранены в артефактах [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51285719079).
 
 | Платформа | Журнал прогона |
 | --- | --- |
-| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736414) |
-| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736433) |
-| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736439) |
-| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51276227874/job/158393736345) |
+| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51285719079/job/158425116420) |
+| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51285719079/job/158425116392) |
+| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51285719079/job/158425116326) |
+| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51285719079/job/158425116322) |
