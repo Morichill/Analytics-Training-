@@ -32,3 +32,16 @@
 | Оксид Mn–Cu | (6,5)–(362,319) | `1b87f7de5a7e50d6718707308d215d6864619413f22319a518ab2e4a920ec243` |
 | Au до настройки | (0,0)–(347,347) | `d12bd2b983d49e797d76658ee33f99b406efd2e8b4345c0d80b80b048504a3e7` |
 | Au после настройки | (363,0)–(709,347) | `66b6eba2a862cdfa170d6407ab93bacea6e01b184d095eca63a71765a142afe0` |
+
+## Приёмка
+
+Сценарий проверен без сети на русском, английском и упрощённом китайском. Клавиша Tab переводит фокус на все 13 элементов управления. Открытие файла и подгонка доступны по Enter. В Electron проверено отображение на трёх языках при масштабе 150 %.
+
+Архивы v0.18.0 проверены нативным Electron без сети. Сохранены журналы и скриншоты исходного кольца, исправленного вида и кадра Au после настройки. [Артефакты GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51402531641)
+
+| Платформа | Журнал прогона |
+| --- | --- |
+| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51402531641/job/158826904857) |
+| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51402531641/job/158826904873) |
+| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51402531641/job/158826904838) |
+| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51402531641/job/158826905050) |
