@@ -134,3 +134,11 @@ label[hidden]{display:none}
 
 #ringPlot{display:block;width:min(100%,560px);height:auto;margin:8px auto 12px;border-radius:4px;background:#102239;cursor:crosshair}
 #ringStats p{margin:8px 0}
+
+#blindPoints{resize:vertical;min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.blindActions{gap:6px;flex-wrap:wrap;margin:8px 0}
+.blindActions button{white-space:normal}
+#blindPlot{max-width:500px;margin:12px auto}
+#blindCandidates button[data-plausible="true"]{border-left:3px solid var(--teal)}
+#blindRows{overflow-x:auto}
+#blindCandidates summary{cursor:pointer;margin:8px 0}

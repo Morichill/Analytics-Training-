@@ -106,6 +106,7 @@ const assert=require('node:assert')
   await require('./tiox-smoke.cjs')(page,process.env.STUDIO_TIOX_REPORT,app)
   await require('./gan-smoke.cjs')(page,process.env.STUDIO_GAN_REPORT,app)
   await require('./rings-smoke.cjs')(page,process.env.STUDIO_RINGS_REPORT,app)
+  await require('./blind-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT,app)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

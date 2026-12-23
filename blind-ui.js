@@ -1,0 +1,203 @@
+function blindUI(){
+ const T=t,B=BlindTEM
+ const button=(id,label,style='')=>'<button id="'+id+'" class="'+style+'">'+T(label)+'</button>'
+ const heading=label=>'<h2>'+T(label)+'</h2>'
+ const label=(title,body)=>'<label class="stacked">'+T(title)+body+'</label>'
+ $('.toolbar').textContent=T('TEM · Индексация неизвестной фазы|TEM · Unknown-phase indexing|TEM · 未知物相标定')
+ left.innerHTML=heading('Электронограмма|Diffraction pattern|电子衍射花样')+
+  label('Контрольный образец|Reference sample|验证样品','<select id="blindExample">'+
+   Object.keys(BlindData).map(id=>'<option>'+id+'</option>').join('')+'</select>')+
+  button('blindReset','Сбросить образец|Reset sample|重置样品')+
+  label('Открыть свой снимок|Open an image|打开本地图像','<input id="blindFile" type="file" accept="image/*">')+
+  button('blindDetect','Найти пятна|Detect spots|检测斑点')+
+  heading('Калибровка|Calibration|标定')+number('blindU','U (kV)',200)+number('blindL','L (mm)',500)+
+  number('blindScale','mm / px','')+
+  number('blindG',T('Линейка, нм⁻¹|Scale bar, nm⁻¹|标尺，nm⁻¹'),'')+
+  number('blindPixels',T('Длина линейки, px|Bar length, px|标尺长度，px'),'')+
+  button('blindCalibrate','Применить линейку|Use scale bar|应用标尺')+
+  number('blindUnc',T('Погрешность масштаба, %|Scale uncertainty, %|标尺误差 %'),2)+
+  number('blindTolerance',T('Допуск для пятен, %|Spot tolerance, %|斑点容差 %'),3)
+ view.innerHTML=heading('Разметка|Spot markers|斑点标记')+
+  '<p id="blindSource"></p><canvas id="blindPlot" role="img" aria-label="'+
+  T('Центр и пронумерованные отражения|Center and numbered reflections|透射斑中心和带编号的反射')+'"></canvas>'+
+  '<p id="blindTip">'+T('Щёлкните на схеме, чтобы добавить или убрать пятно. Первая строка координат — центр 000. Далее по одной паре x y на строку.|Click the plot to add or remove a spot. Enter the 000 center on the first line, followed by one x y pair per line.|单击图中位置添加或删除斑点。第一行填写 000 中心，其后每行输入一对 x y 坐标。')+'</p>'+
+  label('Координаты, px|Coordinates, px|坐标，px','<textarea id="blindPoints" rows="5" spellcheck="false" aria-describedby="blindTip"></textarea>')+
+  '<div class="row blindActions">'+button('blindRun','Индексировать|Index spots|标定斑点','primary')+
+  button('blindCsv','↓ CSV')+button('blindReveal','Показать эталон|Reveal reference|显示参考答案')+'</div>'+
+  '<p id="blindReference" hidden></p><div id="blindRows"></div>'
+ right.innerHTML=heading('Кандидаты из каталога|Catalogue candidates|库内候选物相')+
+  '<p id="blindStatus" role="status"></p><div id="blindCandidates"></div>'+
+  '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
+ const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
+ const canvas=el('Plot'),ctx=canvas.getContext('2d')
+ let sample,source,size,points=[],result,parameters,chosen,ticket=0
+ const states={
+  ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
+  invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
+  insufficient:'Нужны центр и хотя бы четыре отражения по трём направлениям.|Mark the center and at least four reflections across three directions.|请标记中心以及分布在至少三个方向上的四个反射。',
+  unresolved:'Устойчивого совпадения нет. Проверьте разметку и масштаб.|No match has enough support. Check the markers and scale.|没有证据充足的匹配。请核对标记和标尺。',
+  ambiguous:'Подходят несколько фаз. Сравните выделенные варианты.|Several phases fit. Compare the highlighted candidates.|多个候选物相符合条件，请比较高亮结果。',
+  leading:'Найден ведущий кандидат в каталоге.|One catalogue candidate leads.|找到一个优先的库内候选物相。',
+  imageError:'Не удалось открыть снимок.|Could not open the image.|无法打开图像。'
+ }
+ function status(key){
+  el('Status').dataset.state=key
+  el('Status').textContent=T(states[key])
+ }
+ function paint(){
+  const [w,h]=size,s=Math.min(900/w,570/h)
+  canvas.width=Math.max(1,Math.round(w*s));canvas.height=Math.max(1,Math.round(h*s))
+  ctx.fillStyle='#12253e';ctx.fillRect(0,0,canvas.width,canvas.height)
+  canvas.dataset.background=source?'image':'markers'
+  if(source)ctx.drawImage(source,0,0,canvas.width,canvas.height)
+  ctx.font='bold 14px sans-serif';ctx.lineWidth=2
+  const indexed=new Set(chosen?.rows.map(r=>r.id))
+  points.forEach(([x,y],i)=>{
+   const px=x*s,py=y*s
+   ctx.strokeStyle=i===0?'#ffe068':indexed.has(i-1)?'#58f4db':chosen?'#ff8b89':'#bbd2f3'
+   ctx.beginPath();ctx.arc(px,py,i===0?8:5,0,Math.PI*2);ctx.stroke()
+   const text=i===0?'000':String(i)
+   const tx=Math.max(1,Math.min(px+8,canvas.width-30)),ty=Math.max(16,py-5)
+   ctx.fillStyle='#12253e';ctx.fillRect(tx-2,ty-13,ctx.measureText(text).width+4,16)
+   ctx.fillStyle=ctx.strokeStyle;ctx.fillText(text,tx,ty)
+  })
+ }
+ function readPoints(){
+  return el('Points').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>
+   line.split(/\s+/).map(Number))
+ }
+ function writePoints(markers){
+  el('Points').value=markers.map(p=>p.map(x=>+x.toFixed(5)).join(' ')).join('\n')
+ }
+ function invalidate(){
+  result=chosen=null
+  const markers=readPoints()
+  points=markers.filter(p=>p.length===2&&p.every(Number.isFinite))
+  el('Candidates').replaceChildren();el('Rows').replaceChildren();el('Csv').disabled=true
+  status('ready');paint()
+ }
+ function show(hit){
+  chosen=hit
+  el('Candidates').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.phase===hit?.name))
+  if(hit){
+   const rows=new Map(hit.rows.map(row=>[row.id,row]))
+   el('Rows').innerHTML='<p><b>'+esc(hit.name)+' ['+hit.axis.join(' ')+']</b> · '+
+    T('поправка масштаба|scale offset|标尺偏移')+' '+hit.offset+' %</p>'+
+    '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>hkl</th><th>d (Å)</th><th>Δ (%)</th></tr></thead><tbody>'+
+    points.slice(1).map(([x,y],i)=>{
+     const r=rows.get(i)
+     return '<tr>'+[i+1,x.toFixed(1),y.toFixed(1),r?.hkl??'—',r?.d.toFixed(4)??'—',r?(r.err*100).toFixed(2):'—'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+    }).join('')+'</tbody></table>'
+  }
+  paint()
+ }
+ function run(){
+  points=readPoints()
+  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc')}
+  result=B.search(points,parameters)
+  status(result.status)
+  el('Candidates').replaceChildren()
+  el('Rows').replaceChildren()
+  const weaker=document.createElement('details'),summary=document.createElement('summary')
+  summary.textContent=T('Остальные совпадения|Other matches|其他匹配')+' · '+(result.candidates.length-result.plausible.length)
+  weaker.append(summary)
+  result.candidates.forEach(hit=>{
+   const b=document.createElement('button')
+   b.dataset.phase=hit.name
+   b.dataset.plausible=String(result.plausible.includes(hit))
+   b.textContent=(result.plausible.includes(hit)?'● ':'')+hit.name+' ['+hit.axis.join(' ')+'] · '+hit.count+'/'+result.observed+' · '+hit.error.toFixed(2)+' %'
+   b.onclick=()=>show(hit)
+   const target=result.plausible.includes(hit)?el('Candidates'):weaker
+   target.append(b)
+  })
+  if(weaker.childElementCount>1){
+   weaker.open=!result.plausible.length
+   el('Candidates').append(weaker)
+  }
+  el('Csv').disabled=!result.candidates.length
+  if(result.status==='invalid')points=points.filter(p=>p.length===2&&p.every(Number.isFinite))
+  show(result.candidates[0])
+ }
+ function load(){
+  ++ticket;sample=BlindData[el('Example').value];size=sample.size;source=null
+  el('File').value='';el('Detect').disabled=true;el('Reveal').disabled=false
+  el('Reference').hidden=true
+  el('Source').textContent=sample.bar?T('Калибровка по линейке публикации|Calibrated by the published scale bar|按论文中的标尺标定'):
+   T('Масштаб задан по одному отражению, исключённому из поиска.|Scale set by one reflection withheld from the search.|用一个不参与搜索的反射标定。')
+  for(const [id,value] of Object.entries({U:sample.kv,L:sample.L,Scale:sample.scale,Tolerance:sample.tolerance,Unc:sample.uncertainty,
+   G:sample.bar?.[0]??'',Pixels:sample.bar?.[1]??''}))el(id).value=value
+  writePoints(sample.points);invalidate()
+ }
+ function detect(){
+  if(!source||sample)return
+  const [w,h]=size,s=Math.min(1,1000/Math.max(w,h)),scratch=document.createElement('canvas')
+  scratch.width=Math.max(1,Math.round(w*s));scratch.height=Math.max(1,Math.round(h*s))
+  const c=scratch.getContext('2d')
+  c.drawImage(source,0,0,scratch.width,scratch.height)
+  const markers=Crystal.spots(c.getImageData(0,0,scratch.width,scratch.height),.35)
+  writePoints(markers.map(([x,y])=>[x*w/scratch.width,y*h/scratch.height]))
+  invalidate()
+ }
+ el('File').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  const id=++ticket,image=new Image(),url=URL.createObjectURL(file)
+  try{
+   image.src=url;await image.decode()
+   if(id!==ticket||!canvas.isConnected)return
+   sample=null;source=image;size=[image.naturalWidth,image.naturalHeight]
+   el('Source').textContent=file.name
+   el('Reference').hidden=true;el('Reveal').disabled=true;el('Detect').disabled=false
+   for(const field of ['Scale','G','Pixels'])el(field).value=''
+   detect()
+  }catch{if(id===ticket&&canvas.isConnected)status('imageError')}
+  finally{URL.revokeObjectURL(url)}
+ }
+ el('Reveal').onclick=async()=>{
+  if(!sample)return
+  const ref=el('Reference'),link=document.createElement('a'),id=ticket
+  link.href=sample.url;link.target='_blank';link.rel='noopener';link.textContent=sample.source
+  ref.replaceChildren(document.createTextNode(sample.expected+' · '),link)
+  if(sample.ref)ref.append(' · '+T('Опорное отражение|Calibration reflection|标定反射')+' ('+sample.ref+')')
+  ref.hidden=false
+  if(sample.image){
+   const image=new Image()
+   image.src=sample.image
+   try{await image.decode()}catch{return}
+   if(id===ticket&&canvas.isConnected){source=image;paint()}
+  }
+ }
+ el('Calibrate').onclick=()=>{
+  const scale=B.cameraScale(val('G')/10,val('Pixels'),val('U'),val('L'))
+  el('Scale').value=Number.isFinite(scale)&&scale>0?scale:''
+  invalidate()
+  if(!el('Scale').value)status('invalid')
+ }
+ el('Csv').onclick=()=>{
+  if(!result?.candidates.length)return
+  const {kv,L,scale,tolerance,uncertainty}=parameters
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct'
+  const lines=result.candidates.flatMap(hit=>{
+   const rows=new Map(hit.rows.map(r=>[r.id,r]))
+   return points.map(([x,y],i)=>{
+    const row=rows.get(i-1)
+    return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
+     kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:''].join(',')
+   })
+  })
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([[header,...lines].join('\n')],{type:'text/csv;charset=utf-8'}))
+  a.download='TEM-blind.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+ canvas.onclick=e=>{
+  const box=canvas.getBoundingClientRect(),[w,h]=size,scale=w/box.width
+  const x=(e.clientX-box.left)*scale,y=(e.clientY-box.top)*h/box.height
+  const i=points.findIndex(([a,b],n)=>n>0&&Math.hypot(a-x,b-y)<scale*8)
+  const edited=points.slice()
+  if(i<0)edited.push([x,y]);else edited.splice(i,1)
+  writePoints(edited);invalidate()
+ }
+ for(const id of ['Points','U','L','Scale','Tolerance','Unc'])el(id).oninput=invalidate
+ el('Detect').onclick=detect;el('Run').onclick=run;el('Reset').onclick=el('Example').onchange=load
+ load()
+}

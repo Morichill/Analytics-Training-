@@ -102,7 +102,7 @@ const Crystal=(()=>{
   }
   return alternatives[0]||initial
  }
- function index(points,kv,L,scale,tolerance,selection=null,robust=false){
+ function index(points,kv,L,scale,tolerance,selection=null,robust=false,blind=false){
   if(points.length<3||![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||tolerance>10)return []
   let [cx,cy]=points[0],lambda=wavelength(kv),tol=tolerance/100
   const obs=points.slice(1).map(([x,y],id)=>{
@@ -113,7 +113,7 @@ const Crystal=(()=>{
   let result=[]
   for(const name of selection?[selection]:Object.keys(phases)){
    const cell=phases[name],[a,type,c]=cell,hex=type==='H'
-   let anchors=obs.filter((p,i)=>!obs.slice(0,i).some(q=>Math.abs(p.x*q.y-p.y*q.x)<.035)).slice(0,robust&&selection?18:5)
+   let anchors=blind?obs:obs.filter((p,i)=>!obs.slice(0,i).some(q=>Math.abs(p.x*q.y-p.y*q.x)<.035)).slice(0,robust&&selection?18:5)
    if(anchors.length<2)continue
    let possible=anchors.map(()=>[]),maxG=Math.max(...anchors.map(p=>p.g))/(1-tol)
    let limit=Math.min(10,Math.ceil(maxG*Math.max(a,c||0)))
@@ -123,6 +123,15 @@ const Crystal=(()=>{
     if(!g||g>maxG)continue
     for(let i=0;i<anchors.length;i++)if(Math.abs(g-anchors[i].g)<=tol*g)
      possible[i].push({indices:[h,k,l],vector,g,canonical:h>=k&&k>=0&&l>=0&&(hex||k>=l)})
+   }
+   if(blind){
+    const directions=[]
+    const eligible=anchors.flatMap((p,i)=>{
+     if(!possible[i].length||directions.some(q=>Math.abs(p.x*q.y-p.y*q.x)<.035))return []
+     directions.push(p)
+     return [{point:p,reflections:possible[i]}]
+    }).slice(0,18)
+    anchors=eligible.map(a=>a.point);possible=eligible.map(a=>a.reflections)
    }
    let best=null,attempts=0
    pairs:for(let i=0;i<anchors.length;i++)for(let j=i+1;j<anchors.length;j++){

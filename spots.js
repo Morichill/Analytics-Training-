@@ -13,6 +13,8 @@ function spotsUI(){
  right.insertAdjacentHTML('beforeend','<div id="hexaxis"></div>'+number('uncertainty',T('Погрешность масштаба, %|Scale uncertainty, %|标尺误差 %'),1)+'<p id="spread"></p>')
  right.insertAdjacentHTML('beforeend','<button id="openGrains">'+T('Распознать два зерна|Index two grains|标定两个晶粒')+'</button>')
  right.insertAdjacentHTML('beforeend','<button id="openGaN">'+T('Сравнить оси зоны GaN|Compare GaN zone axes|比较 GaN 晶带轴')+'</button>')
+ right.insertAdjacentHTML('beforeend','<button id="openBlind">'+T('Искать без подсказки состава|Search without a composition hint|在无成分提示下搜索')+'</button>')
+ $('#openBlind').onclick=()=>{page=15;render()}
  $('#openGaN').onclick=()=>{page=13;render()}
  $('#openGrains').onclick=()=>{page=10;render()}
  let active=null
@@ -49,7 +51,7 @@ function spotsUI(){
   })
   $('#zone').textContent=hit?hit.name+' · ['+hit.axis.join(' ')+'] · '+hit.count+'/'+(points.length-1):T('Нет решения. Проверьте разметку и калибровку.|No solution. Check markers and calibration.|无解。请检查标记和标定。')
   $('#indexed').innerHTML=hit?'<table><tr><th>h k l</th><th>x (px)</th><th>y (px)</th><th>d (Å)</th><th>Δ (%)</th></tr>'+hit.rows.map(r=>'<tr><td>'+r.hkl+'</td><td>'+points[r.id+1][0].toFixed(1)+'</td><td>'+points[r.id+1][1].toFixed(1)+'</td><td>'+r.d.toFixed(4)+'</td><td>'+(r.err*100).toFixed(2)+'</td></tr>').join('')+'</table>':''
-  right.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',solutions[i]===hit))
+  $('#results').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',solutions[i]===hit))
  }
  let robust=false,alternatives=[],choice=0
  const cycle=document.createElement('button')
@@ -65,7 +67,7 @@ function spotsUI(){
   $('#stateText').textContent=example+' · '+T('Рефлексы|Spots|斑点')+' '+Math.max(0,points.length-1)
   solutions=Crystal.index(points,+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value,robust)
   $('#results').innerHTML=solutions.slice(0,10).map(h=>'<button>'+h.name+' ['+h.axis.join(' ')+'] · '+h.count+'/'+(points.length-1)+' · '+h.error.toFixed(2)+'%</button>').join('')
-  right.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(solutions[i]))
+  $('#results').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(solutions[i]))
   show(solutions[0])
  }
  function detect(){
@@ -125,7 +127,7 @@ function spotsUI(){
  $('#spotfile').onchange=async e=>{
   let file=e.target.files[0];if(!file)return
   let img=new Image(),url=URL.createObjectURL(file)
-  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;example=file.name;detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
+  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;example=file.name;$('#phase').value='';detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
  }
  canvas.onclick=e=>{
   resetChoices()
