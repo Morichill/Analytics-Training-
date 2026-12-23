@@ -101,6 +101,7 @@ jobs:
           STUDIO_CI_LINUX: '1'
           STUDIO_PLAYWRIGHT: playwright-core
           STUDIO_PETRO_REPORT: petro-acceptance
+          STUDIO_SIC_REPORT: sic-acceptance
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6
@@ -112,6 +113,7 @@ jobs:
         env:
           STUDIO_PLAYWRIGHT: playwright-core
           STUDIO_PETRO_REPORT: petro-acceptance
+          STUDIO_SIC_REPORT: sic-acceptance
         shell: pwsh
         run: |
           Expand-Archive -LiteralPath 'dist/Analytics-Studio-${{ matrix.target }}.zip' -DestinationPath .
@@ -120,6 +122,11 @@ jobs:
         with:
           name: acceptance-petro-${{ matrix.target }}
           path: petro-acceptance/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-sic-${{ matrix.target }}
+          path: sic-acceptance/
           if-no-files-found: error
 
   release:

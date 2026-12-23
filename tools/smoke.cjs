@@ -100,6 +100,7 @@ const assert=require('node:assert')
   console.log('RBS and TEM theory OK')
   await require('./measurement-smoke.cjs')(page,undefined,app)
   await require('./petro-smoke.cjs')(page,process.env.STUDIO_PETRO_REPORT)
+  await require('./sic-smoke.cjs')(page,process.env.STUDIO_SIC_REPORT,app)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

@@ -84,3 +84,11 @@ label[hidden]{display:none}
 .petroFields canvas{aspect-ratio:1}.petroFields figure[hidden]{display:none}
 #ptMacro{display:block;width:100%;max-height:380px;object-fit:contain;object-position:left center;margin-top:8px}
 #ptDistance{font-weight:600}
+
+.sicStacks{display:grid;gap:7px;margin:9px 0}
+.sicStacks article{padding:10px;background:#102239;color:#d9e7fa;border-radius:6px;margin:0}
+.sicLayers{display:flex;gap:4px;padding:7px 0}.sicLayers span{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:3px;color:#102239;font-weight:bold}
+.sicLayers .layerA{background:#68d9ff}.sicLayers .layerB{background:#ffc76c}.sicLayers .layerC{background:#f69eba}
+#sicChart{border-radius:5px;cursor:default}
+#sicStatus{font-weight:600;margin:8px 0}
+#sicTable{max-height:330px;overflow:auto;margin:8px 0}

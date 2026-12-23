@@ -274,3 +274,29 @@ assert.equal(crystal.bounds(3,200,100),null)
  for(const {file,sha256} of manifest.items)assert.equal(crypto.createHash('sha256').update(fs.readFileSync('petro-data/'+file)).digest('hex'),sha256,file)
  console.log('Petrography geometry, calibration and 76 image digests OK')
 }
+
+{
+ const S=require('./sic.js')
+ const lines=n=>S.powder(n,1.5406).filter(r=>r.relative>=.3)
+ const short=(n,hkl)=>1/S.reciprocalLength(S.cells[n],hkl)
+ for(const [name,hkl,reference] of [['3C',[1,1,1],2.517],['4H',[0,0,4],2.51],['4H',[0,1,3],2.08],['6H',[0,0,6],2.51],['6H',[0,1,5],1.99]]){
+  assert(Math.abs(short(name,hkl)-reference)<.02)
+ }
+ assert(S.intensity(S.cells['3C'],[1,0,0])<1e-8)
+ assert(S.intensity(S.cells['4H'],[0,0,1])<1e-8)
+ assert(S.intensity(S.cells['6H'],[0,0,3])<1e-8)
+ for(const name of Object.keys(S.cells))assert.equal(S.match([35.65],lines(name),.18).count,1)
+ for(const [phase,x,other] of [['4H',[34.85,35.70,38.24],'6H'],['6H',[34.18,35.74,38.21],'4H']]){
+  assert.equal(S.match(x,lines(phase),.18).count,3)
+  assert(S.match(x,lines(other),.18).count<3)
+ }
+ assert.equal(S.match([35.62,35.66],[{angle:35.64}],.18).count,1)
+ const edge=S.pattern('4H','edge'),axis=S.pattern('4H','axis')
+ assert(edge.every(p=>p.hkl[1]===0))
+ assert(axis.every(p=>p.hkl[2]===0))
+ for(const name of Object.keys(S.cells))for(const direction of ['edge','axis']){
+  const points=S.pattern(name,direction)
+  assert(points.every(p=>Math.abs(Math.hypot(p.x,p.y)-p.g)<1e-10))
+ }
+ console.log('SiC reflection conditions, d-spacings, zone geometry and diagnostic examples OK')
+}

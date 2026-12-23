@@ -57,6 +57,7 @@ for(let i=0;i<extra.ImageJ.length;i++){
 }
 track(14651,[3,6,8,11,12,20],'app.js · GUIDE.md')
 track(14676,[3,6,8,11,12],'Crystal.bounds · test.cjs · GUIDE.md')
+track(14701,[3,4,5,6,7,8,10,11,12,13,20],'docs/sic-polytypes.md · sic.js · tools/sic-smoke.cjs')
 track(14826,[3,6,8,11,12],'Crystal.millerBravais · test.cjs · GUIDE.md')
 track(14901,[3,8,11],'spots.js · SAED.csv')
 track(14951,[1,3,4,6,7,8,9,10,11,12,13,20],'docs/video-review.csv · scope/video.js · tools/video.cjs · GUIDE.md')
