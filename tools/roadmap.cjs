@@ -44,6 +44,10 @@ const evidence=new Map()
 function track(start,offsets,proof){
  for(const offset of offsets)evidence.set(start+offset-1,proof)
 }
+for(let i=0;i<extra.VM.length;i++){
+ const start=(574+i)*25+1
+ track(start,[2,3,4,5,6,8,9,10,11,12,13],'docs/petrography.md · petro-data/manifest.json · tools/petro-smoke.cjs')
+}
 for(let i=0;i<extra.ImageJ.length;i++){
  const start=(574+extra.VM.length+i)*25+1
  track(start,[3,4,6,8,11,12,13,14,15,16],'docs/measurements.md · tools/measurement-smoke.cjs')

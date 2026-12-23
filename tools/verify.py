@@ -1,6 +1,9 @@
 from pathlib import Path
-import hashlib,sys,tarfile,zipfile,struct
+import hashlib,sys,tarfile,zipfile,json
 expected={n:h for h,n in (line.split('  ') for line in Path('data.sha256').read_text().splitlines())}
+manifest=Path('petro-data/manifest.json')
+expected.update(('petro-data/'+entry['file'],entry['sha256']) for entry in json.loads(manifest.read_text(encoding='utf-8'))['items'])
+expected[manifest.as_posix()]=hashlib.sha256(manifest.read_bytes()).hexdigest()
 dist=Path('dist')
 for p in sorted(dist.glob('Analytics-Studio-*')):
  windows=p.suffix=='.zip'
@@ -27,5 +30,5 @@ for p in sorted(dist.glob('Analytics-Studio-*')):
      assert hashlib.sha256(f.read()).hexdigest()==expected[rel],name
      count+=1
     if rel=='NOTICE.txt':assert f.read()==Path('NOTICE.txt').read_bytes()
- assert exe and count==2701
+ assert exe and count==len(expected)
  print('verified',p,count,flush=True)

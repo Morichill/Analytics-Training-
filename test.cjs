@@ -252,3 +252,25 @@ assert.equal(crystal.bounds(3,200,100),null)
  assert(output.includes('"a,b ""c""",6'))
  console.log('Image calibration, line interpolation, particle connectivity, ROI validation and CSV OK')
 }
+
+{
+ const P=require('./petro.js')
+ const camera={x:2130,y:2700,zoom:4}
+ const point=[2350,2900]
+ assert.deepEqual(P.sample(camera,P.screen(camera,point)),point)
+ assert.deepEqual(P.screen({...camera,zoom:2},[camera.x,camera.y]),[320,320])
+ assert.deepEqual(P.screen({...camera,zoom:8},[camera.x,camera.y]),[320,320])
+ assert.equal(P.frameIndex(360),0)
+ assert.equal(P.frameIndex(-10),35)
+ assert.equal(P.scaleBar(1),1000)
+ assert.equal(P.scaleBar(4),200)
+ assert.equal(P.distance([2000,2500],[3000,2500]),1000)
+ assert.equal(P.readMarks([{name:'Olivine',frame:9,point},{name:'invalid',frame:999,point}]).length,1)
+ const fs=require('node:fs'),crypto=require('node:crypto')
+ const manifest=JSON.parse(fs.readFileSync('petro-data/manifest.json'))
+ const names=new Set(manifest.items.map(x=>x.file))
+ assert.equal(names.size,76)
+ for(const mode of ['ppl','xpl'])for(let i=0;i<36;i++)assert(names.has(mode+String(i).padStart(2,'0')+'.jpg'))
+ for(const {file,sha256} of manifest.items)assert.equal(crypto.createHash('sha256').update(fs.readFileSync('petro-data/'+file)).digest('hex'),sha256,file)
+ console.log('Petrography geometry, calibration and 76 image digests OK')
+}

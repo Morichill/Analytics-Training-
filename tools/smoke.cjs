@@ -99,6 +99,7 @@ const assert=require('node:assert')
   await page.waitForSelector('#spotmap')
   console.log('RBS and TEM theory OK')
   await require('./measurement-smoke.cjs')(page,undefined,app)
+  await require('./petro-smoke.cjs')(page,process.env.STUDIO_PETRO_REPORT)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

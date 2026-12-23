@@ -20,14 +20,18 @@ def runtime(t):
  if sha(archive)!=targets[t]:raise ValueError(t+' digest mismatch')
  return archive
 def resources():
- files=set(Path(f) for f in subprocess.check_output(['git','ls-files','scope','atlas'],text=True).splitlines())
+ files=set(Path(f) for f in subprocess.check_output(['git','ls-files','scope','atlas','petro-data'],text=True).splitlines())
  files.update(Path('scope',f) for f in Path('tools/data.txt').read_text().splitlines())
- files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js screened.js stopping.js ion.js ion-benchmarks.js ion-ui.js transport.js transport-ui.js theory.js measure.js measure-ui.js NOTICE.txt'.split())
+ files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js screened.js stopping.js ion.js ion-benchmarks.js ion-ui.js transport.js transport-ui.js theory.js measure.js measure-ui.js petro.js petro-ui.js NOTICE.txt'.split())
  missing=[str(p) for p in files if not p.is_file() or not p.stat().st_size]
  if missing:raise ValueError(f'{len(missing)} files missing: {missing[:5]}')
  for line in Path('data.sha256').read_text().splitlines():
   digest,name=line.split('  ')
   if sha(Path(name))!=digest:raise ValueError('Data mismatch '+name)
+ manifest=json.loads(Path('petro-data/manifest.json').read_text(encoding='utf-8'))
+ for entry in manifest['items']:
+  path=Path('petro-data',entry['file'])
+  if path not in files or sha(path)!=entry['sha256']:raise ValueError('Petrography data mismatch '+str(path))
  return sorted(files)
 def package(t,files):
  windows=t.startswith('win')
