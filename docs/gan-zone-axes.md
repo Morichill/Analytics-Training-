@@ -29,3 +29,16 @@
 | --- | --- |
 | Kim и Ra, `atlas/SAED-GaN.jpg` | `32c015e8851a715189c270869b7012195a33c6449ef3016730ac78d379d8998d` |
 | GaN на BeO, `ao0c02411_0003.jpg` | `ed540cfef5c8ad9589dba884a1a1042d8d661114deaa955e1cc704c0273ebf1c` |
+
+## Приёмка
+
+Сценарий проверен без сети на русском, английском и упрощённом китайском. Клавиша Tab переводит фокус на девять элементов управления, а Enter запускает вывод оси из двух отражений. В Electron проверено отображение на трёх языках при масштабе 150 %.
+
+Архивы v0.17.0 проверены нативным Electron без сети. Сохранены журналы и скриншоты обеих экспериментальных схем. [Артефакты GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51349324528)
+
+| Платформа | Журнал прогона |
+| --- | --- |
+| Windows x64 | [windows-2025](https://github.com/Morichill/Analytics-Training-/actions/runs/51349324528/job/158642563513) |
+| Windows ARM64 | [windows-11-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51349324528/job/158642563599) |
+| Linux x64 | [ubuntu-24.04](https://github.com/Morichill/Analytics-Training-/actions/runs/51349324528/job/158642563423) |
+| Linux ARM64 | [ubuntu-24.04-arm](https://github.com/Morichill/Analytics-Training-/actions/runs/51349324528/job/158642563496) |
