@@ -1,5 +1,6 @@
 const BlindTEM=(()=>{
  const C=typeof module==='undefined'?Crystal:require('./crystal')
+ const Twin=typeof module==='undefined'?AuTwin:require('./au-twin')
  const {wavelength}=typeof module==='undefined'?crystalGeometry:require('./physics')
  function cameraScale(g,pixels,kv,L){
   const angle=2*Math.asin(g*wavelength(kv)/2)
@@ -15,7 +16,7 @@ const BlindTEM=(()=>{
   }
   return axes.length
  }
- function search(points,{kv,L,scale,tolerance,uncertainty=0,automatic=false}){
+ function search(points,{kv,L,scale,tolerance,uncertainty=0,automatic=false,reserve=[]}){
   const empty=status=>({status,candidates:[],plausible:[],observed:Math.max(0,points.length-1)})
   if(![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||
      !Number.isFinite(uncertainty)||uncertainty<0||uncertainty>10||tolerance>10||
@@ -43,6 +44,8 @@ const BlindTEM=(()=>{
   const rmsMargin=Math.min(1.25,Math.max(.15,tolerance*.3))
   const plausible=candidates.filter(hit=>hit.count>=minimum&&
     best.count-hit.count<=(best.count>=8?1:0)&&hit.error<=best.error+rmsMargin)
+  const gold=plausible.find(hit=>hit.name==='Au')
+  if(gold)gold.twin=Twin.index(points,gold,{kv,L,tolerance,reserve})
   return {status:plausible.length>1?'ambiguous':'leading',candidates,plausible,observed}
  }
  return {search,cameraScale}

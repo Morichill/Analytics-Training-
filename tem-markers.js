@@ -21,10 +21,16 @@ const TEMMarkers=(()=>{
  function peaks({width:w,height:h,data},contrast){
   const size=Math.min(w,h)
   const image=new Float32Array(w*h)
-  let sum=0
+  let colored=0,sum=0
   for(let i=0;i<image.length;i++){
    const p=i*4
-   image[i]=Math.max(.7*data[p],data[p+1],.7*data[p+2])*data[p+3]/255
+   if(Math.max(data[p],data[p+1],data[p+2])-Math.min(data[p],data[p+1],data[p+2])>12)colored++
+  }
+  const sparseColor=colored/image.length<.05
+  for(let i=0;i<image.length;i++){
+   const p=i*4
+   const signal=sparseColor?Math.min(data[p],data[p+1],data[p+2]):Math.max(.7*data[p],data[p+1],.7*data[p+2])
+   image[i]=signal*data[p+3]/255
    sum+=image[i]
   }
   if(sum/image.length>140)for(let i=0;i<image.length;i++)image[i]=255-image[i]
@@ -188,7 +194,11 @@ const TEMMarkers=(()=>{
    const b=unassigned.find(p=>p!==a&&Math.hypot(p.x+a.x-2*origin.x,p.y+a.y-2*origin.y)<2*eps)
    if(b){extras.add(a);extras.add(b)}
   }
-  return {points:[[origin.x,origin.y],...[...retained,...extras].map(p=>[p.x,p.y])],status:'marked'}
+  const assigned=[...retained,...extras]
+  const points=[[origin.x,origin.y],...assigned.map(p=>[p.x,p.y])]
+  const reserve=marks.filter(p=>p.asymmetry<1.6&&p.score>=.25*marks[0].score&&
+   distance(p,origin)>size*.04&&assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
+  return {points,reserve:reserve.map(p=>[p.x,p.y]),status:'marked'}
  }
  // Sample large uploads at a bounded working size while keeping the result in
  // original pixel coordinates so the user's reciprocal scale stays valid.
@@ -199,7 +209,8 @@ const TEMMarkers=(()=>{
   const context=canvas.getContext('2d',{willReadFrequently:true})
   context.drawImage(source,0,0,canvas.width,canvas.height)
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
-  return {...result,points:result.points.map(([x,y])=>[x*w/canvas.width,y*h/canvas.height])}
+  const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
+  return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original)}
  }
  return {detect,fromImage}
 })()

@@ -34,7 +34,7 @@ module.exports=async function runBlind(page,report,app){
  const gold=probable('Au')
  assert.match(await gold.textContent(),/5\/7/)
  await gold.click()
- assert.equal(await page.locator('#blindRows tbody tr').filter({hasText:'—'}).count(),2)
+ assert.equal(await page.locator('#blindRows tbody tr[data-domain="twin"]').count(),2)
  await page.click('#blindReveal')
  await page.waitForFunction(()=>document.querySelector('#blindPlot').dataset.background==='image')
  if(report)await page.screenshot({path:path.join(report,'blind-b.png'),fullPage:true})
@@ -67,8 +67,14 @@ module.exports=async function runBlind(page,report,app){
   await probable(name).click()
   assert.deepEqual(await readMarkers(),markers)
   const csv=await captureDownload(page,'#blindCsv',app)
-  const rows=csv.trim().split('\n').slice(1)
-  assert(rows.length>number&&rows.every(row=>row.endsWith(',automatic')))
+  const [header,...rows]=csv.trim().split('\n').map(line=>line.split(','))
+  const col=field=>header.indexOf(field)
+  assert(rows.length>number&&rows.every(row=>row[col('marker_source')]==='automatic'))
+  if(name==='Au'){
+   const twin=rows.filter(row=>row[col('phase')]==='Au'&&row[col('domain')]==='twin')
+   assert.equal(twin.length,2)
+   assert(twin.every(row=>row[col('twin_hkl')]&&row[col('twin_status')]==='pair'&&!row[col('hkl')]))
+  }
   centers.push(name+' center '+markers[0].map(x=>x.toFixed(2)).join(', ')+', shift '+offset.toFixed(2)+' px')
   return markers
  }
@@ -89,18 +95,22 @@ module.exports=async function runBlind(page,report,app){
  if(report)await page.screenshot({path:path.join(report,'auto-gan-markers.png'),fullPage:true})
  const file=path.join(__dirname,'..','atlas','SAED-AuTwin.jpg')
  const goldMarkers=await checkAutomatic(file,'Au',10,155.5,8,10,[187.9,182.5])
- const unindexed=await page.locator('#blindRows tbody tr').filter({hasText:'—'}).evaluateAll(rows=>
+ assert.equal(await page.locator('#blindTwin').getAttribute('data-state'),'pair')
+ const twinMarkers=await page.locator('#blindRows tbody tr[data-domain="twin"]').evaluateAll(rows=>
   rows.map(row=>[+row.cells[1].textContent,+row.cells[2].textContent]))
- assert.equal(unindexed.length,2)
+ assert.equal(twinMarkers.length,2)
+ assert.equal(await page.locator('#blindRows tbody tr[data-domain="shared"]').count(),1)
  const goldReference=await page.evaluate(()=>BlindData.B.points.slice(1))
  assert(goldReference.every(([x,y])=>goldMarkers.slice(1).some(([a,b])=>Math.hypot(x-a,y-b)<2.1)))
- assert(goldReference.slice(-2).every(([x,y])=>unindexed.some(([a,b])=>Math.hypot(x-a,y-b)<2.1)))
+ assert(goldReference.slice(-2).every(([x,y])=>twinMarkers.some(([a,b])=>Math.hypot(x-a,y-b)<2.1)))
  if(report)await page.screenshot({path:path.join(report,'auto-gold.png'),fullPage:true})
+ const npg=process.env.STUDIO_NPG_PAGE?await require('./au-twin-npg.cjs')(page,process.env.STUDIO_NPG_PAGE):[]
  if(report)await fs.writeFile(path.join(report,'result.txt'),[
   'Analytics Studio '+await page.locator('.version').textContent(),
   os.version()+' · '+process.arch,
-  'Offline: independent scale bars, raw GaN 18/18, raw Au 8/10 with two twin spots unassigned. No marker coordinates were entered.',
+  'Offline: independent scale bars, raw GaN 18/18, raw Au 8 matrix, 2 exclusive Σ3 twin, one matrix spot shared with Σ3. No marker coordinates were entered.',
   ...centers,
+  ...npg,
   'Alternative phases, hidden reference, keyboard indexing, image import, scale bar and CSV passed.'
  ].join('\n')+'\n')
  await page.locator('nav button').nth(4).click()
@@ -112,5 +122,5 @@ module.exports=async function runBlind(page,report,app){
  assert(Math.hypot(uploadedCenter[0]-187.9,uploadedCenter[1]-182.5)<.9)
  await page.click('#openBlind')
  assert.equal(await status(),'ready')
- console.log('TEM blind offline: automatic raw GaN and Au, center and twin checks, import and CSV OK')
+ console.log('TEM blind offline: automatic raw GaN and Au, center, separate Σ3 indices, import and CSV OK')
 }

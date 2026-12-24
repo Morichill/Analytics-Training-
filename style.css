@@ -144,3 +144,6 @@ label[hidden]{display:none}
 #blindCandidates summary{cursor:pointer;margin:8px 0}
 
 .blindBackdrop{gap:6px;justify-content:flex-start}
+
+#blindRows tr[data-domain="twin"]{background:#f4e9ff}
+#blindRows tr[data-domain="shared"]{background:#e8f5ff}

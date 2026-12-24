@@ -32,7 +32,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference'
+ let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[]
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -46,6 +46,24 @@ function blindUI(){
   el('Status').dataset.state=key
   el('Status').textContent=T(states[key])
  }
+ const kindLabels={
+  main:'Основная зона|Main zone|基体晶带',
+  shared:'Общее|Shared|共有',
+  twin:'Двойник|Twin|孪晶',
+  unassigned:'Без индекса|Unindexed|未标定'
+ }
+ const colors={center:'#ffe068',main:'#58f4db',shared:'#6cc8ff',twin:'#dc9bff',unassigned:'#ff8b89'}
+ function reflections(hit){
+  const primary=new Map(hit?.rows.map(r=>[r.id,r]))
+  const variant=hit?.twin?.status==='ambiguous'?null:hit?.twin?.best
+  const twins=new Map(variant?.rows.concat(variant.shared).map(r=>[r.id,r]))
+  const base=points.map((point,i)=>{
+   const main=primary.get(i-1),twin=twins.get(i-1)
+   return {point,main,twin,kind:i===0?'center':main?twin?'shared':'main':twin?'twin':'unassigned'}
+  })
+  const additional=(variant?.rows||[]).filter(row=>row.reserve).map(twin=>({point:twin.point,twin,kind:'twin'}))
+  return base.concat(additional)
+ }
  function paint(){
   const [w,h]=size,s=Math.min(900/w,570/h)
   canvas.width=Math.max(1,Math.round(w*s));canvas.height=Math.max(1,Math.round(h*s))
@@ -55,10 +73,9 @@ function blindUI(){
   canvas.dataset.background=showImage?'image':'markers'
   if(showImage)ctx.drawImage(source,0,0,canvas.width,canvas.height)
   ctx.font='bold 14px sans-serif';ctx.lineWidth=2
-  const indexed=new Set(chosen?.rows.map(r=>r.id))
-  points.forEach(([x,y],i)=>{
+  reflections(chosen).forEach(({point:[x,y],kind},i)=>{
    const px=x*s,py=y*s
-   ctx.strokeStyle=i===0?'#ffe068':indexed.has(i-1)?'#58f4db':chosen?'#ff8b89':'#bbd2f3'
+   ctx.strokeStyle=!chosen&&i?'#bbd2f3':colors[kind]
    ctx.beginPath();ctx.arc(px,py,i===0?8:5,0,Math.PI*2);ctx.stroke()
    const text=i===0?'000':String(i)
    const tx=Math.max(1,Math.min(px+8,canvas.width-30)),ty=Math.max(16,py-5)
@@ -84,20 +101,35 @@ function blindUI(){
   chosen=hit
   el('Candidates').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.phase===hit?.name))
   if(hit){
-   const rows=new Map(hit.rows.map(row=>[row.id,row]))
+   const twin=hit.twin
+   const labels={
+    insufficient:'Недостаточно дополнительных отражений для проверки Σ3.|Too few additional reflections to test Σ3.|额外反射不足，无法检验 Σ3。',
+    unresolved:'Дополнительные пятна не дали устойчивого решения Σ3.|The extra spots did not support a stable Σ3 solution.|额外斑点不足以支持稳定的 Σ3 解。',
+    ambiguous:'Подходят несколько вариантов Σ3.|Several Σ3 variants fit.|有多个 Σ3 变体符合。',
+    pair:'Одна противоположная пара. Гипотеза Σ3.|One opposite pair. Σ3 hypothesis.|一对相反反射，支持 Σ3 假设。',
+    indexed:'Индексы двойника поддержаны несколькими направлениями.|Multiple directions support the twin indices.|多个方向支持孪晶指数。'
+   }
+   const best=twin?.status==='ambiguous'?null:twin?.best
+   const status=twin?'<p id="blindTwin" role="status" data-state="'+twin.status+'">'+T(labels[twin.status])+
+    (best?' · Σ3 ('+best.normal.join(' ')+') · ['+best.axis.join(' ')+'] · '+best.rows.length+
+     ' · RMS '+best.error.toFixed(2)+' % / '+twin.tolerance+' %':'')+
+    (twin.status==='ambiguous'?' · '+twin.variants.map(v=>'('+v.normal.join(' ')+')').join(' / '):'')+'</p>':''
    el('Rows').innerHTML='<p><b>'+esc(hit.name)+' ['+hit.axis.join(' ')+']</b> · '+
-    T('поправка масштаба|scale offset|标尺偏移')+' '+hit.offset+' %</p>'+
-    '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>hkl</th><th>d (Å)</th><th>Δ (%)</th></tr></thead><tbody>'+
-    points.slice(1).map(([x,y],i)=>{
-     const r=rows.get(i)
-     return '<tr>'+[i+1,x.toFixed(1),y.toFixed(1),r?.hkl??'—',r?.d.toFixed(4)??'—',r?(r.err*100).toFixed(2):'—'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+    T('поправка масштаба|scale offset|标尺偏移')+' '+hit.offset+' %</p>'+status+
+    '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>hkl · '+T(kindLabels.main)+'</th>'+
+    (twin?'<th>hkl · '+T(kindLabels.twin)+'</th><th>'+T('Группа|Domain|晶畴')+'</th>':'')+
+    '<th>d (Å)</th><th>Δ (%)</th></tr></thead><tbody>'+
+    reflections(hit).slice(1).map(({point:[x,y],main,twin:match,kind},i)=>{
+     const r=main||match,detail=twin?[match?.hkl??'—',T(kindLabels[kind])]:[]
+     return '<tr data-domain="'+kind+'">'+[i+1,x.toFixed(1),y.toFixed(1),main?.hkl??'—',...detail,r?.d.toFixed(4)??'—',
+      r?(r.err*100).toFixed(2):'—'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
     }).join('')+'</tbody></table>'
   }
   paint()
  }
  function run(){
   points=readPoints()
-  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic'}
+  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic',reserve:markerSource==='automatic'?reserve:[]}
   result=B.search(points,parameters)
   status(result.status)
   el('Candidates').replaceChildren()
@@ -110,6 +142,7 @@ function blindUI(){
    b.dataset.phase=hit.name
    b.dataset.plausible=String(result.plausible.includes(hit))
    b.textContent=(result.plausible.includes(hit)?'● ':'')+hit.name+' ['+hit.axis.join(' ')+'] · '+hit.count+'/'+result.observed+' · '+hit.error.toFixed(2)+' %'
+   if(hit.twin?.best)b.textContent+=' · Σ3'+(hit.twin.status==='ambiguous'?'?':' +'+hit.twin.best.rows.length)
    b.onclick=()=>show(hit)
    const target=result.plausible.includes(hit)?el('Candidates'):weaker
    target.append(b)
@@ -135,7 +168,7 @@ function blindUI(){
  function detect(){
   if(!source||sample)return
   const detected=TEMMarkers.fromImage(source)
-  markerSource='automatic'
+  markerSource='automatic';reserve=detected.reserve
   writePoints(detected.points)
   invalidate()
   if(detected.status!=='marked')status('insufficient')
@@ -178,13 +211,13 @@ function blindUI(){
  el('Csv').onclick=()=>{
   if(!result?.candidates.length)return
   const {kv,L,scale,tolerance,uncertainty}=parameters
-  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source'
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane'
   const lines=result.candidates.flatMap(hit=>{
-   const rows=new Map(hit.rows.map(r=>[r.id,r]))
-   return points.map(([x,y],i)=>{
-    const row=rows.get(i-1)
+   const variant=hit.twin?.status==='ambiguous'?null:hit.twin?.best
+   return reflections(hit).map(({point:[x,y],main:row,twin,kind},i)=>{
     return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
-     kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource].join(',')
+     kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource,kind,hit.twin?.status,twin?.hkl,twin?.d,twin?twin.err*100:'',
+     variant?.axis.join(' '),variant?.normal.join(' ')].join(',')
    })
   })
   const a=document.createElement('a')

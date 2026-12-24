@@ -22,7 +22,7 @@ def runtime(t):
 def resources():
  files=set(Path(f) for f in subprocess.check_output(['git','ls-files','scope','atlas','petro-data'],text=True).splitlines())
  files.update(Path('scope',f) for f in Path('tools/data.txt').read_text().splitlines())
- files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js screened.js stopping.js ion.js ion-benchmarks.js ion-ui.js transport.js transport-ui.js theory.js measure.js measure-ui.js petro.js petro-ui.js sic.js sic-ui.js grains.js grain-peaks.js grains-data.js grains-ui.js tin.js tin-ui.js tiox-data.js tiox-profile.js tiox.js tiox-ui.js gan.js gan-ui.js rings.js rings-data.js rings-ui.js tem-markers.js blind.js blind-data.js blind-ui.js NOTICE.txt'.split())
+ files.update(Path(f) for f in 'index.html style.css app.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js screened.js stopping.js ion.js ion-benchmarks.js ion-ui.js transport.js transport-ui.js theory.js measure.js measure-ui.js petro.js petro-ui.js sic.js sic-ui.js grains.js grain-peaks.js grains-data.js grains-ui.js tin.js tin-ui.js tiox-data.js tiox-profile.js tiox.js tiox-ui.js gan.js gan-ui.js rings.js rings-data.js rings-ui.js tem-markers.js au-twin.js blind.js blind-data.js blind-ui.js NOTICE.txt'.split())
  missing=[str(p) for p in files if not p.is_file() or not p.stat().st_size]
  if missing:raise ValueError(f'{len(missing)} files missing: {missing[:5]}')
  for line in Path('data.sha256').read_text().splitlines():
