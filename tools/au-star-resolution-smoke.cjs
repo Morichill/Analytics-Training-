@@ -8,9 +8,11 @@ const captureDownload=require('./capture-download.cjs')
 const algorithms=['area','triangle','nearest']
 const sources=[
  {file:'SAED-AuStarFull.png',size:91,radius:24,
-  sha256:'5f149e2ac71faca2e8bae9f854bda2c02ad9fa9f749e9d58d2d493f9d8fa5446'},
+  sha256:'5f149e2ac71faca2e8bae9f854bda2c02ad9fa9f749e9d58d2d493f9d8fa5446',
+  unresolved:{nearest:[24,27,28,29]}},
  {file:'SAED-AuStar.png',size:73,radius:19.1,
-  sha256:'16f4fdc6b0913e87fff734b9a3c63b1c773cb5a849359e78fa0771a4b2eb9129'}
+  sha256:'16f4fdc6b0913e87fff734b9a3c63b1c773cb5a849359e78fa0771a4b2eb9129',
+  unresolved:{triangle:[27],nearest:[24,25,27,30]}}
 ]
 const indexed=row=>row.status==='indexed'
 
@@ -25,26 +27,28 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   const series=await page.evaluate(scan,{...input,algorithms,sizes})
   assert.equal(series.length,algorithms.length*sizes.length)
   for(const row of series){
-   if(row.size>=32)assert(indexed(row),spec.file+' '+row.algorithm+' '+row.size+' px: '+row.status)
-   if(row.size<32)assert(!indexed(row),spec.file+' '+row.algorithm+' '+row.size+' px should be unresolved')
+   const expected=row.size>=24&&!spec.unresolved[row.algorithm]?.includes(row.size)
+   assert.equal(indexed(row),expected,spec.file+' '+row.algorithm+' '+row.size+' px: '+row.status)
    if(indexed(row)){
     const sampled=row.detector==='sampled'
-    assert(row.supported===5&&row.reference>=(sampled?8:9)&&row.outer>=7&&row.pairs>=2&&
+    assert(row.supported===5&&row.reference>=(row.size<32?7:sampled?8:9)&&row.outer>=7&&row.pairs>=2&&
      row.outer-Math.max(...row.controls)>=(row.detector==='aperture'?4:3))
     if(sampled)assert.deepEqual(row.controlAngles,[-16,-12,12,16])
    }
   }
   matrix.push(...series.map(row=>({source:spec.file,sha256:spec.sha256,...row})))
-  const transformed=await page.evaluate(scan,{...input,algorithms,sizes:sizes.filter(size=>size>=32&&size<=39),
+  const transformed=await page.evaluate(scan,{...input,algorithms,sizes:sizes.filter(size=>size>=24&&size<=39),
    variants:['transpose','inner-only','annotation-only','outer-rotated','outer-rotated-16']})
   for(const row of transformed.filter(row=>row.variant)){
-   assert.equal(indexed(row),row.variant==='transpose',spec.file+' '+row.algorithm+' '+row.size+' px · '+row.variant)
+   const expected=row.variant==='transpose'&&!spec.unresolved[row.algorithm]?.includes(row.size)
+   assert.equal(indexed(row),expected,spec.file+' '+row.algorithm+' '+row.size+' px · '+row.variant)
    controls.push({source:spec.file,sha256:spec.sha256,...row})
   }
  }
  assert.equal(matrix.length,402)
  assert.equal(matrix.filter(row=>row.size>=32&&row.size<=39).length,48)
- assert.equal(controls.length,240)
+ assert.equal(controls.length,480)
+ assert.equal(matrix.filter(row=>row.size>=24&&row.size<=31&&indexed(row)).length,39)
  const target=matrix.filter(row=>row.size>=40&&row.size<=68)
  assert.equal(target.length,174)
  assert(target.some(row=>row.markers===0&&row.detector==='compact'))
@@ -97,7 +101,8 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
    'aperture','measured','pairs','controls','controlAngles','outerAngleOffset','center']
   const table=cells=>[columns.join(','),...cells.map(row=>columns.map(name=>Array.isArray(row[name])?row[name].join('|'):row[name]).join(','))].join('\n')+'\n'
   await fs.writeFile(path.join(report,'au-star-resolution.csv'),table(matrix))
-  await fs.writeFile(path.join(report,'au-star-32-39-controls.csv'),table(controls))
+  await fs.writeFile(path.join(report,'au-star-32-39-controls.csv'),table(controls.filter(row=>row.size>=32)))
+  await fs.writeFile(path.join(report,'au-star-24-31-controls.csv'),table(controls.filter(row=>row.size<32)))
   await fs.writeFile(path.join(report,'au-star-40px-spots.csv'),csv)
   await page.screenshot({path:path.join(report,'auto-star-faint-spots-40px.png'),fullPage:true})
  }
@@ -127,5 +132,29 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   await fs.writeFile(path.join(report,'au-star-32px-spots.csv'),smallestCsv)
   await page.screenshot({path:path.join(report,'auto-star-faint-spots-32px.png'),fullPage:true})
  }
- return 'Au star 32–39 px: 48/48 confirmed without editing markers. 48 transposed copies passed and 192 controls without the expected outer series were rejected. 40–68 px: 174/174.'
+ const tiny=await page.evaluate(scan,{...reduced,algorithms:['nearest','area'],sizes:[24],exportPng:true,
+  variants:['outer-rotated-16']})
+ const tinyNames=['jpeg-nearest-24','jpeg-nearest-24-outer-rotated-16','jpeg-area-24','jpeg-area-24-outer-rotated-16']
+ const measured=tiny[2]
+ assert.deepEqual(tiny.map(indexed),[false,false,true,false])
+ assert.deepEqual([measured.detector,measured.reference,measured.outer,measured.pairs,measured.controls],
+  ['sampled',10,8,3,[0,1,0,0]])
+ for(const [index,row] of tiny.entries())if(row!==measured)await importRow(row,tinyNames[index])
+ await importRow(measured,tinyNames[2])
+ assert.equal(await page.inputValue('#blindPoints'),'')
+ const tinyCsv=await captureDownload(page,'#blindCsv',app)
+ const [tinyHeader,...tinySpots]=tinyCsv.trim().split('\n').map(line=>line.split(','))
+ const at=name=>tinyHeader.indexOf(name)
+ const tinyOuter=tinySpots.filter(row=>row[at('evidence')]==='held_out')
+ assert.equal(tinySpots.length,18)
+ assert.equal(tinyOuter.length,8)
+ assert.equal(new Set(tinyOuter.map(row=>row[at('domains')])).size,5)
+ assert(tinyOuter.every(row=>row[at('rotated_controls')]==='0|1|0|0'&&row[at('outer_azimuth_offset_deg')]==='-0.5'))
+ assert(tinySpots.every(row=>row[at('marker_source')]==='automatic'&&
+  Math.hypot(+row[at('center_x_px')]-measured.center[0],+row[at('center_y_px')]-measured.center[1])<.001))
+ if(report){
+  await fs.writeFile(path.join(report,'au-star-24px-spots.csv'),tinyCsv)
+  await page.screenshot({path:path.join(report,'auto-star-faint-spots-24px.png'),fullPage:true})
+ }
+ return 'Au star 24–31 px: 39/48 confirmed without editing markers; area 16/16, triangle 15/16, nearest 8/16. All 192 negative controls rejected. 32–39 px: 48/48. 40–68 px: 174/174.'
 }

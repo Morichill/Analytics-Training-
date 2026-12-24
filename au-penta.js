@@ -46,11 +46,14 @@ const AuPenta=(()=>{
   if(!evidence)return null
   const lambda=wavelength(kv),project=g=>L*Math.tan(2*Math.asin(lambda*g/2))
   const nominal=project(Math.sqrt(3)/a)/scale,span=uncertainty/100
-  if(nominal<8||nominal>21)return null
+  const undersampled=Boolean(evidence.innerAperture)
+  if(nominal<(undersampled?6:8)||nominal>21)return null
   const sampled=nominal<=10.5&&evidence.sampleAperture
   const {beam,reference,weak}=evidence
-  const near=reference.filter(p=>Math.abs(Math.hypot(p.point[0]-beam[0],p.point[1]-beam[1])-nominal)<2.6+nominal*span)
-  if(near.length<(sampled?8:9))return null
+  const guides=undersampled?reference.concat(evidence.innerAperture(nominal)):reference
+  const near=guides.filter(p=>Math.abs(Math.hypot(p.point[0]-beam[0],p.point[1]-beam[1])-nominal)<2.6+nominal*span)
+  const minimum=undersampled?7:sampled?8:9
+  if(near.length<minimum)return null
   const clampRadius=r=>Math.max(nominal/(1+span),Math.min(nominal/(1-span),r))
   let best
   for(const dy of [-.65,0,.65])for(const dx of [-.65,0,.65])for(const offset of span?[-span,0,span]:[0]){
@@ -63,7 +66,7 @@ const AuPenta=(()=>{
   }
   let {origin,radius,angle,rows}=best
   // Least-squares similarity fit with the calibration bounds applied to radius.
-  for(let i=0;i<2&&rows.length>=8;i++){
+  for(let i=0;i<2&&rows.length>=Math.min(minimum,8);i++){
    let x=0,y=0,u=0,v=0
    for(const p of rows){
     const theta=(angle+18+36*p.slot)*rad
@@ -84,7 +87,8 @@ const AuPenta=(()=>{
   }
   const pairs=oppositePairs(rows)
   const fullReference=rows.length>=9&&pairs>=4
-  const partialReference=sampled&&rows.length>=8&&pairs>=3&&rows.length-pairs===5
+  const partialReference=sampled&&(undersampled?rows.length>=7&&pairs>=2&&rows.length-pairs>=4:
+   rows.length>=8&&pairs>=3&&rows.length-pairs===5)
   if((!fullReference&&!partialReference)||Math.hypot(origin[0]-beam[0],origin[1]-beam[1])>1.3||
      Math.sqrt(rows.reduce((sum,p)=>sum+(p.error*radius)**2,0)/rows.length)>.87)return null
   const fittedScale=project(Math.sqrt(3)/a)/radius,r=project(2/a)/fittedScale
@@ -97,7 +101,7 @@ const AuPenta=(()=>{
   const measure=offset=>slots(candidates,origin,angle+offset,r,1.3,gate,.08)
   const confirmed=measure(0),controls=controlAngles.map(offset=>measure(offset).length)
   const bestFit={origin,fittedScale,angle,rows,offset:+(100*(fittedScale/scale-1)).toFixed(2)}
-  if(fullReference&&supported(confirmed,controls))return finish(bestFit,confirmed,controls,'compact')
+  if(!undersampled&&fullReference&&supported(confirmed,controls))return finish(bestFit,confirmed,controls,'compact')
   return sampled?sampledHeldOut(evidence,bestFit,r,candidates,outside):null
  }
  // A 6° shift is about one pixel at this radius. Use wider angular
@@ -117,12 +121,22 @@ const AuPenta=(()=>{
    return fits
   }
   const rotated=controls.map(offset=>Math.max(...trials(offset).map(f=>f.rows.length)))
-  const radialAgreement=rows=>{
-   const offsets=rows.map(({point:[x,y]})=>Math.hypot(x-best.origin[0],y-best.origin[1])-radius).sort((a,b)=>a-b)
-   const middle=(offsets.length-1)/2
-   return Math.abs((offsets[Math.floor(middle)]+offsets[Math.ceil(middle)])/2)<=.35
+  const median=values=>{
+   const sorted=values.sort((a,b)=>a-b),middle=(sorted.length-1)/2
+   return (sorted[Math.floor(middle)]+sorted[Math.ceil(middle)])/2
   }
-  const target=trials(0).sort((a,b)=>b.score-a.score).find(f=>supported(f.rows,rotated)&&radialAgreement(f.rows))
+  const undersampled=Boolean(evidence.innerAperture)
+  const agrees=rows=>{
+   const offsets=rows.map(({point:[x,y]})=>Math.hypot(x-best.origin[0],y-best.origin[1])-radius)
+   if(Math.abs(median(offsets.slice()))>.35)return false
+   if(!undersampled)return true
+   // A narrow radial core must cover all domains at small radii. Otherwise
+   // shoulders of the inner ring can populate the wider search windows.
+   const core=new Set(rows.filter((_,index)=>Math.abs(offsets[index])<=.60).map(p=>p.slot%5))
+   return core.size===5&&rows.length+best.rows.length>=15&&median(offsets.map(Math.abs))<=.31&&
+    median(rows.map(p=>p.error*radius))<=.47
+  }
+  const target=trials(0).sort((a,b)=>b.score-a.score).find(f=>supported(f.rows,rotated)&&agrees(f.rows))
   if(!target)return null
   return {...finish(best,target.rows,rotated,'sampled'),controlAngles:controls,outerAngleOffset:target.delta}
  }
@@ -216,7 +230,7 @@ const AuPenta=(()=>{
   if(verifyWeak){
    const params={kv,L,scale,uncertainty}
    return heldOut(origins,reference,cyclic?.faint,cyclic?.aperture,params)||compactHeldOut(compactSpots,params)||
-    {status:points.length<5?'insufficient':'unresolved'}
+    {status:points.length<5&&!compactSpots?.innerAperture?'insufficient':'unresolved'}
   }
   const tol=Math.min(5,tolerance+1.5)/100
   const order=[0,-1,1,-.5,.5],scales=uncertainty?order:[0]

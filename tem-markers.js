@@ -17,8 +17,7 @@ const TEMMarkers=(()=>{
   }
   return output
  }
- function peaks({width:w,height:h,data},contrast){
-  const size=Math.min(w,h)
+ function grayscale({width:w,height:h,data}){
   const image=new Float32Array(w*h)
   let colored=0,sum=0
   for(let i=0;i<image.length;i++){
@@ -33,7 +32,10 @@ const TEMMarkers=(()=>{
    sum+=image[i]
   }
   if(sum/image.length>140)for(let i=0;i<image.length;i++)image[i]=255-image[i]
-  const found=[]
+  return image
+ }
+ function peaks(image,w,h,contrast){
+  const size=Math.min(w,h),found=[]
   const angles=Array.from({length:12},(_,i)=>i*Math.PI/6)
   for(const fraction of [.004,.007,.011]){
    const sigma=Math.max(.8,size*fraction)
@@ -64,7 +66,7 @@ const TEMMarkers=(()=>{
   for(const p of found.sort((a,b)=>b.score-a.score)){
    if(unique.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>2*Math.max(p.sigma,q.sigma)))unique.push(p)
   }
-  return {peaks:unique.slice(0,100),image}
+  return unique.slice(0,100)
  }
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
  // Look for a bright annulus around a dark central region. A beam stop can
@@ -262,8 +264,8 @@ const TEMMarkers=(()=>{
  // A faint peak can be a single digitized count above a sloping background.
  // Regress the Gaussian footprint and a local plane together. Mask bright
  // annotations and the already registered inner reflections.
- function sampledAperture(image,w,h,origin,radius,references){
-  const valid=image.map((value,i)=>value<=30&&!references.some(({point:[x,y]})=>
+ function sampledAperture(image,w,h,origin,radius,references,strong=false){
+  const valid=image.map((value,i)=>(strong||value<=30)&&!references.some(({point:[x,y]})=>
    Math.hypot(i%w+.5-x,Math.floor(i/w)+.5-y)<1.3)?1:0)
   const annulus=[]
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
@@ -313,7 +315,7 @@ const TEMMarkers=(()=>{
    }
    for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){
     const i=y*w+x,z=signal[i]
-    if(z<.43||snr[i]<1.45||(contrast[i]<.8&&(contrast[i]<.72||snr[i]<2))||
+    if((strong&&(z<2||snr[i]<2.5))||z<.43||snr[i]<1.45||(contrast[i]<.8&&(contrast[i]<.72||snr[i]<2))||
        z<=signal[i-1]||z<signal[i+1]||z<=signal[i-w]||z<signal[i+w]||
        z<signal[i-w-1]||z<signal[i-w+1]||z<signal[i+w-1]||z<signal[i+w+1])continue
     const sub=(a,b)=>2*z>a+b?Math.max(-.5,Math.min(.5,(b-a)/(2*(2*z-a-b)))):0
@@ -371,19 +373,23 @@ const TEMMarkers=(()=>{
     }
    }
   }
-  return {beam:position(center,beamField),reference,weak,
-   sampleAperture:(origin,radius,rows)=>sampledAperture(image,w,h,origin,radius,rows)}
+  const beam=position(center,beamField)
+  const evidence={beam,reference,weak,sampleAperture:(origin,radius,rows)=>sampledAperture(image,w,h,origin,radius,rows)}
+  if(Math.min(w,h)<32)evidence.innerAperture=radius=>sampledAperture(image,w,h,beam,radius,[],true)
+  return evidence
  }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
-  if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
-  const {peaks:marks,image}=peaks(raster,contrast)
-  const ring=halo(image,w,h)
+  if(size<24||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
+  const image=grayscale(raster)
+  const compactSpots=Math.max(w,h)<=96?compactEvidence(image,w,h):null
+  const insufficient=()=>compactSpots?{points:[],cyclic:{compactSpots},status:'insufficient'}:{points:[],status:'insufficient'}
+  if(size<32)return insufficient()
+  const marks=peaks(image,w,h,contrast),ring=halo(image,w,h)
   const compact=marks.filter(p=>p.asymmetry<1.3||ring&&distance(p,ring)<1.9*ring.r)
   const centers=center(compact,w,h,ring)
-  const compactSpots=Math.max(w,h)<=96?compactEvidence(image,w,h):null
   const origin=centers[0],net=origin&&lattice(origin,compact,size)
-  if(!net)return compactSpots?{points:[],cyclic:{compactSpots},status:'insufficient'}:{points:[],status:'insufficient'}
+  if(!net)return insufficient()
   const retained=net.matches.map(m=>m.p)
   // Keep strong reflected pairs beside the accepted net as additional observations.
   // They may represent a twin and should remain visible for the phase solver.
