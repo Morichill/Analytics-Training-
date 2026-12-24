@@ -24,3 +24,14 @@
 ## Воспроизведение
 
 Загрузите `Au-star-pdf-nearest-24.png` из артефакта `acceptance-blind-*` в «Неизвестной фазе TEM». Для 200 кВ и длины камеры 500 мм введите 4,247304 нм⁻¹ и 6,32967033 px, примените калибровку и нажмите **Au · слабые пятна**. Оставьте поле координат пустым. Артефакты содержат результаты `au-star-resolution.csv`, контрольные растры и таблицу `au-star-24-31-controls.csv`, а также экспорт координат `au-star-24px-outer-first-spots.csv`. [Калибровка и контрольные суммы исходников](tem-au-star-resolution.md)
+
+## Приёмка
+
+Все четыре сборки v0.30.0 воспроизвели 46 подтверждений и два неопределённых результата для диапазона 24–31 px без ручной разметки. В каждой сборке отклонены 192 отрицательных контроля. Тесты выполнены офлайн в упакованном приложении на целевых архитектурах. [Журналы, CSV и снимки интерфейса](https://github.com/Morichill/Analytics-Training-/actions/runs/51671421809)
+
+| Платформа | Журнал прогона | Артефакт проверки |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51671421809/job/159725630332) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51671421809/job/159725630389) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51671421809/job/159725630291) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51671421809/job/159725630348) | `acceptance-blind-linux-arm64` |
