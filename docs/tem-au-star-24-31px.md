@@ -26,3 +26,14 @@
 - В артефактах сохранены сводка `au-star-resolution.csv`, таблица 240 преобразований `au-star-24-31-controls.csv`, координаты пятен `au-star-24px-spots.csv`, PNG и скриншот. Отрицательные примеры получены удалением или поворотом внешнего кольца и сохранением ярких пикселей подписи на части контрольных растров. [Код офлайн-проверки](../tools/au-star-resolution-smoke.cjs)
 
 Результат 24 px получен для этой электронограммы при контролируемом уменьшении. На снимках с другим контрастом, неоднородным фоном или более сильной потерей пятен граница может быть выше.
+
+## Приёмка
+
+Все четыре сборки v0.29.0 воспроизвели 39 подтверждений и 9 неопределённых результатов в диапазоне 24–31 px. В каждой сборке отклонены 192 отрицательных контроля. Тесты выполнены офлайн в упакованном приложении на целевых архитектурах. [Журналы, CSV и снимки интерфейса](https://github.com/Morichill/Analytics-Training-/actions/runs/51661611053)
+
+| Платформа | Журнал прогона | Артефакт проверки |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51661611053/job/159693081731) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51661611053/job/159693081767) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51661611053/job/159693081800) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51661611053/job/159693081794) | `acceptance-blind-linux-arm64` |
