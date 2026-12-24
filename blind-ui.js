@@ -204,7 +204,8 @@ function blindUI(){
   const proof=verified?'<p id="blindPentaProof">'+T('Слабые пятна {200}|Faint {200} spots|弱 {200} 斑点')+
    ' · '+penta.rows.filter(r=>r.evidence==='held_out').length+' · '+T('Поворотные контроли|Rotated controls|旋转对照')+
    ' · '+penta.controls.join(' / ')+(penta.detector==='aperture'?' · '+
-    T('Апертурная интеграция 3 × 3 px|3 × 3 px aperture integration|3 × 3 px 孔径积分'):'')+'</p>':''
+    T('Апертурная интеграция 3 × 3 px|3 × 3 px aperture integration|3 × 3 px 孔径积分'):
+    penta.detector==='compact'?' · '+T('Поиск пятен в нескольких масштабах|Multiscale spot detection|多尺度斑点检测'):'')+'</p>':''
   el('Rows').innerHTML=visible?'<p id="blindPentaInfo">'+penta.supported+'/5 · '+
    penta.rows.length+' '+T('пятен|spots|斑点')+' · '+T('Поправка масштаба|Scale offset|标尺偏移')+' '+penta.offset+' %</p>'+proof+
    '<div class="pentaDomains">'+penta.domains.map(d=>'<span style="border-color:'+domainColors[d.id-1]+'">D'+d.id+

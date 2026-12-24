@@ -12,14 +12,18 @@ const AuPenta=(()=>{
    family:k===0?'200':'111'})
  }
  const directions=Array.from({length:10},(_,i)=>i*36)
- function slots(points,origin,angle,radius,gate){
+ function slots(points,origin,angle,radius,gate,tangent,weight=0){
   const candidates=directions.flatMap((step,i)=>{
    const theta=(angle+step)*rad
    const aim=[origin[0]+radius*Math.cos(theta),origin[1]-radius*Math.sin(theta)]
-   let winner=null,distance=gate
+   let winner=null,distance=Infinity,score=Infinity
+   const cos=Math.cos(theta),sin=-Math.sin(theta)
    for(const p of points){
-    const d=Math.hypot(p.point[0]-aim[0],p.point[1]-aim[1])
-    if(d<distance){winner=p;distance=d}
+    const x=p.point[0]-aim[0],y=p.point[1]-aim[1],d=Math.hypot(x,y)
+    const radial=Math.abs(x*cos+y*sin),angular=Math.abs(y*cos-x*sin)
+    if(tangent?(radial>=gate||angular>=tangent):d>=gate)continue
+    const adjusted=(tangent?Math.hypot(radial,angular*gate/tangent):d)-weight*Math.min(p.snr||0,6)
+    if(adjusted<score){winner=p;distance=d;score=adjusted}
    }
    return winner?[{...winner,slot:i,aim,error:distance/radius}]:[]
   })
@@ -32,6 +36,62 @@ const AuPenta=(()=>{
  function oppositePairs(rows){
   const indices=new Set(rows.map(r=>r.slot))
   return [0,1,2,3,4].filter(i=>indices.has(i)&&indices.has(i+5)).length
+ }
+ const controlAngles=[-12,-6,6,12]
+ const supported=(rows,controls)=>rows.length>=7&&new Set(rows.map(p=>p.slot%5)).size===5&&
+  oppositePairs(rows)>=2&&rows.length-Math.max(...controls)>=3
+ // Register the compact inner ring from measured spots only. Translation,
+ // azimuth and scale are locked before testing the separate outer ring.
+ function compactHeldOut(evidence,{kv,L,scale,uncertainty}){
+  if(!evidence)return null
+  const lambda=wavelength(kv),project=g=>L*Math.tan(2*Math.asin(lambda*g/2))
+  const nominal=project(Math.sqrt(3)/a)/scale,span=uncertainty/100
+  if(nominal<8||nominal>21)return null
+  const {beam,reference,weak}=evidence
+  const near=reference.filter(p=>Math.abs(Math.hypot(p.point[0]-beam[0],p.point[1]-beam[1])-nominal)<2.6+nominal*span)
+  if(near.length<9)return null
+  const clampRadius=r=>Math.max(nominal/(1+span),Math.min(nominal/(1-span),r))
+  let best
+  for(const dy of [-.65,0,.65])for(const dx of [-.65,0,.65])for(const offset of span?[-span,0,span]:[0]){
+   const origin=[beam[0]+dx,beam[1]+dy],radius=nominal/(1+offset)
+   for(let angle=0;angle<36;angle+=.5){
+    const rows=slots(near,origin,angle+18,radius,1.25,1.25)
+    const score=rows.length+.4*oppositePairs(rows)-.6*rows.reduce((s,p)=>s+(p.error*radius)**2,0)
+    if(!best||best.score<score)best={origin,radius,angle,rows,score}
+   }
+  }
+  let {origin,radius,angle,rows}=best
+  // Least-squares similarity fit with the calibration bounds applied to radius.
+  for(let i=0;i<2&&rows.length>=8;i++){
+   let x=0,y=0,u=0,v=0
+   for(const p of rows){
+    const theta=(angle+18+36*p.slot)*rad
+    x+=p.point[0];y+=p.point[1];u+=Math.cos(theta);v-=Math.sin(theta)
+   }
+   x/=rows.length;y/=rows.length;u/=rows.length;v/=rows.length
+   let dot=0,cross=0,norm=0
+   for(const p of rows){
+    const theta=(angle+18+36*p.slot)*rad
+    const du=Math.cos(theta)-u,dv=-Math.sin(theta)-v,dx=p.point[0]-x,dy=p.point[1]-y
+    dot+=du*dx+dv*dy;cross+=du*dy-dv*dx;norm+=du*du+dv*dv
+   }
+   const turn=Math.atan2(-cross,dot),cos=Math.cos(turn),sin=Math.sin(turn)
+   radius=clampRadius(Math.hypot(dot,cross)/norm)
+   origin=[x-radius*(u*cos+v*sin),y-radius*(v*cos-u*sin)]
+   angle+=Math.round(2*turn/rad)/2
+   rows=slots(near,origin,angle+18,radius,1.22,1.22)
+  }
+  if(rows.length<9||oppositePairs(rows)<4||Math.hypot(origin[0]-beam[0],origin[1]-beam[1])>1.3||
+     Math.sqrt(rows.reduce((sum,p)=>sum+(p.error*radius)**2,0)/rows.length)>.87)return null
+  const fittedScale=project(Math.sqrt(3)/a)/radius,r=project(2/a)/fittedScale
+  const candidates=weak.filter(p=>rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.55))
+  // Limit tangential drift to about half the separation of the nearest
+  // 6° control. Allow more radial displacement on a poorly sampled spot.
+  const gate=Math.min(.95,r*Math.sin(3*rad)+.035)
+  const measure=offset=>slots(candidates,origin,angle+offset,r,1.3,gate,.08)
+  const confirmed=measure(0),controls=controlAngles.map(offset=>measure(offset).length)
+  if(!supported(confirmed,controls))return null
+  return finish({origin,fittedScale,angle,rows,offset:+(100*(fittedScale/scale-1)).toFixed(2)},confirmed,controls,'compact')
  }
  function heldOut(origins,reference,weak,aperture,params){
   if(reference.length<9||!weak?.length)return null
@@ -56,13 +116,10 @@ const AuPenta=(()=>{
   const {origin,fittedScale,angle}=best,r=radius(2/a,fittedScale),gate=Math.max(.74,r*.029)
   const independent=p=>best.rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.6)
   const candidates=weak.filter(independent)
-  const offsets=[-12,-6,6,12]
-  const support=(rows,controls)=>rows.length>=7&&new Set(rows.map(p=>p.slot%5)).size===5&&
-   oppositePairs(rows)>=2&&rows.length-Math.max(...controls)>=3
   const peakMatches=slots(candidates,origin,angle,r,gate)
-  let confirmed=peakMatches,controls=offsets.map(offset=>slots(candidates,origin,angle+offset,r,gate).length)
+  let confirmed=peakMatches,controls=controlAngles.map(offset=>slots(candidates,origin,angle+offset,r,gate).length)
   let detector='peak'
-  if(!support(confirmed,controls)){
+  if(!supported(confirmed,controls)){
    if(r>32||peakMatches.length<3||!aperture?.length)return null
    const integrated=aperture.filter(independent),pixelGate=Math.max(1.15,gate)
    const match=(offset)=>{
@@ -74,10 +131,14 @@ const AuPenta=(()=>{
     }
     return [...bySlot.values()]
    }
-   confirmed=match(0);controls=offsets.map(offset=>match(offset).length)
-   if(!support(confirmed,controls)||confirmed.length-Math.max(...controls)<4)return null
+   confirmed=match(0);controls=controlAngles.map(offset=>match(offset).length)
+   if(!supported(confirmed,controls)||confirmed.length-Math.max(...controls)<4)return null
    detector='aperture'
   }
+  return finish(best,confirmed,controls,detector)
+ }
+ function finish(best,confirmed,controls,detector){
+  const {origin,angle}=best
   function assignments(row,family){
    const target=Math.atan2(origin[1]-row.aim[1],row.aim[0]-origin[0])
    const matches=[]
@@ -99,7 +160,8 @@ const AuPenta=(()=>{
   return {...best,rows,domains,status:'indexed',supported:5,pairs:oppositePairs(confirmed),verification:'held_out',detector,controls}
  }
  function index(points,{kv,L,scale,tolerance,uncertainty=0,reserve=[],weak=[],cyclic,verifyWeak=false}){
-  if(points.length<5||![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||
+  const compactSpots=verifyWeak&&cyclic?.compactSpots
+  if((points.length<5&&!compactSpots)||![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||
      !Number.isFinite(uncertainty)||uncertainty<0||uncertainty>10||tolerance>10)return {status:'insufficient'}
   const lambda=wavelength(kv),locations=points.slice(1).map((point,id)=>({point,id}))
   for(const point of reserve.concat(cyclic?.peaks||[])){
@@ -112,13 +174,15 @@ const AuPenta=(()=>{
     locations.push({point,id:locations.length})
   }
   const cap=locations.slice(0,320)
-  let [cx,cy]=points[0],obs
-  const origins=[points[0]]
+  let [cx,cy]=points[0]||[],obs
+  const origins=points.length?[points[0]]:[]
   for(const p of cyclic?.centers||[]){
    if(origins.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>2))origins.push(p)
   }
   if(verifyWeak){
-   return heldOut(origins,reference,cyclic?.faint,cyclic?.aperture,{kv,L,scale,uncertainty})||{status:'unresolved'}
+   const params={kv,L,scale,uncertainty}
+   return heldOut(origins,reference,cyclic?.faint,cyclic?.aperture,params)||compactHeldOut(compactSpots,params)||
+    {status:points.length<5?'insufficient':'unresolved'}
   }
   const tol=Math.min(5,tolerance+1.5)/100
   const order=[0,-1,1,-.5,.5],scales=uncertainty?order:[0]

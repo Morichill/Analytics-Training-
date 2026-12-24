@@ -1,5 +1,5 @@
 // Called in the offline renderer. The same decoded source pixels feed every size.
-async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=false}){
+async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=false,variants=[]}){
  const image=new Image()
  image.src=source
  await image.decode()
@@ -40,23 +40,42 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
     raster.data[offset+3]=255
    }
   }
-  const detected=TEMMarkers.detect(raster)
   const bar=radius*size/nativeSize
-  const solution=AuPenta.index(detected.points.map(p=>p.map(x=>+x.toFixed(5))),{
-   kv,L,scale:BlindTEM.cameraScale(g111/10,bar,kv,L),tolerance:3,uncertainty:2,verifyWeak:true,
-   reserve:detected.reserve,weak:detected.weak,cyclic:detected.cyclic
-  })
-  const outer=solution.rows?.filter(r=>r.evidence==='held_out')||[]
-  const row={algorithm,size,bar,status:solution.status,supported:solution.supported??null,
-   reference:solution.rows?solution.rows.length-outer.length:null,outer:solution.rows?outer.length:null,
-   aperture:solution.rows?outer.filter(r=>r.detector==='aperture').length:null,pairs:solution.pairs??null,
-   controls:solution.controls??null,center:solution.origin??null}
-  if(exportPng){
-   canvas.width=canvas.height=size
-   ctx.putImageData(raster,0,0)
-   row.png=canvas.toDataURL('image/png').split(',')[1]
+  for(const variant of ['',...variants]){
+   let input=raster
+   if(variant){
+    input=new ImageData(new Uint8ClampedArray(raster.data),size,size)
+    const center=(size-1)/2,turn=12*Math.PI/180
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+     const dx=x-center,dy=y-center,i=4*(y*size+x)
+     if(variant==='transpose'){
+      const j=4*(x*size+y)
+      input.data.set(raster.data.subarray(j,j+4),i)
+     }else if(Math.hypot(dx,dy)>1.07*bar){
+      const sx=Math.max(0,Math.min(size-1,Math.round(center+dx*Math.cos(turn)-dy*Math.sin(turn))))
+      const sy=Math.max(0,Math.min(size-1,Math.round(center+dy*Math.cos(turn)+dx*Math.sin(turn))))
+      for(let c=0;c<3;c++)input.data[i+c]=variant==='outer-rotated'?raster.data[4*(sy*size+sx)+c]:2
+     }
+    }
+   }
+   const detected=TEMMarkers.detect(input)
+   const solution=AuPenta.index(detected.points.map(p=>p.map(x=>+x.toFixed(5))),{
+    kv,L,scale:BlindTEM.cameraScale(g111/10,bar,kv,L),tolerance:3,uncertainty:2,verifyWeak:true,
+    reserve:detected.reserve,weak:detected.weak,cyclic:detected.cyclic
+   })
+   const outer=solution.rows?.filter(r=>r.evidence==='held_out')||[]
+   const row={algorithm,size,bar,variant,markers:detected.points.length,detector:solution.detector??null,
+    status:solution.status,supported:solution.supported??null,
+    reference:solution.rows?solution.rows.length-outer.length:null,outer:solution.rows?outer.length:null,
+    aperture:solution.rows?outer.filter(r=>r.detector==='aperture').length:null,pairs:solution.pairs??null,
+    controls:solution.controls??null,center:solution.origin??null}
+   if(exportPng){
+    canvas.width=canvas.height=size
+    ctx.putImageData(input,0,0)
+    row.png=canvas.toDataURL('image/png').split(',')[1]
+   }
+   results.push(row)
   }
-  results.push(row)
  }
  return results
 }

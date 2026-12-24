@@ -1,6 +1,5 @@
 const TEMMarkers=(()=>{
- function blur(values,w,h,sigma){
-  const radius=Math.ceil(2.5*sigma)
+ function blur(values,w,h,sigma,radius=Math.ceil(2.5*sigma)){
   const weights=Array.from({length:radius+1},(_,i)=>Math.exp(-.5*(i/sigma)**2))
   const norm=weights[0]+2*weights.slice(1).reduce((a,b)=>a+b,0)
   const horizontal=new Float32Array(values.length),output=new Float32Array(values.length)
@@ -260,6 +259,57 @@ const TEMMarkers=(()=>{
   }
   return found.sort((a,b)=>b.snr-a.snr).slice(0,512)
  }
+ // On a poorly sampled pattern a weak reflection may fit in one pixel.
+ // Extract compact maxima at several scales and compare the band-pass
+ // response with the local background. Also scan with saturated strokes
+ // masked so their sidelobes do not hide nearby spots.
+ function compactEvidence(image,w,h){
+  const sigmaBeam=Math.max(1,Math.min(w,h)*.023)
+  const beamField=blur(image,w,h,sigmaBeam,Math.ceil(3*sigmaBeam))
+  let center=-1
+  for(let y=Math.ceil(h*.25);y<h*.75;y++)for(let x=Math.ceil(w*.25);x<w*.75;x++){
+   const i=y*w+x
+   if(center<0||beamField[i]>beamField[center])center=i
+  }
+  if(beamField[center]<40)return null
+  const offsets=[1,-1,w,-w,w+1,w-1,-w+1,-w-1],annulus=[]
+  for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){
+   const r2=x*x+y*y
+   if(r2>=5&&r2<=13)annulus.push(y*w+x)
+  }
+  const position=(i,field)=>{
+   const sub=(a,b,c)=>2*b>a+c?Math.max(-.5,Math.min(.5,(c-a)/(2*(2*b-a-c)))):0
+   return [i%w+.5+sub(field[i-1],field[i],field[i+1]),Math.floor(i/w)+.5+sub(field[i-w],field[i],field[i+w])]
+  }
+  const cap=Math.max(38,beamField[center]*.35)
+  const masked=image.map(v=>v>cap?0:v)
+  const reference=[],weak=[]
+  for(const field of [image,masked]){
+   const background=blur(field,w,h,1.35,5)
+   for(const sigma of [.36,.55,.78]){
+    const fine=blur(field,w,h,sigma,Math.ceil(3*sigma)),signal=fine.map((z,i)=>z-background[i])
+    for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+     const i=y*w+x,z=signal[i],value=fine[i]
+     if(z<.35||z<=signal[i-1]||z<signal[i+1]||z<=signal[i-w]||z<signal[i+w]||
+       z<signal[i-w-1]||z<signal[i-w+1]||z<signal[i+w-1]||z<signal[i+w+1])continue
+     if(field===masked&&[0,1,-1,w,-w].some(d=>image[i+d]>cap))continue
+     const samples=annulus.map(d=>field[i+d]).sort((a,b)=>a-b)
+     const median=samples[Math.floor(samples.length/2)],contrast=value-median,tail=samples.at(-3)-median
+     const deviations=samples.slice(3,-3).map(v=>Math.abs(v-median)).sort((a,b)=>a-b)
+     const rawSnr=contrast/Math.max(.45,1.4826*deviations[Math.floor(deviations.length/2)])
+     const wings=annulus.map(d=>Math.abs(signal[i+d])).sort((a,b)=>a-b)
+     const bandSnr=z/Math.max(.31,wings[Math.floor(wings.length*.38)])
+     const drop=offsets.map(d=>value-fine[i+d]).sort((a,b)=>a-b)[1]
+     if(z>=1.1&&contrast>=1.5&&bandSnr>=2.5&&drop>=-.9&&tail<1.6*contrast+1.5)
+      reference.push({point:position(i,signal)})
+     if(contrast>=.65&&(rawSnr>=1.8||bandSnr>=1.85)&&drop>=-.9&&value<38&&
+        (tail<2.7*contrast+3.5||drop>.46*contrast&&contrast>1.5))
+      weak.push({point:position(i,signal),snr:Math.max(rawSnr,bandSnr),detector:'compact'})
+    }
+   }
+  }
+  return {beam:position(center,beamField),reference,weak}
+ }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
   if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
@@ -267,10 +317,9 @@ const TEMMarkers=(()=>{
   const ring=halo(image,w,h)
   const compact=marks.filter(p=>p.asymmetry<1.3||ring&&distance(p,ring)<1.9*ring.r)
   const centers=center(compact,w,h,ring)
-  const origin=centers[0]
-  if(!origin)return {points:[],status:'insufficient'}
-  const net=lattice(origin,compact,size)
-  if(!net)return {points:[],status:'insufficient'}
+  const compactSpots=Math.max(w,h)<=96?compactEvidence(image,w,h):null
+  const origin=centers[0],net=origin&&lattice(origin,compact,size)
+  if(!net)return compactSpots?{points:[],cyclic:{compactSpots},status:'insufficient'}:{points:[],status:'insufficient'}
   const retained=net.matches.map(m=>m.p)
   // Keep strong reflected pairs beside the accepted net as additional observations.
   // They may represent a twin and should remain visible for the phase solver.
@@ -292,7 +341,7 @@ const TEMMarkers=(()=>{
    assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
   const cyclic={centers:[broadBeam(image,w,h),...centers.slice(0,5).map(c=>[c.x,c.y])].filter(Boolean),
    peaks:compact.slice(0,100).map(p=>[p.x,p.y]),faint:faintMaxima(image,w,h),
-   aperture:size<=128?apertureMaxima(image,w,h):[]}
+   aperture:size<=128?apertureMaxima(image,w,h):[],compactSpots}
   return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),cyclic,status:'marked'}
  }
  // Sample large uploads at a bounded working size while keeping the result in
@@ -305,9 +354,11 @@ const TEMMarkers=(()=>{
   context.drawImage(source,0,0,canvas.width,canvas.height)
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
-  const cyclic=result.cyclic&&{centers:result.cyclic.centers.map(original),peaks:result.cyclic.peaks.map(original),
-   faint:result.cyclic.faint.map(r=>({...r,point:original(r.point)})),
-   aperture:result.cyclic.aperture.map(r=>({...r,point:original(r.point)}))}
+  const observations=rows=>rows?.map(r=>({...r,point:original(r.point)}))
+  const compactSpots=result.cyclic?.compactSpots
+  const cyclic=result.cyclic&&{centers:result.cyclic.centers?.map(original),peaks:result.cyclic.peaks?.map(original),
+   faint:observations(result.cyclic.faint),aperture:observations(result.cyclic.aperture),
+   compactSpots:compactSpots&&{beam:original(compactSpots.beam),reference:observations(compactSpots.reference),weak:observations(compactSpots.weak)}}
   return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original),cyclic}
  }
  return {detect,fromImage}
