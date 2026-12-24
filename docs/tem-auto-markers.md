@@ -29,3 +29,16 @@
 В тесте GaN используется область JPEG `(477,240)–(713,474)`, полученного из архива PMC. Скрипт проверяет SHA‑256 `ed540cfef5c8ad9589dba884a1a1042d8d661114deaa955e1cc704c0273ebf1c`. Растр GaN не входит в дистрибутив и артефакты. Снимок Au хранится в `atlas/SAED-AuTwin.jpg`, SHA‑256 `addeac2cf459e1042b40d83ae092d6ed9101d4f3e32fc1e32e050afac697042e`. [Происхождение фрагментов](tem-blind-indexing.md#источники-и-файлы)
 
 `node tools/tem-marker-fixture.cjs` скачивает GaN перед тестированием. Нативный прогон открывает приложение с отключённой сетью, импортирует оба фрагмента и проверяет центр, пятна, индексы и источник координат в CSV. В артефактах GaN отображается только вычисленная разметка.
+
+## Приёмка
+
+Автономные прогоны Edge прошли на русском, английском и упрощённом китайском. В Windows 11 x64 штатный Electron прошёл полный сценарий, включая импорт обоих растров и CSV. Управление клавиатурой и разметка проверены на трёх языках при масштабе 100 % и 150 %.
+
+В пакетах v0.20.0 автодетектор и индексация прошли нативную офлайн-проверку на четырёх платформах. Артефакты содержат отчёт, координаты центров и скриншоты. [Запуск GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51525436704)
+
+| Платформа | Прогон | Артефакт |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51525436704/job/159240763534) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51525436704/job/159240763616) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51525436704/job/159240763547) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51525436704/job/159240763544) | `acceptance-blind-linux-arm64` |

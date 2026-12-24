@@ -66,6 +66,9 @@ module.exports=async function runBlind(page,report,app){
   assert.match(await probable(name).textContent(),new RegExp(expectedMatches+'/'+number))
   await probable(name).click()
   assert.deepEqual(await readMarkers(),markers)
+  const csv=await captureDownload(page,'#blindCsv',app)
+  const rows=csv.trim().split('\n').slice(1)
+  assert(rows.length>number&&rows.every(row=>row.endsWith(',automatic')))
   centers.push(name+' center '+markers[0].map(x=>x.toFixed(2)).join(', ')+', shift '+offset.toFixed(2)+' px')
   return markers
  }
@@ -91,8 +94,6 @@ module.exports=async function runBlind(page,report,app){
  assert.equal(unindexed.length,2)
  const goldReference=await page.evaluate(()=>BlindData.B.points.slice(1))
  assert(goldReference.every(([x,y])=>goldMarkers.slice(1).some(([a,b])=>Math.hypot(x-a,y-b)<2.1)))
- const autoCsv=await captureDownload(page,'#blindCsv',app)
- assert(autoCsv.trim().split('\n').slice(1).every(row=>row.endsWith(',automatic')))
  assert(goldReference.slice(-2).every(([x,y])=>unindexed.some(([a,b])=>Math.hypot(x-a,y-b)<2.1)))
  if(report)await page.screenshot({path:path.join(report,'auto-gold.png'),fullPage:true})
  if(report)await fs.writeFile(path.join(report,'result.txt'),[

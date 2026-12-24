@@ -18,7 +18,7 @@ const path=require('node:path')
      const visible=selector=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length)
      const key=el=>el.id||el.dataset.phase||el.tagName
      return {
-      controls:visible('main button:not(:disabled),main input, main select, main textarea, main summary')
+      controls:visible('main button:not(:disabled),main input:not(:disabled), main select:not(:disabled), main textarea:not(:disabled), main summary')
        .filter(el=>el.checkVisibility({contentVisibilityAuto:true})).map(key),
       bad:visible('main button:not(:disabled),main label').filter(el=>{
        const r=el.getBoundingClientRect()
