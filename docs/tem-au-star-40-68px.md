@@ -24,3 +24,14 @@ Analytics Studio 0.27.0 подтвердила пять доменов Au Σ3 в
 - Офлайн-тест также проверяет штатный импорт PNG в размерах с прежними пропусками, транспонированную версию 40 px и два отрицательных контроля. При удалении внешней серии или её повороте отдельно от опорной серии пять доменов не подтверждаются. В артефактах сохранены таблица всех 402 расчётов `au-star-resolution.csv`, измеренные пятна `au-star-40px-spots.csv`, исходные PNG сценария и скриншот. [Код проверки](../tools/au-star-resolution-smoke.cjs)
 
 Результат относится к двум опубликованным растрам одной частицы и проверенным способам уменьшения. Другие электронограммы могут требовать большего размера и лучшего контраста.
+
+## Приёмка
+
+Каждая из четырёх сборок v0.27.0 воспроизвела 174 из 174 подтверждений без правки координат и отклонила оба отрицательных контроля. Тесты выполнены офлайн в упакованном приложении на целевой архитектуре. [Отчёты, CSV и снимки интерфейса](https://github.com/Morichill/Analytics-Training-/actions/runs/51569623489)
+
+| Платформа | Журнал прогона | Артефакт проверки |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51569623489/job/159385803716) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51569623489/job/159385803720) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51569623489/job/159385803622) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51569623489/job/159385803810) | `acceptance-blind-linux-arm64` |
