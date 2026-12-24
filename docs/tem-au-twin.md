@@ -26,3 +26,14 @@
 При прогоне использованы опубликованные фрагменты с авторскими подписями. Вводились значения калибровки, центры и координаты пятен не редактировались. Для второй работы масштаб связан с известным межплоскостным расстоянием Au, поэтому она проверяет разделение зон, а не идентификацию состава. [Abbondanza и соавторы](https://doi.org/10.1039/D2NA00188H) · [Liu и Weissmüller](https://doi.org/10.1080/21663831.2021.1924305)
 
 Растр первой работы находится в `atlas/SAED-AuTwin.jpg`. Для второй используется страница 5 PDF, растрированная при 180 dpi. Прогоны читают области `(1040,126)–(1313,398)` и `(1040,401)–(1313,675)`. Файл второй работы используется как внешний тест и не распространяется в приложении или в отчётных артефактах. SHA‑256 PDF `3239265e447603dfe848c5287e908c2fa055ce713d2150bbea5b37ce8c4d0630`. [PDF из репозитория TUHH](https://tore.tuhh.de/dspace-cris-server/api/core/bitstreams/5bf5addc-5a2c-448b-9a7c-ed8fcd67862b/content)
+
+## Приёмка
+
+На каждой платформе пакет v0.21.0 открыт нативным Electron без сети. Тест проверил два пятна двойника Au, одно общее отражение, раздельные индексы в CSV и контроль GaN. Прогоны Linux x64 и ARM64 и локальный Windows 11 x64 дополнительно обработали два фрагмента нанопористого Au. В артефактах сохранены журналы и скриншоты. [Запуск GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51536721116)
+
+| Платформа | Прогон | Артефакт |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51536721116/job/159276925494) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51536721116/job/159276925478) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51536721116/job/159276925585) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51536721116/job/159276925500) | `acceptance-blind-linux-arm64` |
