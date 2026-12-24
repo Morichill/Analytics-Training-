@@ -2,6 +2,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const path=require('node:path')
 const captureDownload=require('./capture-download.cjs')
+const checkResolution=require('./au-star-resolution-smoke.cjs')
 
 module.exports=async function runPenta(page,report,app){
  await page.locator('#blindNav').click()
@@ -97,6 +98,7 @@ module.exports=async function runPenta(page,report,app){
   if(report)await page.screenshot({path:path.join(report,'auto-decahedron-markers.png'),fullPage:true})
   proof.push('Published Au decahedron: 5/5 sectors; '+detected+' unique spots including '+shared+' shared; no edited coordinates.')
  }
+ proof.push(await checkResolution(page,report,app,run))
  if(report)await fs.appendFile(path.join(report,'result.txt'),proof.join('\n')+'\n')
  console.log(proof.join(' '))
 }
