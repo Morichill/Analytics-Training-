@@ -24,3 +24,14 @@
 В тесте декаэдра используется страница 3 [авторской копии статьи](https://www.nanophotonics.org/assets/pdfs/paper076.pdf), растрированная при 180 dpi. Область снимка `(424,800)–(724,1101)`, SHA‑256 PDF `36e3ea929fb584e1b038b88307d8a9bc9cc58440e77956cfd9e58ccf683ca422`. Этот растр скачивается для испытаний. На скриншоте и в артефактах остаётся только рассчитанная схема.
 
 Встроенный `atlas/SAED-AuStar.png` — область `(443,248)–(516,321)` из рис. 1e Zhang и соавторов. SHA‑256 фрагмента `16f4fdc6b0913e87fff734b9a3c63b1c773cb5a849359e78fa0771a4b2eb9129`. [Исходный рисунок](https://pmc-oa-opendata.s3.amazonaws.com/PMC8494040.1/d1sc03040j-f1.jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+
+## Приёмка
+
+Все четыре пакета v0.23.0 проверены офлайн в нативном Electron. На каждой платформе тест отличил радиальную картину звездообразной частицы от контрольного снимка с одиночным двойником. Прогоны Linux x64 и ARM64 и локальный Windows 11 x64 дополнительно обработали исходную электронограмму декаэдра. В артефактах сохранены журналы и скриншоты. [Прогоны и артефакты GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51544082191)
+
+| Платформа | Прогон | Артефакт |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51544082191/job/159301035054) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51544082191/job/159301035038) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51544082191/job/159301035176) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51544082191/job/159301035050) | `acceptance-blind-linux-arm64` |
