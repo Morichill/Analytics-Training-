@@ -26,3 +26,14 @@
 ## Происхождение данных
 
 Из страницы 4 PDF извлечён вложенный рисунок Fig. 1 размером 974 × 752 px. В `atlas/SAED-AuStarFull.png` сохранена область `(555,311)–(646,402)`. SHA‑256 PDF `6544b550bbf50086c059472970233ab3d37ef16837f6f49363cddbf27aec95eb`. SHA‑256 вложенного JPEG `a849bee3854b29a7263b290a40def350e1088cbe09416c0a5aacc9ee989dccc0`. SHA‑256 PNG `5f149e2ac71faca2e8bae9f854bda2c02ad9fa9f749e9d58d2d493f9d8fa5446`. [PDF из открытого архива PMC](https://pmc-oa-opendata.s3.amazonaws.com/PMC8494040.1/PMC8494040.1.pdf)
+
+## Приёмка
+
+Все пакеты v0.24.0 прошли нативную офлайн-проверку. На четырёх платформах получены 10 опорных пятен и 7 слабых отражений в пяти доменах. Проверены нулевые результаты поворотных контролей, загрузка растрового файла, встроенный пример и CSV. [Прогоны и артефакты GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51547309566)
+
+| Платформа | Прогон | Артефакт |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51547309566/job/159311481029) | `acceptance-blind-win32-x64` |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51547309566/job/159311481031) | `acceptance-blind-win32-arm64` |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51547309566/job/159311481042) | `acceptance-blind-linux-x64` |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51547309566/job/159311480935) | `acceptance-blind-linux-arm64` |
