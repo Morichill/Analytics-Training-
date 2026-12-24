@@ -4,6 +4,7 @@ const {wavelength}=require('../physics')
 const {readFileSync}=require('node:fs'),{join}=require('node:path')
 const sample=require('../au-star-sample')
 assert.deepEqual(Buffer.from(sample.image.split(',')[1],'base64'),readFileSync(join(__dirname,'..','atlas','SAED-AuStarFull.png')))
+assert.deepEqual(Buffer.from(sample.reduced.split(',')[1],'base64'),readFileSync(join(__dirname,'..','atlas','SAED-AuStar.png')))
 const kv=200,L=500,scale=.08,tolerance=3,lambda=wavelength(kv),a=4.078
 const params={kv,L,scale,tolerance,uncertainty:2}
 const center=[170,160],angle=11
@@ -48,6 +49,23 @@ assert.equal(P.index([center,...guides],{...params,verifyWeak,cyclic:{faint:shif
 assert.equal(P.index([center,...guides],{...params,verifyWeak,cyclic:{faint:faint.concat(shifted)}}).status,'unresolved')
 assert.notEqual(P.index([center,...guides],{...params,verifyWeak,cyclic:{faint:faint.slice(0,6)}}).status,'indexed')
 assert.notEqual(P.index([center,...radial],{...params,verifyWeak,cyclic:{faint}}).status,'indexed')
+
+const smallScale=.28
+function small([x,y]){
+ return [center[0]+(x-center[0])*scale/smallScale,center[1]+(y-center[1])*scale/smallScale]
+}
+const compactGuides=guides.map(small)
+const smallPeaks=faint.slice(0,3).map(p=>({...p,point:small(p.point)}))
+const aperture=faint.map(p=>({...p,point:small(p.point),detector:'aperture'}))
+const smallParams={...params,scale:smallScale,verifyWeak}
+const enhanced=P.index([center,...compactGuides],{...smallParams,cyclic:{faint:smallPeaks,aperture}})
+assert.equal(enhanced.status,'indexed')
+assert.equal(enhanced.detector,'aperture')
+assert.equal(enhanced.rows.filter(r=>r.detector==='aperture').length,4)
+assert.equal(P.index([center,...compactGuides],{...smallParams,cyclic:{faint:[],aperture}}).status,'unresolved')
+const angularClutter=shifted.map(p=>({...p,point:small(p.point),detector:'aperture'}))
+assert.equal(P.index([center,...compactGuides],{...smallParams,
+ cyclic:{faint:smallPeaks,aperture:aperture.concat(angularClutter)}}).status,'unresolved')
 
 const matrix=[[2,0,0],[-2,0,0],[1,1,1],[-1,-1,-1],[1,-1,-1],[-1,1,1],[4,0,0],[-4,0,0]]
 const screen=([h,k,l])=>pos(h/a,(k+l)/(Math.SQRT2*a))

@@ -11,6 +11,7 @@ function blindUI(){
   label('Открыть свой снимок|Open an image|打开本地图像','<input id="blindFile" type="file" accept="image/*">')+
   button('blindDetect','Найти пятна|Detect spots|检测斑点')+
   button('blindStar','Пример · звезда Au|Example · Au star|示例 · 金纳米星')+
+  button('blindStarSmall','Звезда Au · 73 px|Au star · 73 px|金纳米星 · 73 px')+
   heading('Калибровка|Calibration|标定')+number('blindU','U (kV)',200)+number('blindL','L (mm)',500)+
   number('blindScale','mm / px','')+
   number('blindG',T('Линейка, нм⁻¹|Scale bar, nm⁻¹|标尺，nm⁻¹'),'')+
@@ -47,6 +48,7 @@ function blindUI(){
  function status(key){
   el('Status').dataset.state=key
   delete el('Status').dataset.verification
+  delete el('Status').dataset.detector
   el('Status').textContent=T(states[key])
  }
  const kindLabels={
@@ -185,6 +187,7 @@ function blindUI(){
   el('Candidates').replaceChildren()
   el('Status').dataset.state=penta.status
   el('Status').dataset.verification=penta.verification||''
+  el('Status').dataset.detector=penta.detector||''
   const messages={
    indexed:'Пять доменов Au ⟨110⟩ согласуются с циклической моделью.|Five Au ⟨110⟩ domains fit the cyclic model.|五个 Au ⟨110⟩ 晶畴符合循环模型。',
    radial:'Найдены пять радиальных направлений. Нужны внеосевые отражения.|Five radial directions found. Off-axis reflections are needed.|已找到五个径向方向，仍需轴外反射。',
@@ -200,13 +203,14 @@ function blindUI(){
   const verified=penta.verification==='held_out'
   const proof=verified?'<p id="blindPentaProof">'+T('Слабые пятна {200}|Faint {200} spots|弱 {200} 斑点')+
    ' · '+penta.rows.filter(r=>r.evidence==='held_out').length+' · '+T('Поворотные контроли|Rotated controls|旋转对照')+
-   ' · '+penta.controls.join(' / ')+'</p>':''
+   ' · '+penta.controls.join(' / ')+(penta.detector==='aperture'?' · '+
+    T('Апертурная интеграция 3 × 3 px|3 × 3 px aperture integration|3 × 3 px 孔径积分'):'')+'</p>':''
   el('Rows').innerHTML=visible?'<p id="blindPentaInfo">'+penta.supported+'/5 · '+
    penta.rows.length+' '+T('пятен|spots|斑点')+' · '+T('Поправка масштаба|Scale offset|标尺偏移')+' '+penta.offset+' %</p>'+proof+
    '<div class="pentaDomains">'+penta.domains.map(d=>'<span style="border-color:'+domainColors[d.id-1]+'">D'+d.id+
     ' · {200} '+d.axial+' · {111} '+d.offAxis+'</span>').join('')+'</div>'+
    '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>'+group+' · hkl</th><th>Δ (%)</th>'+(verified?'<th>SNR</th>':'')+'</tr></thead><tbody>'+
-   penta.rows.map((r,i)=>'<tr data-penta-row="'+i+'" data-shared="'+(r.assignments.length>1)+'" data-evidence="'+(r.evidence||'')+'"><td>'+(i+1)+'</td>'+
+   penta.rows.map((r,i)=>'<tr data-penta-row="'+i+'" data-shared="'+(r.assignments.length>1)+'" data-evidence="'+(r.evidence||'')+'" data-detector="'+(r.detector||(r.evidence==='held_out'?'peak':''))+'"><td>'+(i+1)+'</td>'+
     r.point.map(x=>'<td>'+x.toFixed(2)+'</td>').join('')+'<td>'+r.assignments.map(a=>'D'+(a.domain+1)+' ('+a.hkl+')').join(' / ')+
     (r.assignments.length>1?' · '+common:'')+'</td><td>'+(r.error*100).toFixed(2)+'</td>'+(verified?'<td>'+(r.snr?.toFixed(1)??'—')+'</td>':'')+'</tr>').join('')+'</tbody></table>':''
   paint()
@@ -248,13 +252,15 @@ function blindUI(){
   const url=URL.createObjectURL(file)
   try{await openImage(url,file.name)}finally{URL.revokeObjectURL(url)}
  }
- el('Star').onclick=async()=>{
+ async function openStar(image,radius,caption){
   el('File').value=''
   el('U').value=200;el('L').value=500;el('Unc').value=2;el('Tolerance').value=3
-  const g=Math.sqrt(3)/phases.Au[0],r=24
-  if(await openImage(AuStarExample.image,'Zhang et al. · Fig. 1e',{G:10*g,Pixels:r,Scale:B.cameraScale(g,r,200,500)}))
+  const g=Math.sqrt(3)/phases.Au[0]
+  if(await openImage(image,caption,{G:10*g,Pixels:radius,Scale:B.cameraScale(g,radius,200,500)}))
    runPenta(true)
  }
+ el('Star').onclick=()=>openStar(AuStarExample.image,24,'Zhang et al. · Fig. 1e')
+ el('StarSmall').onclick=()=>openStar(AuStarExample.reduced,19.1,'Zhang et al. · Fig. 1e · 73 px')
  el('Reveal').onclick=async()=>{
   if(!sample)return
   const ref=el('Reference'),link=document.createElement('a'),id=ticket
@@ -282,9 +288,9 @@ function blindUI(){
  }
  el('Csv').onclick=()=>{
   if(penta&&!el('Csv').disabled){
-   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,marker_source'
+   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,marker_source'
    const rows=penta.rows.map((r,i)=>[penta.status,i+1,...r.point,r.assignments.map(a=>a.domain+1).join('|'),
-    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),markerSource].join(','))
+    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='held_out'?'peak':''),markerSource].join(','))
    return download([header,...rows],'TEM-Au-five-domains.csv')
   }
   if(!result?.candidates.length)return

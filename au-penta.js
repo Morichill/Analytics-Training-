@@ -33,7 +33,7 @@ const AuPenta=(()=>{
   const indices=new Set(rows.map(r=>r.slot))
   return [0,1,2,3,4].filter(i=>indices.has(i)&&indices.has(i+5)).length
  }
- function heldOut(origins,reference,weak,params){
+ function heldOut(origins,reference,weak,aperture,params){
   if(reference.length<9||!weak?.length)return null
   const {kv,L,scale,uncertainty}=params,lambda=wavelength(kv)
   const radius=(g,s)=>L*Math.tan(2*Math.asin(lambda*g/2))/s
@@ -54,11 +54,30 @@ const AuPenta=(()=>{
   }
   if(!best)return null
   const {origin,fittedScale,angle}=best,r=radius(2/a,fittedScale),gate=Math.max(.74,r*.029)
-  const candidates=weak.filter(p=>best.rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.6))
-  const confirmed=slots(candidates,origin,angle,r,gate)
-  const controls=[-12,-6,6,12].map(offset=>slots(candidates,origin,angle+offset,r,gate).length)
-  if(confirmed.length<7||new Set(confirmed.map(p=>p.slot%5)).size!==5||
-     oppositePairs(confirmed)<2||confirmed.length-Math.max(...controls)<3)return null
+  const independent=p=>best.rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.6)
+  const candidates=weak.filter(independent)
+  const offsets=[-12,-6,6,12]
+  const support=(rows,controls)=>rows.length>=7&&new Set(rows.map(p=>p.slot%5)).size===5&&
+   oppositePairs(rows)>=2&&rows.length-Math.max(...controls)>=3
+  const peakMatches=slots(candidates,origin,angle,r,gate)
+  let confirmed=peakMatches,controls=offsets.map(offset=>slots(candidates,origin,angle+offset,r,gate).length)
+  let detector='peak'
+  if(!support(confirmed,controls)){
+   if(r>32||peakMatches.length<3||!aperture?.length)return null
+   const integrated=aperture.filter(independent),pixelGate=Math.max(1.15,gate)
+   const match=(offset)=>{
+    const peaks=slots(candidates,origin,angle+offset,r,gate)
+    const bySlot=new Map(peaks.map(p=>[p.slot,p]))
+    for(const p of slots(integrated,origin,angle+offset,r,pixelGate)){
+     if(!bySlot.has(p.slot)&&peaks.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1))
+      bySlot.set(p.slot,p)
+    }
+    return [...bySlot.values()]
+   }
+   confirmed=match(0);controls=offsets.map(offset=>match(offset).length)
+   if(!support(confirmed,controls)||confirmed.length-Math.max(...controls)<4)return null
+   detector='aperture'
+  }
   function assignments(row,family){
    const target=Math.atan2(origin[1]-row.aim[1],row.aim[0]-origin[0])
    const matches=[]
@@ -77,7 +96,7 @@ const AuPenta=(()=>{
    axial:rows.filter(r=>r.assignments.some(a=>a.domain===i&&a.family==='200')).length,
    offAxis:rows.filter(r=>r.assignments.some(a=>a.domain===i&&a.family==='111')).length
   }))
-  return {...best,rows,domains,status:'indexed',supported:5,pairs:oppositePairs(confirmed),verification:'held_out',controls}
+  return {...best,rows,domains,status:'indexed',supported:5,pairs:oppositePairs(confirmed),verification:'held_out',detector,controls}
  }
  function index(points,{kv,L,scale,tolerance,uncertainty=0,reserve=[],weak=[],cyclic,verifyWeak=false}){
   if(points.length<5||![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||
@@ -99,7 +118,7 @@ const AuPenta=(()=>{
    if(origins.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>2))origins.push(p)
   }
   if(verifyWeak){
-   return heldOut(origins,reference,cyclic?.faint,{kv,L,scale,uncertainty})||{status:'unresolved'}
+   return heldOut(origins,reference,cyclic?.faint,cyclic?.aperture,{kv,L,scale,uncertainty})||{status:'unresolved'}
   }
   const tol=Math.min(5,tolerance+1.5)/100
   const order=[0,-1,1,-.5,.5],scales=uncertainty?order:[0]

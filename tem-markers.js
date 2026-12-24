@@ -223,6 +223,43 @@ const TEMMarkers=(()=>{
   }
   return found.sort((a,b)=>b.snr-a.snr).slice(0,768)
  }
+ // Sum the footprint of a poorly sampled spot before judging its contrast.
+ // The local annulus is winsorized for its noise estimate; a bright tail
+ // still vetoes overlap with a line, label or neighbouring strong peak.
+ function apertureMaxima(image,w,h){
+  const area=new Float32Array(w*h),bg=[]
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+   const r2=dx*dx+dy*dy
+   if(r2>=5&&r2<=15)bg.push(dy*w+dx)
+  }
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=y*w+x
+   area[i]=(image[i-w-1]+2*image[i-w]+image[i-w+1]+2*image[i-1]+4*image[i]+
+    2*image[i+1]+image[i+w-1]+2*image[i+w]+image[i+w+1])/16
+  }
+  function quantile(sorted,p){
+   const index=p*(sorted.length-1),lo=Math.floor(index),hi=Math.ceil(index)
+   return sorted[lo]+(sorted[hi]-sorted[lo])*(index-lo)
+  }
+  const found=[]
+  for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+   const i=y*w+x,value=area[i]
+   if(value<1.6||value<=area[i-1]||value<area[i+1]||value<=area[i-w]||value<area[i+w]||
+    value<area[i-w-1]||value<area[i-w+1]||value<area[i+w-1]||value<area[i+w+1])continue
+   const samples=bg.map(d=>image[i+d]).sort((a,b)=>a-b)
+   const median=quantile(samples,.5),contrast=value-median
+   if(contrast<1.5||quantile(samples,.95)-median>.65*contrast+1.5)continue
+   const lo=quantile(samples,.2),hi=quantile(samples,.8)
+   const bounded=samples.map(v=>Math.max(lo,Math.min(hi,v)))
+   const mean=bounded.reduce((s,v)=>s+v,0)/bounded.length
+   const noise=Math.max(.55,Math.sqrt(bounded.reduce((s,v)=>s+(v-mean)**2,0)/bounded.length))
+   const snr=contrast/noise
+   if(snr<2.5)continue
+   const subpixel=(a,b)=>a+b<2*value?Math.max(-.5,Math.min(.5,(a-b)/(2*(a+b-2*value)))):0
+   found.push({point:[x+.5+subpixel(area[i-1],area[i+1]),y+.5+subpixel(area[i-w],area[i+w])],snr,detector:'aperture'})
+  }
+  return found.sort((a,b)=>b.snr-a.snr).slice(0,512)
+ }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
   if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
@@ -254,7 +291,8 @@ const TEMMarkers=(()=>{
   const weak=filledPeaks(image,w,h,contrast).filter(p=>distance(p,origin)>size*.04&&
    assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
   const cyclic={centers:[broadBeam(image,w,h),...centers.slice(0,5).map(c=>[c.x,c.y])].filter(Boolean),
-   peaks:compact.slice(0,100).map(p=>[p.x,p.y]),faint:faintMaxima(image,w,h)}
+   peaks:compact.slice(0,100).map(p=>[p.x,p.y]),faint:faintMaxima(image,w,h),
+   aperture:size<=128?apertureMaxima(image,w,h):[]}
   return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),cyclic,status:'marked'}
  }
  // Sample large uploads at a bounded working size while keeping the result in
@@ -268,7 +306,8 @@ const TEMMarkers=(()=>{
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
   const cyclic=result.cyclic&&{centers:result.cyclic.centers.map(original),peaks:result.cyclic.peaks.map(original),
-   faint:result.cyclic.faint.map(r=>({...r,point:original(r.point)}))}
+   faint:result.cyclic.faint.map(r=>({...r,point:original(r.point)})),
+   aperture:result.cyclic.aperture.map(r=>({...r,point:original(r.point)}))}
   return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original),cyclic}
  }
  return {detect,fromImage}
