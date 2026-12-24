@@ -45,7 +45,8 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
    let input=raster
    if(variant){
     input=new ImageData(new Uint8ClampedArray(raster.data),size,size)
-    const center=(size-1)/2,turn=12*Math.PI/180
+    const center=(size-1)/2,rotation=variant.startsWith('outer-rotated')
+    const turn=(variant==='outer-rotated-16'?16:12)*Math.PI/180
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
      const dx=x-center,dy=y-center,i=4*(y*size+x)
      if(variant==='transpose'){
@@ -54,7 +55,9 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
      }else if(Math.hypot(dx,dy)>1.07*bar){
       const sx=Math.max(0,Math.min(size-1,Math.round(center+dx*Math.cos(turn)-dy*Math.sin(turn))))
       const sy=Math.max(0,Math.min(size-1,Math.round(center+dy*Math.cos(turn)+dx*Math.sin(turn))))
-      for(let c=0;c<3;c++)input.data[i+c]=variant==='outer-rotated'?raster.data[4*(sy*size+sx)+c]:2
+      const brightAnnotation=x>=size*.47&&y>=size*.76&&Math.min(raster.data[i],raster.data[i+1],raster.data[i+2])>30
+      if(variant!=='annotation-only'||!brightAnnotation)
+       for(let c=0;c<3;c++)input.data[i+c]=rotation?raster.data[4*(sy*size+sx)+c]:2
      }
     }
    }
@@ -68,7 +71,9 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
     status:solution.status,supported:solution.supported??null,
     reference:solution.rows?solution.rows.length-outer.length:null,outer:solution.rows?outer.length:null,
     aperture:solution.rows?outer.filter(r=>r.detector==='aperture').length:null,pairs:solution.pairs??null,
-    controls:solution.controls??null,center:solution.origin??null}
+    measured:outer.filter(r=>r.detector==='sampled').length,
+    controls:solution.controls??null,controlAngles:solution.controlAngles??null,
+    outerAngleOffset:solution.outerAngleOffset??null,center:solution.origin??null}
    if(exportPng){
     canvas.width=canvas.height=size
     ctx.putImageData(input,0,0)

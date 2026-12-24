@@ -47,9 +47,10 @@ const AuPenta=(()=>{
   const lambda=wavelength(kv),project=g=>L*Math.tan(2*Math.asin(lambda*g/2))
   const nominal=project(Math.sqrt(3)/a)/scale,span=uncertainty/100
   if(nominal<8||nominal>21)return null
+  const sampled=nominal<=10.5&&evidence.sampleAperture
   const {beam,reference,weak}=evidence
   const near=reference.filter(p=>Math.abs(Math.hypot(p.point[0]-beam[0],p.point[1]-beam[1])-nominal)<2.6+nominal*span)
-  if(near.length<9)return null
+  if(near.length<(sampled?8:9))return null
   const clampRadius=r=>Math.max(nominal/(1+span),Math.min(nominal/(1-span),r))
   let best
   for(const dy of [-.65,0,.65])for(const dx of [-.65,0,.65])for(const offset of span?[-span,0,span]:[0]){
@@ -81,18 +82,51 @@ const AuPenta=(()=>{
    angle+=Math.round(2*turn/rad)/2
    rows=slots(near,origin,angle+18,radius,1.22,1.22)
   }
-  if(rows.length<9||oppositePairs(rows)<4||Math.hypot(origin[0]-beam[0],origin[1]-beam[1])>1.3||
+  const pairs=oppositePairs(rows)
+  const fullReference=rows.length>=9&&pairs>=4
+  const partialReference=sampled&&rows.length>=8&&pairs>=3&&rows.length-pairs===5
+  if((!fullReference&&!partialReference)||Math.hypot(origin[0]-beam[0],origin[1]-beam[1])>1.3||
      Math.sqrt(rows.reduce((sum,p)=>sum+(p.error*radius)**2,0)/rows.length)>.87)return null
   const fittedScale=project(Math.sqrt(3)/a)/radius,r=project(2/a)/fittedScale
-  const candidates=weak.filter(p=>rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.55))
+  const radialFloor=(r+radius)/2-.1
+  const outside=p=>!sampled||Math.hypot(p.point[0]-origin[0],p.point[1]-origin[1])>=radialFloor
+  const candidates=weak.filter(p=>outside(p)&&rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.55))
   // Limit tangential drift to about half the separation of the nearest
   // 6° control. Allow more radial displacement on a poorly sampled spot.
   const gate=Math.min(.95,r*Math.sin(3*rad)+.035)
   const measure=offset=>slots(candidates,origin,angle+offset,r,1.3,gate,.08)
   const confirmed=measure(0),controls=controlAngles.map(offset=>measure(offset).length)
-  if(!supported(confirmed,controls))return null
-  return finish({origin,fittedScale,angle,rows,offset:+(100*(fittedScale/scale-1)).toFixed(2)},confirmed,controls,'compact')
+  const bestFit={origin,fittedScale,angle,rows,offset:+(100*(fittedScale/scale-1)).toFixed(2)}
+  if(fullReference&&supported(confirmed,controls))return finish(bestFit,confirmed,controls,'compact')
+  return sampled?sampledHeldOut(evidence,bestFit,r,candidates,outside):null
  }
+ // A 6° shift is about one pixel at this radius. Use wider angular
+ // controls and give them the same subpixel angular search as the target.
+ function sampledHeldOut(evidence,best,radius,candidates,outside){
+  const outer=evidence.sampleAperture(best.origin,radius,best.rows).filter(p=>outside(p)&&
+   best.rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>1.45))
+  const peaks=candidates.concat(outer)
+  const controls=[-16,-12,12,16]
+  function trials(offset){
+   const fits=[]
+   for(let delta=-2;delta<=2;delta+=.5){
+    const rows=slots(peaks,best.origin,best.angle+offset+delta,radius,1.35,.87,.08)
+    const score=rows.length-.25*rows.reduce((s,p)=>s+(p.error*radius)**2,0)-.02*delta**2
+    fits.push({rows,score,delta})
+   }
+   return fits
+  }
+  const rotated=controls.map(offset=>Math.max(...trials(offset).map(f=>f.rows.length)))
+  const radialAgreement=rows=>{
+   const offsets=rows.map(({point:[x,y]})=>Math.hypot(x-best.origin[0],y-best.origin[1])-radius).sort((a,b)=>a-b)
+   const middle=(offsets.length-1)/2
+   return Math.abs((offsets[Math.floor(middle)]+offsets[Math.ceil(middle)])/2)<=.35
+  }
+  const target=trials(0).sort((a,b)=>b.score-a.score).find(f=>supported(f.rows,rotated)&&radialAgreement(f.rows))
+  if(!target)return null
+  return {...finish(best,target.rows,rotated,'sampled'),controlAngles:controls,outerAngleOffset:target.delta}
+ }
+
  function heldOut(origins,reference,weak,aperture,params){
   if(reference.length<9||!weak?.length)return null
   const {kv,L,scale,uncertainty}=params,lambda=wavelength(kv)
@@ -140,7 +174,7 @@ const AuPenta=(()=>{
  function finish(best,confirmed,controls,detector){
   const {origin,angle}=best
   function assignments(row,family){
-   const target=Math.atan2(origin[1]-row.aim[1],row.aim[0]-origin[0])
+   const target=(angle+(family==='111'?18:0)+36*row.slot)*rad
    const matches=[]
    for(let domain=0;domain<5;domain++)for(const q of reflections.filter(q=>q.family===family)){
     const direction=(angle+72*domain)*rad+q.angle

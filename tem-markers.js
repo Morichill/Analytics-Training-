@@ -259,6 +259,69 @@ const TEMMarkers=(()=>{
   }
   return found.sort((a,b)=>b.snr-a.snr).slice(0,512)
  }
+ // A faint peak can be a single digitized count above a sloping background.
+ // Regress the Gaussian footprint and a local plane together. Mask bright
+ // annotations and the already registered inner reflections.
+ function sampledAperture(image,w,h,origin,radius,references){
+  const valid=image.map((value,i)=>value<=30&&!references.some(({point:[x,y]})=>
+   Math.hypot(i%w+.5-x,Math.floor(i/w)+.5-y)<1.3)?1:0)
+  const annulus=[]
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+   const r2=dx*dx+dy*dy
+   if(r2>=5&&r2<=15)annulus.push(dy*w+dx)
+  }
+  const found=[]
+  for(const sigma of [.4,.6,.8]){
+   const kernel=[]
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
+    kernel.push({dx,dy,index:dy*w+dx,g:Math.exp(-(dx*dx+dy*dy)/(2*sigma*sigma))})
+   const signal=new Float64Array(w*h),snr=new Float64Array(w*h),contrast=new Float64Array(w*h)
+   for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+    const i=y*w+x,r=Math.hypot(x+.5-origin[0],y+.5-origin[1])
+    if(!valid[i]||r<radius-2.3||r>radius+3.1)continue
+    const ring=annulus.filter(d=>valid[i+d]).map(d=>image[i+d]).sort((a,b)=>a-b)
+    if(ring.length<10)continue
+    const ceiling=Math.max(2*ring[Math.floor(ring.length*.8)],ring[Math.floor(ring.length*.5)]+4)
+    const adjacentCeiling=Math.max(image[i]*1.8,image[i]+2)
+    const samples=[]
+    let n=0,sx=0,sy=0,xx=0,yy=0,xy=0,sv=0,xv=0,yv=0,sg=0,xg=0,yg=0,gg=0,vg=0
+    for(const {dx,dy,index,g} of kernel){
+     const j=i+index,v=image[j]
+     if(!valid[j]||index!==0&&v>Math.min(ceiling,adjacentCeiling))continue
+     samples.push({dx,dy,v,g})
+     n++;sx+=dx;sy+=dy;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy
+     sv+=v;xv+=dx*v;yv+=dy*v;sg+=g;xg+=dx*g;yg+=dy*g;gg+=g*g;vg+=v*g
+    }
+    if(n<12)continue
+    const a=xx-sx*sx/n,b=xy-sx*sy/n,c=yy-sy*sy/n,det=a*c-b*b
+    if(det<=0)continue
+    const plane=(sum,xsum,ysum)=>{
+     const u=xsum-sx*sum/n,v=ysum-sy*sum/n
+     const dx=(c*u-b*v)/det,dy=(a*v-b*u)/det
+     return [(sum-sx*dx-sy*dy)/n,dx,dy]
+    }
+    // Project the footprint away from the nuisance plane before testing it.
+    const [q,qx,qy]=plane(sg,xg,yg),[base,bx,by]=plane(sv,xv,yv)
+    const energy=gg-q*sg-qx*xg-qy*yg
+    if(energy<.21)continue
+    const amplitude=(vg-base*sg-bx*xg-by*yg)/energy
+    const residual=samples.map(({dx,dy,v,g})=>Math.abs(v-base-bx*dx-by*dy-amplitude*(g-q-qx*dx-qy*dy)))
+     .sort((a,b)=>a-b)
+    signal[i]=amplitude*Math.sqrt(energy)
+    snr[i]=signal[i]/Math.max(.35,1.4826*residual[Math.floor(residual.length/2)])
+    contrast[i]=image[i]-base
+   }
+   for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){
+    const i=y*w+x,z=signal[i]
+    if(z<.43||snr[i]<1.45||(contrast[i]<.8&&(contrast[i]<.72||snr[i]<2))||
+       z<=signal[i-1]||z<signal[i+1]||z<=signal[i-w]||z<signal[i+w]||
+       z<signal[i-w-1]||z<signal[i-w+1]||z<signal[i+w-1]||z<signal[i+w+1])continue
+    const sub=(a,b)=>2*z>a+b?Math.max(-.5,Math.min(.5,(b-a)/(2*(2*z-a-b)))):0
+    found.push({point:[x+.5+sub(signal[i-1],signal[i+1]),y+.5+sub(signal[i-w],signal[i+w])],snr:snr[i],detector:'sampled'})
+   }
+  }
+  return found
+ }
  // On a poorly sampled pattern a weak reflection may fit in one pixel.
  // Extract compact maxima at several scales and compare the band-pass
  // response with the local background. Also scan with saturated strokes
@@ -308,7 +371,8 @@ const TEMMarkers=(()=>{
     }
    }
   }
-  return {beam:position(center,beamField),reference,weak}
+  return {beam:position(center,beamField),reference,weak,
+   sampleAperture:(origin,radius,rows)=>sampledAperture(image,w,h,origin,radius,rows)}
  }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
@@ -355,10 +419,10 @@ const TEMMarkers=(()=>{
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
   const observations=rows=>rows?.map(r=>({...r,point:original(r.point)}))
-  const compactSpots=result.cyclic?.compactSpots
   const cyclic=result.cyclic&&{centers:result.cyclic.centers?.map(original),peaks:result.cyclic.peaks?.map(original),
    faint:observations(result.cyclic.faint),aperture:observations(result.cyclic.aperture),
-   compactSpots:compactSpots&&{beam:original(compactSpots.beam),reference:observations(compactSpots.reference),weak:observations(compactSpots.weak)}}
+   // Compact analysis is only built for rasters at their original size.
+   compactSpots:result.cyclic.compactSpots}
   return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original),cyclic}
  }
  return {detect,fromImage}

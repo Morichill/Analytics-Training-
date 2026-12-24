@@ -203,9 +203,11 @@ function blindUI(){
   const verified=penta.verification==='held_out'
   const proof=verified?'<p id="blindPentaProof">'+T('Слабые пятна {200}|Faint {200} spots|弱 {200} 斑点')+
    ' · '+penta.rows.filter(r=>r.evidence==='held_out').length+' · '+T('Поворотные контроли|Rotated controls|旋转对照')+
-   ' · '+penta.controls.join(' / ')+(penta.detector==='aperture'?' · '+
+   ' · '+penta.controls.join(' / ')+(penta.controlAngles?' ('+penta.controlAngles.join('° / ')+'°)':'')+(penta.detector==='aperture'?' · '+
     T('Апертурная интеграция 3 × 3 px|3 × 3 px aperture integration|3 × 3 px 孔径积分'):
-    penta.detector==='compact'?' · '+T('Поиск пятен в нескольких масштабах|Multiscale spot detection|多尺度斑点检测'):'')+'</p>':''
+    penta.detector==='compact'?' · '+T('Поиск пятен в нескольких масштабах|Multiscale spot detection|多尺度斑点检测'):
+    penta.detector==='sampled'?' · '+T('Апертурный поиск с подгонкой фона|Aperture search with background fitting|带局部背景拟合的孔径搜索')+
+     ' · '+T('Поправка азимута внешней серии|Outer-series azimuth offset|外圈方位角偏移')+' '+penta.outerAngleOffset+'°':'')+'</p>':''
   el('Rows').innerHTML=visible?'<p id="blindPentaInfo">'+penta.supported+'/5 · '+
    penta.rows.length+' '+T('пятен|spots|斑点')+' · '+T('Поправка масштаба|Scale offset|标尺偏移')+' '+penta.offset+' %</p>'+proof+
    '<div class="pentaDomains">'+penta.domains.map(d=>'<span style="border-color:'+domainColors[d.id-1]+'">D'+d.id+
@@ -289,9 +291,9 @@ function blindUI(){
  }
  el('Csv').onclick=()=>{
   if(penta&&!el('Csv').disabled){
-   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,marker_source'
+   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,marker_source'
    const rows=penta.rows.map((r,i)=>[penta.status,i+1,...r.point,r.assignments.map(a=>a.domain+1).join('|'),
-    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='held_out'?'peak':''),markerSource].join(','))
+    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,markerSource].join(','))
    return download([header,...rows],'TEM-Au-five-domains.csv')
   }
   if(!result?.candidates.length)return
