@@ -12,7 +12,7 @@ const AuPenta=(()=>{
    family:k===0?'200':'111'})
  }
  const directions=Array.from({length:10},(_,i)=>i*36)
- function slots(points,origin,angle,radius,gate,tangent,weight=0){
+ function slots(points,origin,angle,radius,gate,tangent,weight=0,likelihood){
   const candidates=directions.flatMap((step,i)=>{
    const theta=(angle+step)*rad
    const aim=[origin[0]+radius*Math.cos(theta),origin[1]-radius*Math.sin(theta)]
@@ -22,10 +22,11 @@ const AuPenta=(()=>{
     const x=p.point[0]-aim[0],y=p.point[1]-aim[1],d=Math.hypot(x,y)
     const radial=Math.abs(x*cos+y*sin),angular=Math.abs(y*cos-x*sin)
     if(tangent?(radial>=gate||angular>=tangent):d>=gate)continue
-    const adjusted=(tangent?Math.hypot(radial,angular*gate/tangent):d)-weight*Math.min(p.snr||0,6)
+    const adjusted=likelihood?-likelihood(radial,angular,p):
+     (tangent?Math.hypot(radial,angular*gate/tangent):d)-weight*Math.min(p.snr||0,6)
     if(adjusted<score){winner=p;distance=d;score=adjusted}
    }
-   return winner?[{...winner,slot:i,aim,error:distance/radius}]:[]
+   return winner?[{...winner,slot:i,aim,error:distance/radius,...(likelihood?{response:-score}:{})}]:[]
   })
   const unique=new Set()
   return candidates.sort((a,b)=>a.error-b.error).filter(p=>{
@@ -141,6 +142,63 @@ const AuPenta=(()=>{
   return {...finish(best,target.rows,rotated,'sampled'),controlAngles:controls,outerAngleOffset:target.delta}
  }
 
+ const reverseControls=[-16,-12,12,16]
+ // Each spot contributes at most one unit. A strong but displaced maximum
+ // counts less than an equally strong maximum on the expected ray.
+ const footprintScore=(dr,dt,p)=>Math.exp(-.5*((dr/.58)**2+(dt/.57)**2))*(1-Math.exp(-(p.snr??4)/3))
+ const ringScore=rows=>rows.reduce((sum,row)=>sum+row.response,0)
+ const sectorCount=rows=>new Set(rows.map(p=>p.slot%5)).size
+ function outerFirst(evidence,{kv,L,scale}){
+  if(!evidence?.shiftedApertures)return null
+  const lambda=wavelength(kv),radius=g=>L*Math.tan(2*Math.asin(lambda*g/2))/scale
+  const inner=radius(Math.sqrt(3)/a),outer=radius(2/a)
+  if(inner<6||inner>8.3)return null
+  const {beam,weak}=evidence,reference=evidence.reference.concat(evidence.innerAperture(inner))
+  const measure=(points,origin,angle,r)=>slots(points,origin,angle,r,1.28,.82,0,footprintScore)
+  const complete=rows=>rows.length>=7&&sectorCount(rows)===5&&oppositePairs(rows)>=2
+  const margin=(rows,controls)=>ringScore(rows)-Math.max(...controls.map(ringScore))
+  const hypotheses=[]
+  let strongest=0
+  for(const dy of [-.3,0,.3])for(const dx of [-.3,0,.3]){
+   const origin=[beam[0]+dx,beam[1]+dy],beamPenalty=.6*(dx*dx+dy*dy)
+   const distance=point=>Math.hypot(point[0]-origin[0],point[1]-origin[1])
+   const guides=reference.filter(p=>Math.abs(distance(p.point)-inner)<.4)
+   const aperture=evidence.sampleAperture(origin,outer,guides).concat(evidence.shiftedApertures(origin,outer,guides))
+   const candidates=weak.concat(aperture).filter(p=>distance(p.point)>(inner+outer)/2-.17&&!evidence.onStroke(p.point))
+   for(let angle=0;angle<36;angle+=.5){
+    const rows=measure(candidates,origin,angle,outer),score=ringScore(rows)-beamPenalty
+    strongest=Math.max(strongest,score)
+    if(score>=4.5&&complete(rows))hypotheses.push({origin,angle,candidates,score})
+   }
+  }
+  for(const {origin,angle,candidates,score} of hypotheses.sort((a,b)=>b.score-a.score)){
+   if(strongest-score>.65)break
+   // Freeze the outer fit, then check the inner ring and rule out any
+   // support coming from pixels shared by its bright spots and the outer ring.
+   const rows=measure(reference,origin,angle+18,inner),pairs=oppositePairs(rows)
+   if(rows.length<5||pairs<1||rows.length-pairs<4)continue
+   const innerControls=reverseControls.map(offset=>measure(reference,origin,angle+18+offset,inner))
+   if(ringScore(rows)<3.1||margin(rows,innerControls)<2.5)continue
+   const separate=candidates.filter(p=>rows.every(q=>Math.hypot(p.point[0]-q.point[0],p.point[1]-q.point[1])>=1.65))
+   const confirmed=measure(separate,origin,angle,outer)
+   // At least one local maximum must be visible outside the apertures.
+   if(!complete(confirmed)||ringScore(confirmed)<4.5||!confirmed.some(p=>p.detector==='compact'))continue
+   const errors=confirmed.map(p=>Math.hypot(p.point[0]-origin[0],p.point[1]-origin[1])-outer)
+   const median=values=>{
+    const sorted=values.sort((a,b)=>a-b),mid=(sorted.length-1)/2
+    return (sorted[Math.floor(mid)]+sorted[Math.ceil(mid)])/2
+   }
+   const radialBias=median(errors.slice())
+   if(radialBias<-.14||radialBias>.35||median(errors.map(Math.abs))>.42||median(confirmed.map(p=>p.error*outer))>.55)continue
+   const rotated=reverseControls.map(offset=>measure(separate,origin,angle+offset,outer))
+   const unfiltered=reverseControls.map(offset=>measure(candidates,origin,angle+offset,outer))
+   const outerMargin=margin(confirmed,unfiltered),innerMargin=margin(rows,innerControls)
+   if(margin(confirmed,rotated)<3.2||outerMargin<2.9)continue
+   return {...finish({origin,angle,rows,fittedScale:scale,offset:0},confirmed,rotated.map(r=>r.length),'reverse'),
+    controlAngles:reverseControls,outerMargin,innerMargin}
+  }
+  return null
+ }
  function heldOut(origins,reference,weak,aperture,params){
   if(reference.length<9||!weak?.length)return null
   const {kv,L,scale,uncertainty}=params,lambda=wavelength(kv)
@@ -196,16 +254,17 @@ const AuPenta=(()=>{
    }
    return matches
   }
-  const rows=best.rows.map(row=>({...row,assignments:assignments(row,'111'),evidence:'reference'}))
-   .concat(confirmed.map(row=>({...row,assignments:assignments(row,'200'),evidence:'held_out'})))
-   .sort((a,b)=>a.evidence===b.evidence?a.slot-b.slot:a.evidence==='reference'?-1:1)
+  const reverse=detector==='reverse',innerEvidence=reverse?'held_out':'reference',outerEvidence=reverse?'geometry':'held_out'
+  const rows=best.rows.map(row=>({...row,assignments:assignments(row,'111'),evidence:innerEvidence}))
+   .concat(confirmed.map(row=>({...row,assignments:assignments(row,'200'),evidence:outerEvidence})))
+   .sort((a,b)=>a.evidence===b.evidence?a.slot-b.slot:a.evidence===innerEvidence?-1:1)
    .map((row,id)=>({...row,id}))
   const domains=Array.from({length:5},(_,i)=>({
    id:i+1,angle:angle+72*i,
    axial:rows.filter(r=>r.assignments.some(a=>a.domain===i&&a.family==='200')).length,
    offAxis:rows.filter(r=>r.assignments.some(a=>a.domain===i&&a.family==='111')).length
   }))
-  return {...best,rows,domains,status:'indexed',supported:5,pairs:oppositePairs(confirmed),verification:'held_out',detector,controls}
+  return {...best,rows,domains,status:'indexed',supported:5,pairs:oppositePairs(confirmed),verification:reverse?'inner_held_out':'held_out',detector,controls}
  }
  function index(points,{kv,L,scale,tolerance,uncertainty=0,reserve=[],weak=[],cyclic,verifyWeak=false}){
   const compactSpots=verifyWeak&&cyclic?.compactSpots
@@ -230,7 +289,7 @@ const AuPenta=(()=>{
   if(verifyWeak){
    const params={kv,L,scale,uncertainty}
    return heldOut(origins,reference,cyclic?.faint,cyclic?.aperture,params)||compactHeldOut(compactSpots,params)||
-    {status:points.length<5&&!compactSpots?.innerAperture?'insufficient':'unresolved'}
+    outerFirst(compactSpots,params)||{status:points.length<5&&!compactSpots?.innerAperture?'insufficient':'unresolved'}
   }
   const tol=Math.min(5,tolerance+1.5)/100
   const order=[0,-1,1,-.5,.5],scales=uncertainty?order:[0]

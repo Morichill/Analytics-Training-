@@ -70,7 +70,7 @@
 
 ![Кандидаты при индексации TEM](docs/tem-blind-indexing.png)
 
-Для загруженного снимка центр и пятна определяются автоматически. Поиск проверен без ввода координат на опубликованных электронограммах GaN и Au. [Результаты и скриншот авторазметки](docs/tem-auto-markers.md) · [Подтверждение двойника Au по двум направлениям](docs/tem-au-twin-confirmation.md) · [Несколько двойников Au](docs/tem-au-multiple-twins.md) · [Слабые внеосевые пятна звезды Au](docs/tem-au-star-faint.md) · [Подтверждение на снимке 73 × 73 px](docs/tem-au-star-73px.md) · [Предел уменьшения в v0.26](docs/tem-au-star-resolution.md) · [Распознавание пяти доменов при 40–68 px](docs/tem-au-star-40-68px.md) · [Проверка при 32–39 px](docs/tem-au-star-32-39px.md) · [Распознавание при 24–31 px](docs/tem-au-star-24-31px.md)
+Для загруженного снимка центр и пятна определяются автоматически. Поиск проверен без ввода координат на опубликованных электронограммах GaN и Au. [Результаты и скриншот авторазметки](docs/tem-auto-markers.md) · [Подтверждение двойника Au по двум направлениям](docs/tem-au-twin-confirmation.md) · [Несколько двойников Au](docs/tem-au-multiple-twins.md) · [Слабые внеосевые пятна звезды Au](docs/tem-au-star-faint.md) · [Подтверждение на снимке 73 × 73 px](docs/tem-au-star-73px.md) · [Предел уменьшения в v0.26](docs/tem-au-star-resolution.md) · [Распознавание пяти доменов при 40–68 px](docs/tem-au-star-40-68px.md) · [Проверка при 32–39 px](docs/tem-au-star-32-39px.md) · [Распознавание при 24–31 px](docs/tem-au-star-24-31px.md) · [Независимая проверка по внутренней серии Au](docs/tem-au-star-outer-first.md)
 
 ## Эллиптичность колец TEM
 

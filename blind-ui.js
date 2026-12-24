@@ -194,14 +194,21 @@ function blindUI(){
    insufficient:'Проверьте разметку и калибровку.|Check the markers and calibration.|请检查标记和标定。',
    unresolved:'Недостаточно отражений для пяти доменов.|Too few reflections for a five-domain solution.|反射不足以支持五晶畴解。'
   }
-  el('Status').textContent=penta.verification==='held_out'?
+  const reverse=penta.verification==='inner_held_out'
+  el('Status').textContent=reverse?
+   T('Внешняя серия {200} задала геометрию, независимая серия {111} подтвердила пять доменов Au.|The outer {200} series sets the geometry. The independent {111} series confirms five Au domains.|外圈 {200} 反射确定几何关系，独立的 {111} 反射确认五个 Au 晶畴。'):
+   penta.verification==='held_out'?
    T('Пять доменов Au подтверждены слабой внешней серией.|The faint outer series confirms five Au domains.|弱外环反射支持五个 Au 晶畴。'):
    verifyWeak&&penta.status!=='insufficient'?T('У слабых пятен недостаточно независимой опоры.|The faint spots lack independent support.|弱斑点缺少独立证据。'):T(messages[penta.status])
   const visible=penta.status==='indexed'||penta.status==='radial'
   el('Csv').disabled=!visible
   const group=T('Группа|Domain|晶畴'),common=T(kindLabels.shared)
-  const verified=penta.verification==='held_out'
-  const proof=verified?'<p id="blindPentaProof">'+T('Слабые пятна {200}|Faint {200} spots|弱 {200} 斑点')+
+  const verified=reverse||penta.verification==='held_out'
+  const proof=reverse?'<p id="blindPentaProof">'+
+   T('Геометрия {200}|{200} geometry|{200} 几何拟合')+' · '+penta.rows.filter(r=>r.evidence==='geometry').length+' · '+
+   T('Независимые пятна {111}|Independent {111} spots|独立 {111} 斑点')+' · '+penta.rows.filter(r=>r.evidence==='held_out').length+' · '+
+   T('Преимущество над поворотными контролями ({200} / {111})|Score margins over rotated controls ({200} / {111})|相对旋转对照的得分差（{200} / {111}）')+
+   ' · '+penta.outerMargin.toFixed(2)+' / '+penta.innerMargin.toFixed(2)+'</p>':verified?'<p id="blindPentaProof">'+T('Слабые пятна {200}|Faint {200} spots|弱 {200} 斑点')+
    ' · '+penta.rows.filter(r=>r.evidence==='held_out').length+' · '+T('Поворотные контроли|Rotated controls|旋转对照')+
    ' · '+penta.controls.join(' / ')+(penta.controlAngles?' ('+penta.controlAngles.join('° / ')+'°)':'')+(penta.detector==='aperture'?' · '+
     T('Апертурная интеграция 3 × 3 px|3 × 3 px aperture integration|3 × 3 px 孔径积分'):
@@ -213,7 +220,7 @@ function blindUI(){
    '<div class="pentaDomains">'+penta.domains.map(d=>'<span style="border-color:'+domainColors[d.id-1]+'">D'+d.id+
     ' · {200} '+d.axial+' · {111} '+d.offAxis+'</span>').join('')+'</div>'+
    '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>'+group+' · hkl</th><th>Δ (%)</th>'+(verified?'<th>SNR</th>':'')+'</tr></thead><tbody>'+
-   penta.rows.map((r,i)=>'<tr data-penta-row="'+i+'" data-shared="'+(r.assignments.length>1)+'" data-evidence="'+(r.evidence||'')+'" data-detector="'+(r.detector||(r.evidence==='held_out'?'peak':''))+'"><td>'+(i+1)+'</td>'+
+   penta.rows.map((r,i)=>'<tr data-penta-row="'+i+'" data-shared="'+(r.assignments.length>1)+'" data-evidence="'+(r.evidence||'')+'" data-detector="'+(r.detector||(r.evidence==='geometry'||r.evidence==='held_out'&&penta.verification!=='inner_held_out'?'peak':''))+'"><td>'+(i+1)+'</td>'+
     r.point.map(x=>'<td>'+x.toFixed(2)+'</td>').join('')+'<td>'+r.assignments.map(a=>'D'+(a.domain+1)+' ('+a.hkl+')').join(' / ')+
     (r.assignments.length>1?' · '+common:'')+'</td><td>'+(r.error*100).toFixed(2)+'</td>'+(verified?'<td>'+(r.snr?.toFixed(1)??'—')+'</td>':'')+'</tr>').join('')+'</tbody></table>':''
   paint()
@@ -291,9 +298,9 @@ function blindUI(){
  }
  el('Csv').onclick=()=>{
   if(penta&&!el('Csv').disabled){
-   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,marker_source'
+   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,outer_score_margin,inner_score_margin,marker_source'
    const rows=penta.rows.map((r,i)=>[penta.status,i+1,...r.point,r.assignments.map(a=>a.domain+1).join('|'),
-    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,markerSource].join(','))
+    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='geometry'||r.evidence==='held_out'&&penta.verification!=='inner_held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,penta.outerMargin,penta.innerMargin,markerSource].join(','))
    return download([header,...rows],'TEM-Au-five-domains.csv')
   }
   if(!result?.candidates.length)return

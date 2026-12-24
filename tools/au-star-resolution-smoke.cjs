@@ -9,10 +9,10 @@ const algorithms=['area','triangle','nearest']
 const sources=[
  {file:'SAED-AuStarFull.png',size:91,radius:24,
   sha256:'5f149e2ac71faca2e8bae9f854bda2c02ad9fa9f749e9d58d2d493f9d8fa5446',
-  unresolved:{nearest:[24,27,28,29]}},
+  unresolved:{}},
  {file:'SAED-AuStar.png',size:73,radius:19.1,
   sha256:'16f4fdc6b0913e87fff734b9a3c63b1c773cb5a849359e78fa0771a4b2eb9129',
-  unresolved:{triangle:[27],nearest:[24,25,27,30]}}
+  unresolved:{triangle:[27],nearest:[27]}}
 ]
 const indexed=row=>row.status==='indexed'
 
@@ -31,9 +31,14 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
    assert.equal(indexed(row),expected,spec.file+' '+row.algorithm+' '+row.size+' px: '+row.status)
    if(indexed(row)){
     const sampled=row.detector==='sampled'
-    assert(row.supported===5&&row.reference>=(row.size<32?7:sampled?8:9)&&row.outer>=7&&row.pairs>=2&&
-     row.outer-Math.max(...row.controls)>=(row.detector==='aperture'?4:3))
-    if(sampled)assert.deepEqual(row.controlAngles,[-16,-12,12,16])
+    assert(row.supported===5&&row.outer>=7&&row.pairs>=2)
+    if(row.detector==='reverse'){
+     assert(row.size<32&&row.reference>=5&&row.outerMargin>=2.9&&row.innerMargin>=2.5)
+    }else{
+     assert(row.reference>=(row.size<32?7:sampled?8:9)&&
+      row.outer-Math.max(...row.controls)>=(row.detector==='aperture'?4:3))
+    }
+    if(sampled||row.detector==='reverse')assert.deepEqual(row.controlAngles,[-16,-12,12,16])
    }
   }
   matrix.push(...series.map(row=>({source:spec.file,sha256:spec.sha256,...row})))
@@ -48,7 +53,7 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
  assert.equal(matrix.length,402)
  assert.equal(matrix.filter(row=>row.size>=32&&row.size<=39).length,48)
  assert.equal(controls.length,480)
- assert.equal(matrix.filter(row=>row.size>=24&&row.size<=31&&indexed(row)).length,39)
+ assert.equal(matrix.filter(row=>row.size>=24&&row.size<=31&&indexed(row)).length,46)
  const target=matrix.filter(row=>row.size>=40&&row.size<=68)
  assert.equal(target.length,174)
  assert(target.some(row=>row.markers===0&&row.detector==='compact'))
@@ -98,7 +103,7 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
 
  if(report){
   const columns=['source','sha256','algorithm','size','bar','variant','status','detector','markers','supported','reference','outer',
-   'aperture','measured','pairs','controls','controlAngles','outerAngleOffset','center']
+   'aperture','measured','pairs','controls','controlAngles','outerAngleOffset','outerMargin','innerMargin','center']
   const table=cells=>[columns.join(','),...cells.map(row=>columns.map(name=>Array.isArray(row[name])?row[name].join('|'):row[name]).join(','))].join('\n')+'\n'
   await fs.writeFile(path.join(report,'au-star-resolution.csv'),table(matrix))
   await fs.writeFile(path.join(report,'au-star-32-39-controls.csv'),table(controls.filter(row=>row.size>=32)))
@@ -136,7 +141,7 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   variants:['outer-rotated-16']})
  const tinyNames=['jpeg-nearest-24','jpeg-nearest-24-outer-rotated-16','jpeg-area-24','jpeg-area-24-outer-rotated-16']
  const measured=tiny[2]
- assert.deepEqual(tiny.map(indexed),[false,false,true,false])
+ assert.deepEqual(tiny.map(indexed),[true,false,true,false])
  assert.deepEqual([measured.detector,measured.reference,measured.outer,measured.pairs,measured.controls],
   ['sampled',10,8,3,[0,1,0,0]])
  for(const [index,row] of tiny.entries())if(row!==measured)await importRow(row,tinyNames[index])
@@ -156,5 +161,31 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   await fs.writeFile(path.join(report,'au-star-24px-spots.csv'),tinyCsv)
   await page.screenshot({path:path.join(report,'auto-star-faint-spots-24px.png'),fullPage:true})
  }
- return 'Au star 24–31 px: 39/48 confirmed without editing markers; area 16/16, triangle 15/16, nearest 8/16. All 192 negative controls rejected. 32–39 px: 48/48. 40–68 px: 174/174.'
+ const limits=await page.evaluate(scan,{...reduced,algorithms:['triangle','nearest'],sizes:[27],exportPng:true})
+ for(const row of limits){
+  assert.equal(row.status,'unresolved')
+  await importRow(row,'jpeg-'+row.algorithm+'-27')
+ }
+ const [reverse]=await page.evaluate(scan,{...full,algorithms:['nearest'],sizes:[24],exportPng:true})
+ assert.deepEqual([reverse.detector,reverse.reference,reverse.outer,reverse.pairs],['reverse',5,8,3])
+ await importRow(reverse,'pdf-nearest-24')
+ assert.equal(await page.inputValue('#blindPoints'),'')
+ assert.equal(await page.locator('#blindRows tr[data-evidence="geometry"]').count(),8)
+ assert.equal(await page.locator('#blindRows tr[data-evidence="held_out"]').count(),5)
+ assert.equal(await page.locator('#blindStatus').getAttribute('data-verification'),'inner_held_out')
+ const reverseCsv=await captureDownload(page,'#blindCsv',app)
+ const [reverseHeader,...reverseSpots]=reverseCsv.trim().split('\n').map(line=>line.split(','))
+ const reverseCol=name=>reverseHeader.indexOf(name)
+ const geometry=reverseSpots.filter(row=>row[reverseCol('evidence')]==='geometry')
+ assert.equal(reverseSpots.length,13)
+ assert.equal(geometry.length,8)
+ assert.equal(new Set(geometry.map(row=>row[reverseCol('domains')])).size,5)
+ assert(reverseSpots.every(row=>row[reverseCol('marker_source')]==='automatic'&&
+  +row[reverseCol('outer_score_margin')]>=2.9&&+row[reverseCol('inner_score_margin')]>=2.5&&
+  Math.hypot(+row[reverseCol('center_x_px')]-reverse.center[0],+row[reverseCol('center_y_px')]-reverse.center[1])<.001))
+ if(report){
+  await fs.writeFile(path.join(report,'au-star-24px-outer-first-spots.csv'),reverseCsv)
+  await page.screenshot({path:path.join(report,'auto-star-outer-first-24px.png'),fullPage:true})
+ }
+ return 'Au star 24–31 px: 46/48 confirmed without editing markers; area 16/16, triangle 15/16, nearest 15/16. All 192 negative controls rejected. 32–39 px: 48/48. 40–68 px: 174/174.'
 }

@@ -264,7 +264,7 @@ const TEMMarkers=(()=>{
  // A faint peak can be a single digitized count above a sloping background.
  // Regress the Gaussian footprint and a local plane together. Mask bright
  // annotations and the already registered inner reflections.
- function sampledAperture(image,w,h,origin,radius,references,strong=false){
+ function sampledAperture(image,w,h,origin,radius,references,strong=false,shiftX=0,shiftY=0){
   const valid=image.map((value,i)=>(strong||value<=30)&&!references.some(({point:[x,y]})=>
    Math.hypot(i%w+.5-x,Math.floor(i/w)+.5-y)<1.3)?1:0)
   const annulus=[]
@@ -272,11 +272,11 @@ const TEMMarkers=(()=>{
    const r2=dx*dx+dy*dy
    if(r2>=5&&r2<=15)annulus.push(dy*w+dx)
   }
-  const found=[]
-  for(const sigma of [.4,.6,.8]){
+  const found=[],shifted=shiftX!==0||shiftY!==0
+  for(const sigma of shifted?[.55,.75]:[.4,.6,.8]){
    const kernel=[]
    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
-    kernel.push({dx,dy,index:dy*w+dx,g:Math.exp(-(dx*dx+dy*dy)/(2*sigma*sigma))})
+    kernel.push({dx,dy,index:dy*w+dx,g:Math.exp(-((dx-shiftX)**2+(dy-shiftY)**2)/(2*sigma*sigma))})
    const signal=new Float64Array(w*h),snr=new Float64Array(w*h),contrast=new Float64Array(w*h)
    for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
     const i=y*w+x,r=Math.hypot(x+.5-origin[0],y+.5-origin[1])
@@ -311,23 +311,49 @@ const TEMMarkers=(()=>{
      .sort((a,b)=>a-b)
     signal[i]=amplitude*Math.sqrt(energy)
     snr[i]=signal[i]/Math.max(.35,1.4826*residual[Math.floor(residual.length/2)])
-    contrast[i]=image[i]-base
+    contrast[i]=shifted?amplitude:image[i]-base
    }
    for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){
     const i=y*w+x,z=signal[i]
-    if((strong&&(z<2||snr[i]<2.5))||z<.43||snr[i]<1.45||(contrast[i]<.8&&(contrast[i]<.72||snr[i]<2))||
+    if((strong&&(z<2||snr[i]<2.5))||z<.43||snr[i]<1.45||(contrast[i]<.8&&(contrast[i]<(shifted?.53:.72)||snr[i]<2))||
        z<=signal[i-1]||z<signal[i+1]||z<=signal[i-w]||z<signal[i+w]||
        z<signal[i-w-1]||z<signal[i-w+1]||z<signal[i+w-1]||z<signal[i+w+1])continue
     const sub=(a,b)=>2*z>a+b?Math.max(-.5,Math.min(.5,(b-a)/(2*(2*z-a-b)))):0
-    found.push({point:[x+.5+sub(signal[i-1],signal[i+1]),y+.5+sub(signal[i-w],signal[i+w])],snr:snr[i],detector:'sampled'})
+    const point=shifted?[x+.5+shiftX,y+.5+shiftY]:[x+.5+sub(signal[i-1],signal[i+1]),y+.5+sub(signal[i-w],signal[i+w])]
+    found.push({point,snr:snr[i],detector:shifted?'subpixel':'sampled'})
    }
   }
   return found
+ }
+ function brightStrokes(image,w,h){
+  const seen=new Uint8Array(w*h),blocked=[]
+  for(let i=0;i<image.length;i++){
+   if(image[i]<30||seen[i])continue
+   const pixels=[i]
+   seen[i]=1
+   let x0=w,x1=0,y0=h,y1=0
+   for(const p of pixels){
+    const x=p%w,y=Math.floor(p/w)
+    x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+     const j=p+dy*w+dx
+     if(x+dx<0||x+dx>=w||y+dy<0||y+dy>=h||image[j]<30||seen[j])continue
+     seen[j]=1
+     pixels.push(j)
+    }
+   }
+   const width=x1-x0+1,height=y1-y0+1
+   const span=Math.max(width,height),thickness=Math.min(width,height)
+   if(span>=4||span>=3&&thickness===1)blocked.push(...pixels.map(p=>[p%w+.5,Math.floor(p/w)+.5]))
+  }
+  return ([x,y])=>blocked.some(([u,v])=>Math.hypot(x-u,y-v)<1.15)
  }
  // On a poorly sampled pattern a weak reflection may fit in one pixel.
  // Extract compact maxima at several scales and compare the band-pass
  // response with the local background. Also scan with saturated strokes
  // masked so their sidelobes do not hide nearby spots.
+ // Bright connected strokes can masquerade as spots at the edge of a
+ // printed annotation. Short, compact bright clusters remain usable.
  function compactEvidence(image,w,h){
   const sigmaBeam=Math.max(1,Math.min(w,h)*.023)
   const beamField=blur(image,w,h,sigmaBeam,Math.ceil(3*sigmaBeam))
@@ -375,7 +401,14 @@ const TEMMarkers=(()=>{
   }
   const beam=position(center,beamField)
   const evidence={beam,reference,weak,sampleAperture:(origin,radius,rows)=>sampledAperture(image,w,h,origin,radius,rows)}
-  if(Math.min(w,h)<32)evidence.innerAperture=radius=>sampledAperture(image,w,h,beam,radius,[],true)
+  if(Math.min(w,h)<32){
+   evidence.onStroke=brightStrokes(image,w,h)
+   evidence.innerAperture=radius=>sampledAperture(image,w,h,beam,radius,[],true)
+   // Reposition the footprint over the same sensor samples. This can
+   // distinguish a weak reflection shared by adjacent pixels.
+   evidence.shiftedApertures=(origin,radius,rows)=>[[0,.5],[.5,0],[.5,.5]].flatMap(([x,y])=>
+    sampledAperture(image,w,h,origin,radius,rows,false,x,y))
+  }
   return evidence
  }
  function detect(raster,contrast=7){

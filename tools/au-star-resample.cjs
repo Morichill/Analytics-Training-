@@ -66,13 +66,15 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
     kv,L,scale:BlindTEM.cameraScale(g111/10,bar,kv,L),tolerance:3,uncertainty:2,verifyWeak:true,
     reserve:detected.reserve,weak:detected.weak,cyclic:detected.cyclic
    })
-   const outer=solution.rows?.filter(r=>r.evidence==='held_out')||[]
+   const outerEvidence=solution.verification==='inner_held_out'?'geometry':'held_out'
+   const outer=solution.rows?.filter(r=>r.evidence===outerEvidence)||[]
    const row={algorithm,size,bar,variant,markers:detected.points.length,detector:solution.detector??null,
     status:solution.status,supported:solution.supported??null,
     reference:solution.rows?solution.rows.length-outer.length:null,outer:solution.rows?outer.length:null,
     aperture:solution.rows?outer.filter(r=>r.detector==='aperture').length:null,pairs:solution.pairs??null,
     measured:outer.filter(r=>r.detector==='sampled').length,
     controls:solution.controls??null,controlAngles:solution.controlAngles??null,
+    outerMargin:solution.outerMargin??null,innerMargin:solution.innerMargin??null,
     outerAngleOffset:solution.outerAngleOffset??null,center:solution.origin??null}
    if(exportPng){
     canvas.width=canvas.height=size
