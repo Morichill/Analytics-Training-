@@ -170,6 +170,25 @@ const TEMMarkers=(()=>{
   }
   return best
  }
+ // Look for filled local maxima on a shorter scale than the background
+ // filter. A circled reflection can remain brighter than its immediate
+ // surroundings even if the drawn circle dominates the larger Gaussian window.
+ function filledPeaks(image,w,h,contrast){
+  const size=Math.min(w,h),sigma=Math.max(.65,size*.0022)
+  const fine=blur(image,w,h,sigma),r=Math.max(2,Math.round(size*.0078))
+  const directions=Array.from({length:8},(_,i)=>[Math.round(r*Math.cos(i*Math.PI/4)),Math.round(r*Math.sin(i*Math.PI/4))])
+  const found=[]
+  for(let y=r;y<h-r;y++)for(let x=r;x<w-r;x++){
+   const i=y*w+x,value=fine[i]
+   if(value<25||value<=fine[i-1]||value<fine[i+1]||value<=fine[i-w]||value<fine[i+w]||
+    value<fine[i-w-1]||value<fine[i-w+1]||value<fine[i+w-1]||value<fine[i+w+1])continue
+   const drops=directions.map(([dx,dy])=>value-fine[i+dy*w+dx]).sort((a,b)=>a-b)
+   if(drops[0]<contrast||drops[3]<2*contrast||drops[0]<.24*drops[3])continue
+   const subpixel=(a,b)=>Math.max(-.5,Math.min(.5,(a-b)/(2*(a+b-2*value))))
+   found.push({x:x+.5+subpixel(fine[i-1],fine[i+1]),y:y+.5+subpixel(fine[i-w],fine[i+w]),score:drops[3]})
+  }
+  return found.sort((a,b)=>b.score-a.score).slice(0,768)
+ }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
   if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
@@ -198,7 +217,9 @@ const TEMMarkers=(()=>{
   const points=[[origin.x,origin.y],...assigned.map(p=>[p.x,p.y])]
   const reserve=marks.filter(p=>p.asymmetry<1.6&&p.score>=.25*marks[0].score&&
    distance(p,origin)>size*.04&&assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
-  return {points,reserve:reserve.map(p=>[p.x,p.y]),status:'marked'}
+  const weak=filledPeaks(image,w,h,contrast).filter(p=>distance(p,origin)>size*.04&&
+   assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
+  return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),status:'marked'}
  }
  // Sample large uploads at a bounded working size while keeping the result in
  // original pixel coordinates so the user's reciprocal scale stays valid.
@@ -210,7 +231,7 @@ const TEMMarkers=(()=>{
   context.drawImage(source,0,0,canvas.width,canvas.height)
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
-  return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original)}
+  return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original)}
  }
  return {detect,fromImage}
 })()

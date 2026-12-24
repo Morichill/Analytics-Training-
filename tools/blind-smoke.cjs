@@ -72,8 +72,9 @@ module.exports=async function runBlind(page,report,app){
   assert(rows.length>number&&rows.every(row=>row[col('marker_source')]==='automatic'))
   if(name==='Au'){
    const twin=rows.filter(row=>row[col('phase')]==='Au'&&row[col('domain')]==='twin')
-   assert.equal(twin.length,2)
-   assert(twin.every(row=>row[col('twin_hkl')]&&row[col('twin_status')]==='pair'&&!row[col('hkl')]))
+   assert.equal(twin.length,3)
+   assert.equal(twin.filter(row=>row[col('twin_held_out')]==='true').length,1)
+   assert(twin.every(row=>row[col('twin_hkl')]&&row[col('twin_status')]==='indexed'&&row[col('twin_directions')]==='2'&&!row[col('hkl')]))
   }
   centers.push(name+' center '+markers[0].map(x=>x.toFixed(2)).join(', ')+', shift '+offset.toFixed(2)+' px')
   return markers
@@ -95,10 +96,15 @@ module.exports=async function runBlind(page,report,app){
  if(report)await page.screenshot({path:path.join(report,'auto-gan-markers.png'),fullPage:true})
  const file=path.join(__dirname,'..','atlas','SAED-AuTwin.jpg')
  const goldMarkers=await checkAutomatic(file,'Au',10,155.5,8,10,[187.9,182.5])
- assert.equal(await page.locator('#blindTwin').getAttribute('data-state'),'pair')
+ assert.equal(await page.locator('#blindTwin').getAttribute('data-state'),'indexed')
  const twinMarkers=await page.locator('#blindRows tbody tr[data-domain="twin"]').evaluateAll(rows=>
   rows.map(row=>[+row.cells[1].textContent,+row.cells[2].textContent]))
- assert.equal(twinMarkers.length,2)
+ assert.equal(twinMarkers.length,3)
+ assert.match(await page.locator('#blindTwin').textContent(),/22\.0°/)
+ const held=page.locator('#blindRows tr[data-held-out="true"]')
+ assert.equal(await held.count(),1)
+ assert.equal((await held.locator('td').nth(4).textContent()).split(' ').map(Number).map(Math.abs).sort().join(' '),'1 3 3')
+ assert(Math.hypot(+await held.locator('td').nth(1).textContent()-51,+await held.locator('td').nth(2).textContent()-88.5)<1)
  assert.equal(await page.locator('#blindRows tbody tr[data-domain="shared"]').count(),1)
  const goldReference=await page.evaluate(()=>BlindData.B.points.slice(1))
  assert(goldReference.every(([x,y])=>goldMarkers.slice(1).some(([a,b])=>Math.hypot(x-a,y-b)<2.1)))
@@ -108,7 +114,7 @@ module.exports=async function runBlind(page,report,app){
  if(report)await fs.writeFile(path.join(report,'result.txt'),[
   'Analytics Studio '+await page.locator('.version').textContent(),
   os.version()+' · '+process.arch,
-  'Offline: independent scale bars, raw GaN 18/18, raw Au 8 matrix, 2 exclusive Σ3 twin, one matrix spot shared with Σ3. No marker coordinates were entered.',
+  'Offline: independent scale bars, raw GaN 18/18, raw Au 8 matrix, 3 exclusive Σ3 twin in 2 independent directions (22.0 deg), one shared matrix spot. No marker coordinates were entered.',
   ...centers,
   ...npg,
   'Alternative phases, hidden reference, keyboard indexing, image import, scale bar and CSV passed.'

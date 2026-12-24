@@ -37,21 +37,23 @@ const AuTwin=(()=>{
   }
   return best
  }
- function index(points,fit,{kv,tolerance,L,reserve=[]}){
+ function index(points,fit,{kv,tolerance,L,reserve=[],weak=[]}){
   if(fit?.name!=='Au'||fit.count<4||points.length+reserve.length-fit.count<3)return {status:'insufficient',variants:[]}
   const [a,type]=phases.Au,lambda=wavelength(kv),[cx,cy]=points[0],tol=Math.min(tolerance+2.5,6)/100
-  const observed=points.slice(1).concat(reserve).map(([x,y],id)=>{
+  const measure=([x,y],id)=>{
    const dx=x-cx,dy=cy-y,r=Math.hypot(dx,dy)
    const g=2*Math.sin(Math.atan(r*fit.fittedScale/L)/2)/lambda
    return {id,x:r?dx*g/r:0,y:r?dy*g/r:0,g,point:[x,y],reserve:id>=points.length-1}
-  })
+  }
+  const observed=points.slice(1).concat(reserve).map(measure)
+  const validation=weak.map((point,i)=>measure(point,observed.length+i))
   const frame=fitFrame(observed,fit),main=new Map(fit.rows.map(row=>[row.id,hkl(row)]))
-  function nearest(vector,axis,g){
+  function nearest(vector,axis,g,limit=tol){
    const indices=vector.map(x=>Math.round(x*a))
    if(!g||!indices.some(Boolean)||indices.some(x=>Math.abs(x)>10)||
       dot(indices,axis)||!allowed(type,...indices))return null
    const err=norm(vector.map((x,i)=>x-indices[i]/a))/g
-   return err<=tol?{indices,err}:null
+   return err<=limit?{indices,err}:null
   }
   const variants=[]
   for(const normal of normals){
@@ -74,13 +76,31 @@ const AuTwin=(()=>{
    const inverse=row=>row.indices.map(x=>-x).join(' ')
    const rows=[...exclusive.values()].filter(r=>!r.reserve||!observedDirections.has(unsigned(r.indices))||
     exclusive.get(inverse(r))&&!exclusive.get(inverse(r)).reserve)
-   const directions=new Set(rows.map(r=>unsigned(r.indices))).size
    const opposite=rows.some(row=>rows.some(r=>r.hkl===inverse(row)))
+   const independent=(a,b)=>Math.abs(dot(unit(a),unit(b)))<Math.cos(15*Math.PI/180)
+   const distinct=()=>rows.reduce((basis,row)=>basis.every(r=>independent(r.indices,row.indices))?[...basis,row]:basis,[])
+   const seedDirections=distinct().length
    // An opposite pair supports one direction. Require overlap with the matrix
    // pattern in this case, and report it separately from independent evidence.
-   if(rows.length<2||directions<2&&!(opposite&&shared.length)||rows.every(r=>r.reserve)&&!(opposite&&shared.length))continue
+   if(rows.length<2||seedDirections<2&&!(opposite&&shared.length)||rows.every(r=>r.reserve)&&!(opposite&&shared.length))continue
+   if(seedDirections===1&&opposite&&shared.length){
+    // Search a held-out direction using only filled maxima measured from the
+    // image. The center, calibration and orientation are fixed by prior data.
+    const limit=Math.min(.022,tol*.55),seed=rows[0].indices
+    const alternatives=[]
+    for(const o of validation){
+     const matrix=frame.convert(o),match=nearest(mirror(matrix,normal),axis,o.g,limit)
+     if(!match||Math.max(...match.indices.map(Math.abs))>4||!independent(seed,match.indices)||
+        nearest(matrix,fit.axis,o.g)||rows.some(row=>norm(row.point.map((v,i)=>v-o.point[i]))<2))continue
+     alternatives.push({...match,id:o.id,hkl:match.indices.join(' '),d:1/o.g,point:o.point,reserve:true,heldOut:true})
+    }
+    alternatives.sort((a,b)=>a.err-b.err)
+    if(alternatives.length)rows.push(alternatives[0])
+   }
+   const basis=distinct(),directions=basis.length
+   const angle=directions>1?Math.acos(Math.min(1,Math.abs(dot(unit(basis[0].indices),unit(basis[1].indices)))))*180/Math.PI:0
    const error=100*Math.sqrt(rows.reduce((sum,r)=>sum+r.err*r.err,0)/rows.length)
-   variants.push({normal,axis,rows,shared,directions,error})
+   variants.push({normal,axis,rows,shared,directions,angle,error})
   }
   variants.sort((a,b)=>b.rows.length-a.rows.length||a.error-b.error)
   if(!variants.length)return {status:'unresolved',variants}

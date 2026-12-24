@@ -32,7 +32,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[]
+ let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[]
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -107,11 +107,12 @@ function blindUI(){
     unresolved:'Дополнительные пятна не дали устойчивого решения Σ3.|The extra spots did not support a stable Σ3 solution.|额外斑点不足以支持稳定的 Σ3 解。',
     ambiguous:'Подходят несколько вариантов Σ3.|Several Σ3 variants fit.|有多个 Σ3 变体符合。',
     pair:'Одна противоположная пара. Гипотеза Σ3.|One opposite pair. Σ3 hypothesis.|一对相反反射，支持 Σ3 假设。',
-    indexed:'Индексы двойника поддержаны несколькими направлениями.|Multiple directions support the twin indices.|多个方向支持孪晶指数。'
+    indexed:'Σ3 подтверждён по независимым направлениям.|Independent directions confirm Σ3.|独立方向证实 Σ3。'
    }
    const best=twin?.status==='ambiguous'?null:twin?.best
    const status=twin?'<p id="blindTwin" role="status" data-state="'+twin.status+'">'+T(labels[twin.status])+
     (best?' · Σ3 ('+best.normal.join(' ')+') · ['+best.axis.join(' ')+'] · '+best.rows.length+
+     (best.directions>1?' · '+best.directions+' '+T('напр.|dir.|个方向')+' · '+best.angle.toFixed(1)+'°':'')+
      ' · RMS '+best.error.toFixed(2)+' % / '+twin.tolerance+' %':'')+
     (twin.status==='ambiguous'?' · '+twin.variants.map(v=>'('+v.normal.join(' ')+')').join(' / '):'')+'</p>':''
    el('Rows').innerHTML='<p><b>'+esc(hit.name)+' ['+hit.axis.join(' ')+']</b> · '+
@@ -121,7 +122,7 @@ function blindUI(){
     '<th>d (Å)</th><th>Δ (%)</th></tr></thead><tbody>'+
     reflections(hit).slice(1).map(({point:[x,y],main,twin:match,kind},i)=>{
      const r=main||match,detail=twin?[match?.hkl??'—',T(kindLabels[kind])]:[]
-     return '<tr data-domain="'+kind+'">'+[i+1,x.toFixed(1),y.toFixed(1),main?.hkl??'—',...detail,r?.d.toFixed(4)??'—',
+     return '<tr data-domain="'+kind+'" data-held-out="'+!!match?.heldOut+'">'+[i+1,x.toFixed(1),y.toFixed(1),main?.hkl??'—',...detail,r?.d.toFixed(4)??'—',
       r?(r.err*100).toFixed(2):'—'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
     }).join('')+'</tbody></table>'
   }
@@ -129,7 +130,7 @@ function blindUI(){
  }
  function run(){
   points=readPoints()
-  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic',reserve:markerSource==='automatic'?reserve:[]}
+  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic',reserve:markerSource==='automatic'?reserve:[],weak:markerSource==='automatic'?weak:[]}
   result=B.search(points,parameters)
   status(result.status)
   el('Candidates').replaceChildren()
@@ -168,7 +169,7 @@ function blindUI(){
  function detect(){
   if(!source||sample)return
   const detected=TEMMarkers.fromImage(source)
-  markerSource='automatic';reserve=detected.reserve
+  markerSource='automatic';reserve=detected.reserve;weak=detected.weak
   writePoints(detected.points)
   invalidate()
   if(detected.status!=='marked')status('insufficient')
@@ -211,13 +212,13 @@ function blindUI(){
  el('Csv').onclick=()=>{
   if(!result?.candidates.length)return
   const {kv,L,scale,tolerance,uncertainty}=parameters
-  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane'
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out'
   const lines=result.candidates.flatMap(hit=>{
    const variant=hit.twin?.status==='ambiguous'?null:hit.twin?.best
    return reflections(hit).map(({point:[x,y],main:row,twin,kind},i)=>{
     return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
      kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource,kind,hit.twin?.status,twin?.hkl,twin?.d,twin?twin.err*100:'',
-     variant?.axis.join(' '),variant?.normal.join(' ')].join(',')
+     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:''].join(',')
    })
   })
   const a=document.createElement('a')
