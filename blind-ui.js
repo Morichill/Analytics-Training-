@@ -24,13 +24,15 @@ function blindUI(){
   label('Координаты, px|Coordinates, px|坐标，px','<textarea id="blindPoints" rows="5" spellcheck="false" aria-describedby="blindTip"></textarea>')+
   '<div class="row blindActions">'+button('blindRun','Индексировать|Index spots|标定斑点','primary')+
   button('blindCsv','↓ CSV')+button('blindReveal','Показать эталон|Reveal reference|显示参考答案')+'</div>'+
+  '<label class="blindBackdrop"><input id="blindBackground" type="checkbox" checked>'+
+  T('Показать снимок под метками|Show image behind markers|在标记下显示图像')+'</label>'+
   '<p id="blindReference" hidden></p><div id="blindRows"></div>'
  right.innerHTML=heading('Кандидаты из каталога|Catalogue candidates|库内候选物相')+
   '<p id="blindStatus" role="status"></p><div id="blindCandidates"></div>'+
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,size,points=[],result,parameters,chosen,ticket=0
+ let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference'
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -48,8 +50,10 @@ function blindUI(){
   const [w,h]=size,s=Math.min(900/w,570/h)
   canvas.width=Math.max(1,Math.round(w*s));canvas.height=Math.max(1,Math.round(h*s))
   ctx.fillStyle='#12253e';ctx.fillRect(0,0,canvas.width,canvas.height)
-  canvas.dataset.background=source?'image':'markers'
-  if(source)ctx.drawImage(source,0,0,canvas.width,canvas.height)
+  const showImage=source&&el('Background').checked
+  el('Background').disabled=!source
+  canvas.dataset.background=showImage?'image':'markers'
+  if(showImage)ctx.drawImage(source,0,0,canvas.width,canvas.height)
   ctx.font='bold 14px sans-serif';ctx.lineWidth=2
   const indexed=new Set(chosen?.rows.map(r=>r.id))
   points.forEach(([x,y],i)=>{
@@ -93,7 +97,7 @@ function blindUI(){
  }
  function run(){
   points=readPoints()
-  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc')}
+  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic'}
   result=B.search(points,parameters)
   status(result.status)
   el('Candidates').replaceChildren()
@@ -119,7 +123,7 @@ function blindUI(){
   show(result.candidates[0])
  }
  function load(){
-  ++ticket;sample=BlindData[el('Example').value];size=sample.size;source=null
+  ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=null
   el('File').value='';el('Detect').disabled=true;el('Reveal').disabled=false
   el('Reference').hidden=true
   el('Source').textContent=sample.bar?T('Калибровка по линейке публикации|Calibrated by the published scale bar|按论文中的标尺标定'):
@@ -130,13 +134,11 @@ function blindUI(){
  }
  function detect(){
   if(!source||sample)return
-  const [w,h]=size,s=Math.min(1,1000/Math.max(w,h)),scratch=document.createElement('canvas')
-  scratch.width=Math.max(1,Math.round(w*s));scratch.height=Math.max(1,Math.round(h*s))
-  const c=scratch.getContext('2d')
-  c.drawImage(source,0,0,scratch.width,scratch.height)
-  const markers=Crystal.spots(c.getImageData(0,0,scratch.width,scratch.height),.35)
-  writePoints(markers.map(([x,y])=>[x*w/scratch.width,y*h/scratch.height]))
+  const detected=TEMMarkers.fromImage(source)
+  markerSource='automatic'
+  writePoints(detected.points)
   invalidate()
+  if(detected.status!=='marked')status('insufficient')
  }
  el('File').onchange=async e=>{
   const file=e.target.files[0]
@@ -145,7 +147,7 @@ function blindUI(){
   try{
    image.src=url;await image.decode()
    if(id!==ticket||!canvas.isConnected)return
-   sample=null;source=image;size=[image.naturalWidth,image.naturalHeight]
+   sample=null;source=image;el('Background').checked=true;size=[image.naturalWidth,image.naturalHeight]
    el('Source').textContent=file.name
    el('Reference').hidden=true;el('Reveal').disabled=true;el('Detect').disabled=false
    for(const field of ['Scale','G','Pixels'])el(field).value=''
@@ -176,13 +178,13 @@ function blindUI(){
  el('Csv').onclick=()=>{
   if(!result?.candidates.length)return
   const {kv,L,scale,tolerance,uncertainty}=parameters
-  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct'
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source'
   const lines=result.candidates.flatMap(hit=>{
    const rows=new Map(hit.rows.map(r=>[r.id,r]))
    return points.map(([x,y],i)=>{
     const row=rows.get(i-1)
     return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
-     kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:''].join(',')
+     kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource].join(',')
    })
   })
   const a=document.createElement('a')
@@ -195,9 +197,11 @@ function blindUI(){
   const i=points.findIndex(([a,b],n)=>n>0&&Math.hypot(a-x,b-y)<scale*8)
   const edited=points.slice()
   if(i<0)edited.push([x,y]);else edited.splice(i,1)
-  writePoints(edited);invalidate()
+  markerSource='manual';writePoints(edited);invalidate()
  }
- for(const id of ['Points','U','L','Scale','Tolerance','Unc'])el(id).oninput=invalidate
+ el('Background').onchange=paint
+ el('Points').oninput=()=>{markerSource='manual';invalidate()}
+ for(const id of ['U','L','Scale','Tolerance','Unc'])el(id).oninput=invalidate
  el('Detect').onclick=detect;el('Run').onclick=run;el('Reset').onclick=el('Example').onchange=load
  load()
 }

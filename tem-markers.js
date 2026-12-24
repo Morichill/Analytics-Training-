@@ -1,0 +1,206 @@
+const TEMMarkers=(()=>{
+ function blur(values,w,h,sigma){
+  const radius=Math.ceil(2.5*sigma)
+  const weights=Array.from({length:radius+1},(_,i)=>Math.exp(-.5*(i/sigma)**2))
+  const norm=weights[0]+2*weights.slice(1).reduce((a,b)=>a+b,0)
+  const horizontal=new Float32Array(values.length),output=new Float32Array(values.length)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const index=y*w+x
+   let sum=weights[0]*values[index]
+   for(let i=1;i<=radius;i++)sum+=weights[i]*(values[y*w+Math.max(0,x-i)]+values[y*w+Math.min(w-1,x+i)])
+   horizontal[index]=sum/norm
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const index=y*w+x
+   let sum=weights[0]*horizontal[index]
+   for(let i=1;i<=radius;i++)sum+=weights[i]*(horizontal[Math.max(0,y-i)*w+x]+horizontal[Math.min(h-1,y+i)*w+x])
+   output[index]=sum/norm
+  }
+  return output
+ }
+ function peaks({width:w,height:h,data},contrast){
+  const size=Math.min(w,h)
+  const image=new Float32Array(w*h)
+  let sum=0
+  for(let i=0;i<image.length;i++){
+   const p=i*4
+   image[i]=Math.max(.7*data[p],data[p+1],.7*data[p+2])*data[p+3]/255
+   sum+=image[i]
+  }
+  if(sum/image.length>140)for(let i=0;i<image.length;i++)image[i]=255-image[i]
+  const found=[]
+  const angles=Array.from({length:12},(_,i)=>i*Math.PI/6)
+  for(const fraction of [.004,.007,.011]){
+   const sigma=Math.max(.8,size*fraction)
+   const fine=blur(image,w,h,sigma),coarse=blur(image,w,h,sigma*2)
+   const signal=fine.map((z,i)=>z-coarse[i])
+   const step=Math.max(1,Math.round(sigma)),edge=Math.max(step*2,Math.round(size*.035))
+   for(let y=edge;y<h-edge;y++)for(let x=edge;x<w-edge;x++){
+    const i=y*w+x,z=signal[i]
+    if(z<contrast||z<=signal[i-1]||z<signal[i+1]||z<=signal[i-w]||z<signal[i+w]||
+       z<signal[i-w-1]||z<signal[i-w+1]||z<signal[i+w-1]||z<signal[i+w+1])continue
+    const dy=step*w
+    const xx=2*z-signal[i-step]-signal[i+step],yy=2*z-signal[i-dy]-signal[i+dy]
+    const xy=(signal[i-dy+step]+signal[i+dy-step]-signal[i-dy-step]-signal[i+dy+step])/4
+    const spread=Math.hypot(xx-yy,2*xy),trace=xx+yy
+    const roundness=(trace-spread)/(trace+spread)
+    if(trace<=0||roundness<.42||trace<z*.34)continue
+    const subpixel=(a,b)=>a+b<2*z?Math.max(-.5,Math.min(.5,(a-b)/(2*(a+b-2*z)))):0
+    const ring=angles.map(angle=>{
+     const r=sigma*3
+     return fine[(y+Math.round(r*Math.sin(angle)))*w+x+Math.round(r*Math.cos(angle))]
+    }).sort((a,b)=>a-b)
+    const asymmetry=(ring[10]-ring[1])/z
+    found.push({asymmetry,x:x+.5+subpixel(signal[i-1],signal[i+1]),y:y+.5+subpixel(signal[i-w],signal[i+w]),
+     strength:z,score:z*Math.sqrt(roundness),sigma})
+   }
+  }
+  const unique=[]
+  for(const p of found.sort((a,b)=>b.score-a.score)){
+   if(unique.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>2*Math.max(p.sigma,q.sigma)))unique.push(p)
+  }
+  return {peaks:unique.slice(0,100),image}
+ }
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ // Look for a bright annulus around a dark central region. A beam stop can
+ // hide the central maximum, while the surrounding diffuse halo remains visible.
+ function halo(image,w,h){
+  const size=Math.min(w,h),stride=Math.max(2,Math.round(size*.035))
+  const directions=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)])
+  const field=blur(image,w,h,Math.max(1,size*.012))
+  const sample=(x,y)=>field[Math.round(y)*w+Math.round(x)]||0
+  let best=null
+  for(let y=h*.24;y<h*.76;y+=stride)for(let x=w*.24;x<w*.76;x+=stride)
+   for(let r=size*.065;r<size*.22;r+=stride*.65){
+    const ring=directions.map(([u,v])=>sample(x+r*u,y+r*v)).sort((a,b)=>a-b)
+    const inner=directions.map(([u,v])=>sample(x+r*.50*u,y+r*.50*v)).sort((a,b)=>a-b)
+    const outer=directions.map(([u,v])=>sample(x+r*1.50*u,y+r*1.50*v)).sort((a,b)=>a-b)
+    const score=ring[5]-Math.max(inner[17],outer[17])
+    if(score>18&&(!best||score>best.score))best={x,y,r,score}
+   }
+  return best
+ }
+ function center(peaks,w,h,ring){
+  const eps=Math.max(1.5,Math.min(w,h)*.006)
+  const usable=peaks.filter(p=>p.score>=Math.max(10,peaks[0]?.score*.26))
+  const pairs=[],bins=new Map()
+  for(let i=0;i<usable.length;i++)for(let j=i+1;j<usable.length;j++){
+   const a=usable[i],b=usable[j],x=(a.x+b.x)/2,y=(a.y+b.y)/2
+   const radius=distance(a,b)/2
+   if(x<w*.12||x>w*.88||y<h*.12||y>h*.88||radius<eps*5)continue
+   const angle=Math.atan2(a.y-b.y,a.x-b.x)
+   const pair={x,y,a,b,angle,radius,weight:Math.min(a.score,b.score)}
+   pairs.push(pair)
+   for(let dx=0;dx<2;dx++)for(let dy=0;dy<2;dy++){
+    const key=[dx,dy,Math.floor(x/eps+dx/2),Math.floor(y/eps+dy/2)].join()
+    const bin=bins.get(key)||{x:0,y:0,weight:0}
+    bin.x+=x*pair.weight;bin.y+=y*pair.weight;bin.weight+=pair.weight
+    bins.set(key,bin)
+   }
+  }
+  const scores=[],seen=[]
+  for(const bin of [...bins.values()].sort((a,b)=>b.weight-a.weight).slice(0,100)){
+   const seed={x:bin.x/bin.weight,y:bin.y/bin.weight}
+   if(seen.some(c=>distance(c,seed)<eps/2))continue
+   seen.push(seed)
+   const supporters=pairs.filter(p=>distance(p,seed)<=eps)
+   const unique=[],axes=[],used=new Set()
+   for(const p of supporters.sort((a,b)=>b.weight-a.weight)){
+    if(used.has(p.a)||used.has(p.b))continue
+    unique.push(p);used.add(p.a);used.add(p.b)
+    if(axes.every(theta=>Math.abs(Math.sin(theta-p.angle))>.28))axes.push(p.angle)
+   }
+   if(axes.length<2)continue
+   const weight=unique.reduce((s,p)=>s+p.weight,0)
+   const position={x:unique.reduce((s,p)=>s+p.x*p.weight,0)/weight,y:unique.reduce((s,p)=>s+p.y*p.weight,0)/weight}
+   const direct=usable.find(p=>distance(p,position)<eps)
+   const beamBoost=ring?Math.exp(-2*(distance(position,ring)/ring.r)**2):direct?1+2*(direct.score/usable[0].score)**2:1
+   scores.push({...position,x:!ring&&direct?direct.x:position.x,y:!ring&&direct?direct.y:position.y,
+    pairs:unique,score:weight*Math.sqrt(axes.length)*beamBoost})
+  }
+  return scores.sort((a,b)=>b.score-a.score)
+ }
+ // A reciprocal net is fitted without cell parameters. Peaks must occupy
+ // separate integer nodes; otherwise labels and halos can support a spurious fit.
+ function lattice(origin,peaks,size){
+  const xy=p=>[p.x-origin.x,p.y-origin.y]
+  const anchors=[...new Set(origin.pairs.flatMap(p=>[p.a,p.b]))]
+   .filter(p=>distance(p,origin)>size*.045).sort((a,b)=>distance(a,origin)-distance(b,origin)).slice(0,20)
+  let best=null
+  function match(a,b){
+   const det=a[0]*b[1]-a[1]*b[0],nodes=new Map()
+   for(const p of peaks){
+    const [x,y]=xy(p),r=Math.hypot(x,y)
+    if(r<size*.04)continue
+    const u=Math.round((x*b[1]-y*b[0])/det),v=Math.round((a[0]*y-a[1]*x)/det)
+    if((!u&&!v)||Math.max(Math.abs(u),Math.abs(v))>6)continue
+    const d=Math.hypot(x-u*a[0]-v*b[0],y-u*a[1]-v*b[1])
+    const tol=Math.max(1.25,size*.0035)+r*.024
+    if(d>tol)continue
+    const score=Math.sqrt(p.score)*(1-.55*(d/tol)**2),key=u+','+v
+    if(!nodes.has(key)||nodes.get(key).score<score)nodes.set(key,{p,u,v,x,y,score})
+   }
+   return [...nodes.values()]
+  }
+  for(let i=0;i<anchors.length;i++)for(let j=i+1;j<anchors.length;j++){
+   let a=xy(anchors[i]),b=xy(anchors[j])
+   const det=a[0]*b[1]-a[1]*b[0]
+   if(Math.abs(det)<.29*Math.hypot(...a)*Math.hypot(...b))continue
+   let matches=match(a,b)
+   if(matches.length<4)continue
+   for(let k=0;k<2;k++){
+    let uu=0,vv=0,uv=0,ux=0,vx=0,uy=0,vy=0
+    for(const {u,v,x,y,score} of matches){
+     uu+=score*u*u;vv+=score*v*v;uv+=score*u*v;ux+=score*u*x;vx+=score*v*x;uy+=score*u*y;vy+=score*v*y
+    }
+    const determinant=uu*vv-uv*uv
+    if(determinant<=0)break
+    a=[(ux*vv-vx*uv)/determinant,(uy*vv-vy*uv)/determinant]
+    b=[(vx*uu-ux*uv)/determinant,(vy*uu-uy*uv)/determinant]
+    matches=match(a,b)
+   }
+   const score=matches.reduce((s,p)=>s+p.score,0)
+   if(matches.length>=4&&(!best||score>best.score))best={matches,score}
+  }
+  return best
+ }
+ function detect(raster,contrast=7){
+  const {width:w,height:h}=raster,size=Math.min(w,h)
+  if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
+  const {peaks:marks,image}=peaks(raster,contrast)
+  const ring=halo(image,w,h)
+  const compact=marks.filter(p=>p.asymmetry<1.3||ring&&distance(p,ring)<1.9*ring.r)
+  const centers=center(compact,w,h,ring)
+  const origin=centers[0]
+  if(!origin)return {points:[],status:'insufficient'}
+  const net=lattice(origin,compact,size)
+  if(!net)return {points:[],status:'insufficient'}
+  const retained=net.matches.map(m=>m.p)
+  // Keep strong reflected pairs beside the accepted net as additional observations.
+  // They may represent a twin and should remain visible for the phase solver.
+  const extras=new Set()
+  const unassigned=compact.filter(p=>!retained.includes(p)&&p.score>=.48*compact[0].score)
+  const radii=retained.map(p=>distance(p,origin))
+  const eps=Math.max(2,size*.009)
+  for(const a of unassigned){
+   const radius=distance(a,origin)
+   if(!radii.some(r=>Math.abs(radius-r)<r*.09))continue
+   const b=unassigned.find(p=>p!==a&&Math.hypot(p.x+a.x-2*origin.x,p.y+a.y-2*origin.y)<2*eps)
+   if(b){extras.add(a);extras.add(b)}
+  }
+  return {points:[[origin.x,origin.y],...[...retained,...extras].map(p=>[p.x,p.y])],status:'marked'}
+ }
+ // Sample large uploads at a bounded working size while keeping the result in
+ // original pixel coordinates so the user's reciprocal scale stays valid.
+ function fromImage(source,contrast){
+  const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height
+  const factor=Math.min(1,768/Math.max(w,h)),canvas=document.createElement('canvas')
+  canvas.width=Math.max(1,Math.round(w*factor));canvas.height=Math.max(1,Math.round(h*factor))
+  const context=canvas.getContext('2d',{willReadFrequently:true})
+  context.drawImage(source,0,0,canvas.width,canvas.height)
+  const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
+  return {...result,points:result.points.map(([x,y])=>[x*w/canvas.width,y*h/canvas.height])}
+ }
+ return {detect,fromImage}
+})()
+if(typeof module!=='undefined')module.exports=TEMMarkers

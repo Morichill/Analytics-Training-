@@ -19,6 +19,7 @@ function spotsUI(){
  $('#openGrains').onclick=()=>{page=10;render()}
  let active=null
  $('#uncertainty').oninput=()=>show(active)
+ $('#uncertainty').onchange=()=>{if(uploaded&&!$('#phase').value)solve()}
  $('#report').onclick=()=>{
   const header='phase,zone,zone4,U_kV,L_mm,mm_per_pixel,x_px,y_px,hkl,d_A,error_pct,d_min_A,d_max_A,scale_error_pct'
   const lines=points.map(([x,y],i)=>{
@@ -31,7 +32,7 @@ function spotsUI(){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
  const canvas=$('#spotmap'),ctx=canvas.getContext('2d')
- let source,points=[],solutions=[],center=false,example=''
+ let source,points=[],solutions=[],center=false,example='',uploaded=false
  function show(hit){
   canvas.dataset.origin=JSON.stringify(points[0]||null)
   active=hit;$('#report').disabled=!points.length
@@ -65,17 +66,23 @@ function spotsUI(){
  function solve(){
   center=false
   $('#stateText').textContent=example+' · '+T('Рефлексы|Spots|斑点')+' '+Math.max(0,points.length-1)
-  solutions=Crystal.index(points,+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value,robust)
+  const [kv,L,scale,tolerance,phase]=acquisition()
+  solutions=uploaded&&!phase?BlindTEM.search(points,{kv,L,scale,tolerance,uncertainty:+$('#uncertainty').value,automatic:true}).candidates:
+   Crystal.index(points,kv,L,scale,tolerance,phase,robust)
   $('#results').innerHTML=solutions.slice(0,10).map(h=>'<button>'+h.name+' ['+h.axis.join(' ')+'] · '+h.count+'/'+(points.length-1)+' · '+h.error.toFixed(2)+'%</button>').join('')
   $('#results').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(solutions[i]))
   show(solutions[0])
  }
+ const acquisition=()=>[+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value]
  function detect(){
   canvas.width=source.naturalWidth||source.width;canvas.height=source.naturalHeight||source.height
   ctx.drawImage(source,0,0)
   resetChoices();robust=!!$('#phase').value
-  const params=[+$('#voltage').value,+$('#camera').value,+$('#pixel').value,+$('#tolerance').value,$('#phase').value]
-  points=Crystal.spots(ctx.getImageData(0,0,canvas.width,canvas.height),+$('#cut').value/100,params,alternatives).slice()
+  if(uploaded){
+   points=TEMMarkers.fromImage(source,7*+$('#cut').value/35).points
+  }else{
+   points=Crystal.spots(ctx.getImageData(0,0,canvas.width,canvas.height),+$('#cut').value/100,acquisition(),alternatives).slice()
+  }
   refresh()
   solve()
  }
@@ -88,6 +95,7 @@ function spotsUI(){
   im.src='atlas/SAED-'+p.figure+'.jpg'
   await im.decode()
   if(ticket!==loadId)return
+  uploaded=false
   const [x,y,w,h]=p.crop,zoom=7
   source=document.createElement('canvas');source.width=w*zoom;source.height=h*zoom
   source.getContext('2d').drawImage(im,x,y,w,h,0,0,w*zoom,h*zoom)
@@ -106,7 +114,7 @@ function spotsUI(){
  $('#phase').after(film)
  film.onclick=()=>demo(false,$('#phase').value||'Si')
  function demo(hex,material=hex?'w-GaN':'Si'){
-  ++loadId;$('#paperInfo').textContent=''
+  ++loadId;uploaded=false;$('#paperInfo').textContent=''
   source=document.createElement('canvas');source.width=960;source.height=650
   let c=source.getContext('2d')
   c.fillStyle='#091627';c.fillRect(0,0,960,650)
@@ -127,7 +135,7 @@ function spotsUI(){
  $('#spotfile').onchange=async e=>{
   let file=e.target.files[0];if(!file)return
   let img=new Image(),url=URL.createObjectURL(file)
-  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;example=file.name;$('#phase').value='';detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
+  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;uploaded=true;example=file.name;$('#phase').value='';detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
  }
  canvas.onclick=e=>{
   resetChoices()

@@ -142,3 +142,5 @@ label[hidden]{display:none}
 #blindCandidates button[data-plausible="true"]{border-left:3px solid var(--teal)}
 #blindRows{overflow-x:auto}
 #blindCandidates summary{cursor:pointer;margin:8px 0}
+
+.blindBackdrop{gap:6px;justify-content:flex-start}
