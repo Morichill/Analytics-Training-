@@ -44,3 +44,5 @@ GaN lab: measured spot coordinates from Kim and Ra (Fig. 1d) and ACS Omega 10.10
 TEM ring images: crops of Labár et al., Fig. 1a (10.3390/nano13243136), and Mitchell, Fig. 3a–b (10.1002/jemt.24124), CC BY 4.0. See docs/tem-rings.md for provenance.
 
 SAED-AuTwin.jpg: crop of Fig. 16d from G. Abbondanza et al., Templated electrodeposition as a scalable and surfactant-free approach to the synthesis of Au nanoparticles with tunable aspect ratios, Nanoscale Advances (2022). https://doi.org/10.1039/D2NA00188H · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+SAED-AuStar.png: crop of Fig. 1e from T. Zhang et al., A universal route with fine kinetic control to a family of penta-twinned gold nanocrystals, Chemical Science (2021). https://doi.org/10.1039/D1SC03040J · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/

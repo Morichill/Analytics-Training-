@@ -147,3 +147,6 @@ label[hidden]{display:none}
 
 #blindRows tr[data-domain="twin"]{background:#f4e9ff}
 #blindRows tr[data-domain="shared"]{background:#e8f5ff}
+
+.pentaDomains{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pentaDomains span{border-left:4px solid;padding:4px 7px;background:#eff4fb}
+#blindRows tr[data-shared="true"]{background:#e8f5ff}

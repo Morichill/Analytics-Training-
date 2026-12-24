@@ -23,7 +23,7 @@ function blindUI(){
   '<p id="blindTip">'+T('Щёлкните на схеме, чтобы добавить или убрать пятно. Первая строка координат — центр 000. Далее по одной паре x y на строку.|Click the plot to add or remove a spot. Enter the 000 center on the first line, followed by one x y pair per line.|单击图中位置添加或删除斑点。第一行填写 000 中心，其后每行输入一对 x y 坐标。')+'</p>'+
   label('Координаты, px|Coordinates, px|坐标，px','<textarea id="blindPoints" rows="5" spellcheck="false" aria-describedby="blindTip"></textarea>')+
   '<div class="row blindActions">'+button('blindRun','Индексировать|Index spots|标定斑点','primary')+
-  button('blindCsv','↓ CSV')+button('blindReveal','Показать эталон|Reveal reference|显示参考答案')+'</div>'+
+  button('blindPenta','Au · пять доменов|Au · five domains|Au · 五晶畴')+button('blindCsv','↓ CSV')+button('blindReveal','Показать эталон|Reveal reference|显示参考答案')+'</div>'+
   '<label class="blindBackdrop"><input id="blindBackground" type="checkbox" checked>'+
   T('Показать снимок под метками|Show image behind markers|在标记下显示图像')+'</label>'+
   '<p id="blindReference" hidden></p><div id="blindRows"></div>'
@@ -32,7 +32,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[]
+ let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -52,16 +52,27 @@ function blindUI(){
   twin:'Двойник|Twin|孪晶',
   unassigned:'Без индекса|Unindexed|未标定'
  }
+ const domainColors=['#60d7ff','#f6aaf2','#8be88c','#ffc976','#b4a1ff']
  const colors={center:'#ffe068',main:'#58f4db',shared:'#6cc8ff',twin:'#dc9bff',unassigned:'#ff8b89'}
  function reflections(hit){
   const primary=new Map(hit?.rows.map(r=>[r.id,r]))
   const variant=hit?.twin?.status==='ambiguous'?null:hit?.twin?.best
-  const twins=new Map(variant?.rows.concat(variant.shared).map(r=>[r.id,r]))
+  const twins=new Map()
+  if(hit?.twin?.status==='multiple'){
+   for(const domain of hit.twin.domains){
+    for(const row of domain.rows.concat(domain.shared)){
+     const same=[...twins.values()].find(old=>old.id===row.id||Math.hypot(old.point[0]-row.point[0],old.point[1]-row.point[1])<2)
+     const label='D'+domain.domain+' '+row.hkl
+     if(same){same.hkl+=' / '+label;same.domains.push(domain.domain)}
+     else twins.set(row.id,{...row,hkl:label,domains:[domain.domain]})
+    }
+   }
+  }else for(const row of variant?.rows.concat(variant.shared)||[])twins.set(row.id,row)
   const base=points.map((point,i)=>{
    const main=primary.get(i-1),twin=twins.get(i-1)
-   return {point,main,twin,kind:i===0?'center':main?twin?'shared':'main':twin?'twin':'unassigned'}
+   return {point,main,twin,kind:i===0?'center':main?twin?'shared':'main':twin?twin.domains?.length>1?'shared':'twin':'unassigned'}
   })
-  const additional=(variant?.rows||[]).filter(row=>row.reserve).map(twin=>({point:twin.point,twin,kind:'twin'}))
+  const additional=[...twins.values()].filter(row=>row.reserve).map(twin=>({point:twin.point,twin,kind:twin.domains?.length>1?'shared':'twin'}))
   return base.concat(additional)
  }
  function paint(){
@@ -73,9 +84,12 @@ function blindUI(){
   canvas.dataset.background=showImage?'image':'markers'
   if(showImage)ctx.drawImage(source,0,0,canvas.width,canvas.height)
   ctx.font='bold 14px sans-serif';ctx.lineWidth=2
-  reflections(chosen).forEach(({point:[x,y],kind},i)=>{
+  const mapped=penta?.status==='indexed'||penta?.status==='radial'?
+   [{point:penta.origin,kind:'center'},...penta.rows.map(r=>({point:r.point,kind:r.assignments.length>1?'shared':'twin',
+    color:r.assignments.length===1?domainColors[r.assignments[0].domain]:'#fff'}))]:reflections(chosen)
+  mapped.forEach(({point:[x,y],kind,color},i)=>{
    const px=x*s,py=y*s
-   ctx.strokeStyle=!chosen&&i?'#bbd2f3':colors[kind]
+   ctx.strokeStyle=color||(!chosen&&!penta&&i?'#bbd2f3':colors[kind])
    ctx.beginPath();ctx.arc(px,py,i===0?8:5,0,Math.PI*2);ctx.stroke()
    const text=i===0?'000':String(i)
    const tx=Math.max(1,Math.min(px+8,canvas.width-30)),ty=Math.max(16,py-5)
@@ -91,7 +105,7 @@ function blindUI(){
   el('Points').value=markers.map(p=>p.map(x=>+x.toFixed(5)).join(' ')).join('\n')
  }
  function invalidate(){
-  result=chosen=null
+  result=chosen=penta=null
   const markers=readPoints()
   points=markers.filter(p=>p.length===2&&p.every(Number.isFinite))
   el('Candidates').replaceChildren();el('Rows').replaceChildren();el('Csv').disabled=true
@@ -106,17 +120,19 @@ function blindUI(){
     insufficient:'Недостаточно дополнительных отражений для проверки Σ3.|Too few additional reflections to test Σ3.|额外反射不足，无法检验 Σ3。',
     unresolved:'Дополнительные пятна не дали устойчивого решения Σ3.|The extra spots did not support a stable Σ3 solution.|额外斑点不足以支持稳定的 Σ3 解。',
     ambiguous:'Подходят несколько вариантов Σ3.|Several Σ3 variants fit.|有多个 Σ3 变体符合。',
+    multiple:'Независимые пятна поддерживают несколько вариантов Σ3.|Independent spots support multiple Σ3 variants.|独有斑点支持多种 Σ3 变体。',
     pair:'Одна противоположная пара. Гипотеза Σ3.|One opposite pair. Σ3 hypothesis.|一对相反反射，支持 Σ3 假设。',
     indexed:'Σ3 подтверждён по независимым направлениям.|Independent directions confirm Σ3.|独立方向证实 Σ3。'
    }
-   const best=twin?.status==='ambiguous'?null:twin?.best
+   const best=['ambiguous','multiple'].includes(twin?.status)?null:twin?.best
    const status=twin?'<p id="blindTwin" role="status" data-state="'+twin.status+'">'+T(labels[twin.status])+
     (best?' · Σ3 ('+best.normal.join(' ')+') · ['+best.axis.join(' ')+'] · '+best.rows.length+
      (best.directions>1?' · '+best.directions+' '+T('напр.|dir.|个方向')+' · '+best.angle.toFixed(1)+'°':'')+
      ' · RMS '+best.error.toFixed(2)+' % / '+twin.tolerance+' %':'')+
     (twin.status==='ambiguous'?' · '+twin.variants.map(v=>'('+v.normal.join(' ')+')').join(' / '):'')+'</p>':''
+   const domains=twin?.domains?.map(v=>'<p>D'+v.domain+' · Σ3 ('+v.normal.join(' ')+') · ['+v.axis.join(' ')+'] · '+v.own.length+'</p>').join('')||''
    el('Rows').innerHTML='<p><b>'+esc(hit.name)+' ['+hit.axis.join(' ')+']</b> · '+
-    T('поправка масштаба|scale offset|标尺偏移')+' '+hit.offset+' %</p>'+status+
+    T('поправка масштаба|scale offset|标尺偏移')+' '+hit.offset+' %</p>'+status+domains+
     '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>hkl · '+T(kindLabels.main)+'</th>'+
     (twin?'<th>hkl · '+T(kindLabels.twin)+'</th><th>'+T('Группа|Domain|晶畴')+'</th>':'')+
     '<th>d (Å)</th><th>Δ (%)</th></tr></thead><tbody>'+
@@ -129,6 +145,7 @@ function blindUI(){
   paint()
  }
  function run(){
+  penta=null
   points=readPoints()
   parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic',reserve:markerSource==='automatic'?reserve:[],weak:markerSource==='automatic'?weak:[]}
   result=B.search(points,parameters)
@@ -143,7 +160,7 @@ function blindUI(){
    b.dataset.phase=hit.name
    b.dataset.plausible=String(result.plausible.includes(hit))
    b.textContent=(result.plausible.includes(hit)?'● ':'')+hit.name+' ['+hit.axis.join(' ')+'] · '+hit.count+'/'+result.observed+' · '+hit.error.toFixed(2)+' %'
-   if(hit.twin?.best)b.textContent+=' · Σ3'+(hit.twin.status==='ambiguous'?'?':' +'+hit.twin.best.rows.length)
+   if(hit.twin?.best)b.textContent+=' · Σ3'+(hit.twin.status==='multiple'?' ×'+hit.twin.domains.length:hit.twin.status==='ambiguous'?'?':' +'+hit.twin.best.rows.length)
    b.onclick=()=>show(hit)
    const target=result.plausible.includes(hit)?el('Candidates'):weaker
    target.append(b)
@@ -155,6 +172,34 @@ function blindUI(){
   el('Csv').disabled=!result.candidates.length
   if(result.status==='invalid')points=points.filter(p=>p.length===2&&p.every(Number.isFinite))
   show(result.candidates[0])
+ }
+ function runPenta(){
+  points=readPoints().filter(p=>p.length===2&&p.every(Number.isFinite))
+  parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc')}
+  const extra=markerSource==='automatic'?{reserve,weak,cyclic}:{}
+  penta=AuPenta.index(points,{...parameters,...extra})
+  chosen=result=null
+  el('Candidates').replaceChildren()
+  el('Status').dataset.state=penta.status
+  const messages={
+   indexed:'Пять доменов Au ⟨110⟩ согласуются с циклической моделью.|Five Au ⟨110⟩ domains fit the cyclic model.|五个 Au ⟨110⟩ 晶畴符合循环模型。',
+   radial:'Найдены пять радиальных направлений. Нужны внеосевые отражения.|Five radial directions found. Off-axis reflections are needed.|已找到五个径向方向，仍需轴外反射。',
+   insufficient:'Проверьте разметку и калибровку.|Check the markers and calibration.|请检查标记和标定。',
+   unresolved:'Недостаточно отражений для пяти доменов.|Too few reflections for a five-domain solution.|反射不足以支持五晶畴解。'
+  }
+  el('Status').textContent=T(messages[penta.status])
+  const visible=penta.status==='indexed'||penta.status==='radial'
+  el('Csv').disabled=!visible
+  const group=T('Группа|Domain|晶畴'),common=T(kindLabels.shared)
+  el('Rows').innerHTML=visible?'<p id="blindPentaInfo">'+penta.supported+'/5 · '+
+   penta.rows.length+' '+T('пятен|spots|斑点')+' · '+T('Поправка масштаба|Scale offset|标尺偏移')+' '+penta.offset+' %</p>'+
+   '<div class="pentaDomains">'+penta.domains.map(d=>'<span style="border-color:'+domainColors[d.id-1]+'">D'+d.id+
+    ' · {200} '+d.axial+' · {111} '+d.offAxis+'</span>').join('')+'</div>'+
+   '<table><thead><tr><th>#</th><th>x (px)</th><th>y (px)</th><th>'+group+' · hkl</th><th>Δ (%)</th></tr></thead><tbody>'+
+   penta.rows.map((r,i)=>'<tr data-penta-row="'+i+'" data-shared="'+(r.assignments.length>1)+'"><td>'+(i+1)+'</td>'+
+    r.point.map(x=>'<td>'+x.toFixed(2)+'</td>').join('')+'<td>'+r.assignments.map(a=>'D'+(a.domain+1)+' ('+a.hkl+')').join(' / ')+
+    (r.assignments.length>1?' · '+common:'')+'</td><td>'+(r.error*100).toFixed(2)+'</td></tr>').join('')+'</tbody></table>':''
+  paint()
  }
  function load(){
   ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=null
@@ -169,7 +214,7 @@ function blindUI(){
  function detect(){
   if(!source||sample)return
   const detected=TEMMarkers.fromImage(source)
-  markerSource='automatic';reserve=detected.reserve;weak=detected.weak
+  markerSource='automatic';reserve=detected.reserve;weak=detected.weak;cyclic=detected.cyclic
   writePoints(detected.points)
   invalidate()
   if(detected.status!=='marked')status('insufficient')
@@ -209,21 +254,30 @@ function blindUI(){
   invalidate()
   if(!el('Scale').value)status('invalid')
  }
+ function download(lines,name){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'}))
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
  el('Csv').onclick=()=>{
+  if(penta&&!el('Csv').disabled){
+   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,marker_source'
+   const rows=penta.rows.map((r,i)=>[penta.status,i+1,...r.point,r.assignments.map(a=>a.domain+1).join('|'),
+    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,markerSource].join(','))
+   return download([header,...rows],'TEM-Au-five-domains.csv')
+  }
   if(!result?.candidates.length)return
   const {kv,L,scale,tolerance,uncertainty}=parameters
-  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out'
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out,twin_domains'
   const lines=result.candidates.flatMap(hit=>{
-   const variant=hit.twin?.status==='ambiguous'?null:hit.twin?.best
+   const variant=['ambiguous','multiple'].includes(hit.twin?.status)?null:hit.twin?.best
    return reflections(hit).map(({point:[x,y],main:row,twin,kind},i)=>{
     return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
      kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource,kind,hit.twin?.status,twin?.hkl,twin?.d,twin?twin.err*100:'',
-     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:''].join(',')
+     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:'',twin?.domains?.join('|')].join(',')
    })
   })
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([[header,...lines].join('\n')],{type:'text/csv;charset=utf-8'}))
-  a.download='TEM-blind.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  download([header,...lines],'TEM-blind.csv')
  }
  canvas.onclick=e=>{
   const box=canvas.getBoundingClientRect(),[w,h]=size,scale=w/box.width
@@ -236,6 +290,6 @@ function blindUI(){
  el('Background').onchange=paint
  el('Points').oninput=()=>{markerSource='manual';invalidate()}
  for(const id of ['U','L','Scale','Tolerance','Unc'])el(id).oninput=invalidate
- el('Detect').onclick=detect;el('Run').onclick=run;el('Reset').onclick=el('Example').onchange=load
+ el('Detect').onclick=detect;el('Run').onclick=run;el('Penta').onclick=runPenta;el('Reset').onclick=el('Example').onchange=load
  load()
 }

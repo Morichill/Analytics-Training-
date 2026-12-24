@@ -111,12 +111,16 @@ jobs:
           STUDIO_RINGS_REPORT: rings-acceptance
           STUDIO_BLIND_REPORT: blind-acceptance
           STUDIO_NPG_PAGE: .cache/au-npg-5.png
+          STUDIO_DECA_PAGE: .cache/au-deca-3.png
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6 poppler-utils
           curl -fsSL --retry 4 --max-time 60 https://tore.tuhh.de/dspace-cris-server/api/core/bitstreams/5bf5addc-5a2c-448b-9a7c-ed8fcd67862b/content -o .cache/au-npg.pdf
           echo '3239265e447603dfe848c5287e908c2fa055ce713d2150bbea5b37ce8c4d0630  .cache/au-npg.pdf' | sha256sum --check
           pdftoppm -f 5 -l 5 -r 180 -png .cache/au-npg.pdf .cache/au-npg
+          curl -fsSL --retry 4 --max-time 60 https://www.nanophotonics.org/assets/pdfs/paper076.pdf -o .cache/au-deca.pdf
+          echo '36e3ea929fb584e1b038b88307d8a9bc9cc58440e77956cfd9e58ccf683ca422  .cache/au-deca.pdf' | sha256sum --check
+          pdftoppm -f 3 -l 3 -r 180 -png .cache/au-deca.pdf .cache/au-deca
           tar xzf dist/Analytics-Studio-${{ matrix.target }}.tar.gz
           ldd ./Analytics-Studio/Analytics-Studio
           xvfb-run -a -s '-screen 0 1920x1080x24' node tools/smoke.cjs ./Analytics-Studio/Analytics-Studio ${{ matrix.target }}

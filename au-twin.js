@@ -37,6 +37,28 @@ const AuTwin=(()=>{
   }
   return best
  }
+ const independent=(a,b)=>Math.abs(dot(unit(a),unit(b)))<Math.cos(15*Math.PI/180)
+ const distinct=rows=>rows.reduce((basis,row)=>basis.every(r=>independent(r.indices,row.indices))?[...basis,row]:basis,[])
+ function simultaneous(variants){
+  const choices=[]
+  const separate=(a,b)=>a.id!==b.id&&norm(a.point.map((v,i)=>v-b.point[i]))>=2
+  for(let mask=1;mask<2**variants.length;mask++){
+   const group=variants.filter((_,i)=>mask&(1<<i))
+   if(group.length<2)continue
+   const domains=group.map((variant,i)=>{
+    const own=variant.rows.filter(row=>group.every(other=>other===variant||other.rows.every(r=>separate(row,r))))
+    return {...variant,domain:i+1,own}
+   })
+   if(domains.some(v=>v.own.length<3||distinct(v.own).length<2))continue
+   const count=domains.reduce((sum,v)=>sum+v.own.length,0)
+   const error=100*Math.sqrt(domains.reduce((sum,v)=>sum+v.own.reduce((s,r)=>s+r.err*r.err,0),0)/count)
+   choices.push({domains,count,error})
+  }
+  choices.sort((a,b)=>b.domains.length-a.domains.length||b.count-a.count||a.error-b.error)
+  if(choices[1]&&choices[1].domains.length===choices[0].domains.length&&choices[1].count===choices[0].count&&
+     choices[1].error-choices[0].error<.35)return null
+  return choices[0]
+ }
  function index(points,fit,{kv,tolerance,L,reserve=[],weak=[]}){
   if(fit?.name!=='Au'||fit.count<4||points.length+reserve.length-fit.count<3)return {status:'insufficient',variants:[]}
   const [a,type]=phases.Au,lambda=wavelength(kv),[cx,cy]=points[0],tol=Math.min(tolerance+2.5,6)/100
@@ -77,9 +99,7 @@ const AuTwin=(()=>{
    const rows=[...exclusive.values()].filter(r=>!r.reserve||!observedDirections.has(unsigned(r.indices))||
     exclusive.get(inverse(r))&&!exclusive.get(inverse(r)).reserve)
    const opposite=rows.some(row=>rows.some(r=>r.hkl===inverse(row)))
-   const independent=(a,b)=>Math.abs(dot(unit(a),unit(b)))<Math.cos(15*Math.PI/180)
-   const distinct=()=>rows.reduce((basis,row)=>basis.every(r=>independent(r.indices,row.indices))?[...basis,row]:basis,[])
-   const seedDirections=distinct().length
+   const seedDirections=distinct(rows).length
    // An opposite pair supports one direction. Require overlap with the matrix
    // pattern in this case, and report it separately from independent evidence.
    if(rows.length<2||seedDirections<2&&!(opposite&&shared.length)||rows.every(r=>r.reserve)&&!(opposite&&shared.length))continue
@@ -97,13 +117,15 @@ const AuTwin=(()=>{
     alternatives.sort((a,b)=>a.err-b.err)
     if(alternatives.length)rows.push(alternatives[0])
    }
-   const basis=distinct(),directions=basis.length
+   const basis=distinct(rows),directions=basis.length
    const angle=directions>1?Math.acos(Math.min(1,Math.abs(dot(unit(basis[0].indices),unit(basis[1].indices)))))*180/Math.PI:0
    const error=100*Math.sqrt(rows.reduce((sum,r)=>sum+r.err*r.err,0)/rows.length)
    variants.push({normal,axis,rows,shared,directions,angle,error})
   }
   variants.sort((a,b)=>b.rows.length-a.rows.length||a.error-b.error)
   if(!variants.length)return {status:'unresolved',variants}
+  const joint=simultaneous(variants)
+  if(joint)return {status:'multiple',...joint,best:variants[0],variants,tolerance:tol*100}
   const best=variants[0]
   const ties=variants.filter(v=>v.rows.length===best.rows.length&&v.error-best.error<.35)
   return {status:ties.length>1?'ambiguous':best.directions<2?'pair':'indexed',best,variants:ties,tolerance:tol*100}

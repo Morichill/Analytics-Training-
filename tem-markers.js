@@ -189,6 +189,18 @@ const TEMMarkers=(()=>{
   }
   return found.sort((a,b)=>b.score-a.score).slice(0,768)
  }
+ // A saturated direct beam can be too broad for the spot filter. A broad
+ // local intensity maximum gives one more center to test in dense patterns.
+ function broadBeam(image,w,h){
+  const size=Math.min(w,h)
+  const field=blur(image,w,h,Math.max(1,size*.025))
+  let best=-1
+  for(let y=Math.ceil(h*.25);y<h*.75;y++)for(let x=Math.ceil(w*.25);x<w*.75;x++){
+   const i=y*w+x
+   if(best<0||field[i]>field[best])best=i
+  }
+  return field[best]>85?[best%w+.5,Math.floor(best/w)+.5]:null
+ }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
   if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
@@ -219,7 +231,9 @@ const TEMMarkers=(()=>{
    distance(p,origin)>size*.04&&assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
   const weak=filledPeaks(image,w,h,contrast).filter(p=>distance(p,origin)>size*.04&&
    assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
-  return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),status:'marked'}
+  const cyclic={centers:[broadBeam(image,w,h),...centers.slice(0,5).map(c=>[c.x,c.y])].filter(Boolean),
+   peaks:compact.slice(0,100).map(p=>[p.x,p.y])}
+  return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),cyclic,status:'marked'}
  }
  // Sample large uploads at a bounded working size while keeping the result in
  // original pixel coordinates so the user's reciprocal scale stays valid.
@@ -231,7 +245,8 @@ const TEMMarkers=(()=>{
   context.drawImage(source,0,0,canvas.width,canvas.height)
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
-  return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original)}
+  const cyclic=result.cyclic&&{centers:result.cyclic.centers.map(original),peaks:result.cyclic.peaks.map(original)}
+  return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original),cyclic}
  }
  return {detect,fromImage}
 })()
