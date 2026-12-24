@@ -201,6 +201,28 @@ const TEMMarkers=(()=>{
   }
   return field[best]>85?[best%w+.5,Math.floor(best/w)+.5]:null
  }
+ // Sensitive channel for faint compact maxima. Estimate noise and contrast
+ // in the immediate annulus so beam halos do not set a global threshold.
+ function faintMaxima(image,w,h){
+  const size=Math.min(w,h),fine=blur(image,w,h,Math.max(.55,size*.0022))
+  const radius=Math.max(2,Math.round(size*.0078))
+  const ring=Array.from({length:8},(_,k)=>Math.round(radius*Math.cos(k*Math.PI/4))+w*Math.round(radius*Math.sin(k*Math.PI/4)))
+  const found=[]
+  for(let y=radius;y<h-radius;y++)for(let x=radius;x<w-radius;x++){
+   const i=y*w+x,value=fine[i]
+   if(value<5||value<=fine[i-1]||value<fine[i+1]||value<=fine[i-w]||value<fine[i+w]||
+    value<fine[i-w-1]||value<fine[i-w+1]||value<fine[i+w-1]||value<fine[i+w+1])continue
+   const samples=ring.map(d=>fine[i+d]).sort((a,b)=>a-b)
+   const median=(samples[3]+samples[4])/2
+   const deviations=samples.map(v=>Math.abs(v-median)).sort((a,b)=>a-b)
+   const noise=Math.max(1.2,1.4826*(deviations[3]+deviations[4])/2)
+   const contrast=value-median,snr=contrast/noise
+   if(contrast<3||snr<3||samples[6]>value-.15*contrast)continue
+   const subpixel=(a,b)=>Math.max(-.5,Math.min(.5,(a-b)/(2*(a+b-2*value))))
+   found.push({point:[x+.5+subpixel(fine[i-1],fine[i+1]),y+.5+subpixel(fine[i-w],fine[i+w])],snr})
+  }
+  return found.sort((a,b)=>b.snr-a.snr).slice(0,768)
+ }
  function detect(raster,contrast=7){
   const {width:w,height:h}=raster,size=Math.min(w,h)
   if(size<32||raster.data.length!==w*h*4)return {points:[],status:'insufficient'}
@@ -232,7 +254,7 @@ const TEMMarkers=(()=>{
   const weak=filledPeaks(image,w,h,contrast).filter(p=>distance(p,origin)>size*.04&&
    assigned.every(q=>distance(p,q)>Math.max(3,2*q.sigma)))
   const cyclic={centers:[broadBeam(image,w,h),...centers.slice(0,5).map(c=>[c.x,c.y])].filter(Boolean),
-   peaks:compact.slice(0,100).map(p=>[p.x,p.y])}
+   peaks:compact.slice(0,100).map(p=>[p.x,p.y]),faint:faintMaxima(image,w,h)}
   return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),cyclic,status:'marked'}
  }
  // Sample large uploads at a bounded working size while keeping the result in
@@ -245,7 +267,8 @@ const TEMMarkers=(()=>{
   context.drawImage(source,0,0,canvas.width,canvas.height)
   const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
-  const cyclic=result.cyclic&&{centers:result.cyclic.centers.map(original),peaks:result.cyclic.peaks.map(original)}
+  const cyclic=result.cyclic&&{centers:result.cyclic.centers.map(original),peaks:result.cyclic.peaks.map(original),
+   faint:result.cyclic.faint.map(r=>({...r,point:original(r.point)}))}
   return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original),cyclic}
  }
  return {detect,fromImage}

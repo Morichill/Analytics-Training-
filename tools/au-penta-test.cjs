@@ -1,6 +1,9 @@
 const assert=require('node:assert/strict')
 const P=require('../au-penta'),Twin=require('../au-twin')
 const {wavelength}=require('../physics')
+const {readFileSync}=require('node:fs'),{join}=require('node:path')
+const sample=require('../au-star-sample')
+assert.deepEqual(Buffer.from(sample.image.split(',')[1],'base64'),readFileSync(join(__dirname,'..','atlas','SAED-AuStarFull.png')))
 const kv=200,L=500,scale=.08,tolerance=3,lambda=wavelength(kv),a=4.078
 const params={kv,L,scale,tolerance,uncertainty:2}
 const center=[170,160],angle=11
@@ -28,6 +31,23 @@ assert.equal(closed.pairs,5)
 assert(closed.rows.some(r=>r.assignments.length>1))
 assert.equal(new Set(closed.rows.map(r=>r.id)).size,closed.rows.length)
 assert.equal(P.index([center,...radial.slice(0,4),...outside.slice(0,8)],params).status,'unresolved')
+
+const guides=Array.from({length:10},(_,i)=>pos(Math.sqrt(3)/a,0,angle+18+i*36))
+const heldSlots=[0,1,2,3,5,8,9]
+const faint=heldSlots.map(i=>({point:pos(2/a,0,angle+i*36),snr:5}))
+const verifyWeak=true
+const audited=P.index([center,...guides],{...params,verifyWeak,cyclic:{faint}})
+assert.equal(audited.status,'indexed')
+assert.equal(audited.verification,'held_out')
+assert.equal(audited.supported,5)
+assert.equal(audited.rows.filter(r=>r.evidence==='held_out').length,7)
+assert(audited.rows.filter(r=>r.evidence==='reference').every(r=>r.assignments.length===2))
+assert.deepEqual(audited.controls,[0,0,0,0])
+const shifted=heldSlots.map(i=>({point:pos(2/a,0,angle+6+i*36),snr:5}))
+assert.equal(P.index([center,...guides],{...params,verifyWeak,cyclic:{faint:shifted}}).status,'unresolved')
+assert.equal(P.index([center,...guides],{...params,verifyWeak,cyclic:{faint:faint.concat(shifted)}}).status,'unresolved')
+assert.notEqual(P.index([center,...guides],{...params,verifyWeak,cyclic:{faint:faint.slice(0,6)}}).status,'indexed')
+assert.notEqual(P.index([center,...radial],{...params,verifyWeak,cyclic:{faint}}).status,'indexed')
 
 const matrix=[[2,0,0],[-2,0,0],[1,1,1],[-1,-1,-1],[1,-1,-1],[-1,1,1],[4,0,0],[-4,0,0]]
 const screen=([h,k,l])=>pos(h/a,(k+l)/(Math.SQRT2*a))
