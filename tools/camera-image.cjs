@@ -66,4 +66,4 @@ function observeSpot(pixel,seed,half=3){
  }
  return centroid(pixel,u,v,half)
 }
-module.exports={readSmv,readTiff,centroid,observeSpot}
+module.exports={verifiedBytes,readSmv,readTiff,centroid,observeSpot}

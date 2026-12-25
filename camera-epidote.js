@@ -41,6 +41,6 @@ const cameraEpidote=(()=>{
    ]}
  ]
  const pairs=frames[0].peaks.map(peak=>({...peak,d:spacing(peak.hkl)}))
- return {kv:200,scale:.055,nominal:352,tolerance:2,frames,pairs,spacing}
+ return {kv:200,scale:.055,nominal:352,cellVolume:a*b*c*sin,tolerance:2,frames,pairs,spacing}
 })()
 if(typeof module!=='undefined')module.exports=cameraEpidote

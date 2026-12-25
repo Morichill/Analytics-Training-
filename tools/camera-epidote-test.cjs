@@ -22,10 +22,10 @@ function indexResidual({hkl,seed},info){
  return Math.hypot(...observed.map((v,i)=>v-predicted[i]))
 }
 
-function observe(info){
+function observe(info,folder=path.join(__dirname,'fixtures','camera-epidote')){
  const {frame,sha256,beamSeed,peaks}=info
  const file=String(frame).padStart(5,'0')+'.img'
- const {fields,pixel}=readSmv(path.join(__dirname,'fixtures','camera-epidote',file),sha256)
+ const {fields,pixel}=readSmv(path.join(folder,file),sha256)
  assert.equal(+fields.PIXEL_SIZE,data.scale)
  assert.equal(+fields.DISTANCE,data.nominal)
  const center=centroid(pixel,...beamSeed,9)
@@ -40,7 +40,7 @@ function observe(info){
 }
 
 module.exports=function checkExperimentalCamera(){
- const [fit,held]=data.frames.map(observe)
+ const [fit,held]=data.frames.map(frame=>observe(frame))
  const options={input:'spacing',kv:data.kv,scale:data.scale,nominal:data.nominal,tolerance:data.tolerance}
  const result=calibrateCamera(fit.rows,options)
  const comparison=calibrateCamera(held.rows,options)
@@ -63,6 +63,7 @@ module.exports=function checkExperimentalCamera(){
  assert(Math.max(...heldOut.map(row=>Math.abs(row.delta)))<2.11)
  return {fit,held,result,comparison,heldOut}
 }
+module.exports.observe=observe
 if(require.main===module){
  const {result,comparison,heldOut}=module.exports()
  console.log('Experimental epidote: L = '+result.length.toFixed(2)+' mm, independent frame '+comparison.length.toFixed(2)+

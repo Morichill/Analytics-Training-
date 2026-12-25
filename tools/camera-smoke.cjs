@@ -6,8 +6,10 @@ const captureDownload=require('./capture-download.cjs')
 const checkExperimentalCamera=require('./camera-epidote-test.cjs')
 const checkNatrolite=require('./camera-natrolite-test.cjs')
 const auditEpidote=require('./camera-epidote-audit.cjs')
+const {checkSeries,summary}=require('./camera-series-test.cjs')
 
 module.exports=async function checkCamera(page,report,app){
+ const checks=page.locator('#cameraSeriesChecks')
  const details=page.locator('#camera-calibration'),status=page.locator('#cameraStatus'),rows=page.locator('#cameraRows tbody tr')
  const pairs=page.locator('#cameraPairs'),submit=page.locator('#cameraForm button[type=submit]')
  const csv=page.locator('#cameraCsv')
@@ -71,6 +73,7 @@ module.exports=async function checkCamera(page,report,app){
  assert(await page.locator('#cameraSource').isHidden())
 
  const experiment=checkExperimentalCamera(),natrolite=checkNatrolite(),audit=auditEpidote(experiment)
+ const series=checkSeries(experiment,natrolite,audit),expected=summary(series)
  for(const [sample,name,data] of [['Epidote','epidote',experiment],['Natrolite','natrolite',natrolite]]){
   await page.selectOption('#lang',{index:0})
   await start()
@@ -81,6 +84,14 @@ module.exports=async function checkCamera(page,report,app){
   assert.equal(await page.locator('#cameraRows tr[data-agrees=true]').count(),data.result.accepted)
   assert(await page.locator('#cameraLambda').isHidden())
   assert(await page.locator('#camera'+sample+'Source').isVisible())
+  assert(await checks.isVisible())
+  await checks.locator('summary').press('Enter')
+  assert.equal(await checks.getAttribute('open'),'')
+  const last=checks.locator('tbody tr').last().locator('td')
+  const [rms,inTolerance,count]=expected[name].directional
+  assert.equal(await last.first().textContent(),rms.toLocaleString('ru',{minimumFractionDigits:2,maximumFractionDigits:2}))
+  assert.equal(await last.last().textContent(),inTolerance+'/'+count)
+  assert((await checks.locator('p').textContent()).includes(String(expected[name].training)))
   const measured=await captureDownload(page,'#cameraCsv',app)
   const [expHeader,...expRows]=measured.trimEnd().split('\n').map(line=>line.split(','))
   const expColumn=name=>expHeader.indexOf(name)
@@ -98,14 +109,26 @@ module.exports=async function checkCamera(page,report,app){
    const control=['frame,hkl,d_A,observed_radius_px,predicted_radius_px,delta_pct',...data.heldOut.map(row=>
     [data.held.frame,row.hkl.join(' '),row.d,row.radius,row.predicted,row.delta].join(','))]
    await fs.writeFile(path.join(report,'camera-'+name+'-held-out.csv'),control.join('\n')+'\n')
+   await checks.screenshot({path:path.join(report,'camera-'+name+'-series-ru.png')})
+   await checks.locator('summary').press('Enter')
    await details.screenshot({path:path.join(report,'camera-'+name+'-ru.png')})
   }
   await pairs.fill((await pairs.inputValue())+'\n')
   assert(await page.locator('#camera'+sample+'Source').isHidden())
+  assert(await checks.isHidden())
   await submit.press('Enter')
   assert.equal(await page.locator('#cameraRows th').filter({hasText:'hkl'}).count(),0)
  }
- if(report)await fs.writeFile(path.join(report,'camera-epidote-direction.json'),JSON.stringify(audit,null,2)+'\n')
+ if(report){
+  await fs.writeFile(path.join(report,'camera-epidote-direction.json'),JSON.stringify(audit,null,2)+'\n')
+  await fs.writeFile(path.join(report,'camera-series.json'),JSON.stringify(series,null,2)+'\n')
+  for(const name of ['epidote','natrolite']){
+   const records=series[name].rows
+   const csvRows=[Object.keys(records[0]).join(','),...records.map(({hkl,...row})=>
+    [row.frame,hkl.join(' '),...Object.values(row).slice(1)].join(','))]
+   await fs.writeFile(path.join(report,'camera-'+name+'-series.csv'),csvRows.join('\n')+'\n')
+  }
+ }
  if(app)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1.5))
 
  else await page.evaluate(()=>document.body.style.zoom='1.5')
@@ -113,6 +136,10 @@ module.exports=async function checkCamera(page,report,app){
   for(const index of [0,1,2]){
    await page.selectOption('#lang',{index})
    await start()
+   await page.locator('#cameraNatrolite').press('Enter')
+   await checks.locator('summary').press('Enter')
+   assert.equal(await checks.locator('summary').textContent(),['Проверка поправки по азимуту','Azimuth correction validation','方位角校正验证'][index])
+   assert.equal(await checks.locator('tbody tr').last().locator('td').last().textContent(),'171/171')
    await page.locator('#cameraExample').press('Enter')
    assert.equal(await status.getAttribute('data-state'),'calibrated')
    const layout=await details.evaluate(root=>{
@@ -125,7 +152,7 @@ module.exports=async function checkCamera(page,report,app){
    })
    assert.deepEqual(layout.clipped,[])
    const seen=new Set()
-   await details.locator('summary').focus()
+   await details.locator(':scope > summary').focus()
    for(let i=0;i<layout.controls.length+2;i++){
     seen.add(await page.evaluate(()=>document.activeElement.id||document.activeElement.tagName))
     await page.keyboard.press('Tab')
@@ -139,7 +166,8 @@ module.exports=async function checkCamera(page,report,app){
  }
  const message='XRD–TEM calibration offline: Si 525 mm; epidote '+experiment.result.length.toFixed(2)+
   ' mm, directional holdout '+audit.directionalAccepted+'/'+audit.heldOut.length+'; natrolite '+natrolite.result.length.toFixed(2)+
-  ' mm, holdout '+natrolite.heldOut.length+'/'+natrolite.heldOut.length+' within 2%. mm/px, CSV, reset, keyboard and 150% in RU/EN/ZH passed.'
+  ' mm, holdout '+natrolite.heldOut.length+'/'+natrolite.heldOut.length+' within 2%. Azimuth series: epidote 67/67 and natrolite 171/171 within 2%; '+
+  'mm/px, CSV, reset, keyboard and 150% in RU/EN/ZH passed.'
  if(report)await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,message].join('\n')+'\n')
  console.log(message)
 }

@@ -39,6 +39,18 @@ function cameraUI(){
     <a href="https://zenodo.org/records/7629237" target="_blank" rel="noopener">NanED</a></p>
   </form>
   <p id="cameraStatus" role="status"></p>
+  <details id="cameraSeriesChecks" hidden>
+   <summary>${T('Проверка поправки по азимуту|Azimuth correction validation|方位角校正验证')}</summary>
+   <p id="cameraSeriesNotes"></p>
+   <table>
+    <thead><tr>
+     <th scope="col">${T('Метод|Method|方法')}</th>
+     <th scope="col">${T('Ошибка радиусов RMS, %|Radius RMS error, %|半径均方根误差，%')}</th>
+     <th scope="col">${T('В пределах 2%|Within 2%|误差不超过 2%')}</th>
+    </tr></thead>
+    <tbody></tbody>
+   </table>
+  </details>
   <div id="cameraRows"></div>
  </details>`)
  const form=$('#cameraForm'),source=$('#cameraSource'),input=$('#cameraPairs'),output=$('#cameraStatus'),table=$('#cameraRows')
@@ -46,9 +58,12 @@ function cameraUI(){
  const format=(value,digits=3)=>value.toLocaleString(language,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:false})
  const formatValue=value=>Number.isFinite(value)?format(value,4):'—'
  const csv=$('#cameraCsv'),epidoteSource=$('#cameraEpidoteSource'),natroliteSource=$('#cameraNatroliteSource')
+ const checks=$('#cameraSeriesChecks')
  let result,settings,unit,activeSample
  function clearSource(){
   source.hidden=epidoteSource.hidden=natroliteSource.hidden=true
+  checks.hidden=true
+  checks.open=false
   activeSample=null
  }
  function clearResult(){
@@ -132,7 +147,26 @@ function cameraUI(){
   example()
   form.requestSubmit()
  }
- function loadExperimental(dataset,provenance){
+ function showSeries(sample){
+  const summary=cameraSeries[sample],epi=sample==='epidote'
+  const note=T('Коэффициенты рассчитаны по кадру {fit}. Проверка: {held} других кадров без повторной подгонки.|Coefficients were fitted on frame {fit} and tested on {held} other frames without refitting.|用第 {fit} 帧拟合系数，再用其余 {held} 帧验证，验证时不重新拟合。')
+   .replace('{fit}',summary.training).replace('{held}',summary.frames)
+  $('#cameraSeriesNotes').textContent=note
+  const entries=epi?[
+   [T('Опора REDp|REDp reference|REDp 参考值')+' · '+format(summary.processingLength,2),summary.processing],
+   [T('Масштаб по объёму ячейки XRD|Scale from XRD cell volume|按 XRD 晶胞体积换算')+' · '+format(summary.volumeLength,2),summary.volume],
+   [T('Среднее по азимуту|Azimuthal mean|方位角平均值')+' · '+format(summary.angularLength,2),summary.scalar]
+  ]:[
+   [T('Постоянная длина|Fixed camera length|固定相机长度'),summary.scalar],
+   [T('Среднее по азимуту|Azimuthal mean|方位角平均值'),summary.angularMean],
+   [T('Перенос поправки эпидота|Transferred epidote correction|套用绿帘石校正系数'),summary.transferred]
+  ]
+  entries.push([T('Длина с поправкой по азимуту|Azimuth-corrected length|方位角校正后的长度'),summary.directional])
+  checks.querySelector('tbody').innerHTML=entries.map(([label,[error,within,total]])=>
+   '<tr><th scope="row">'+label+'</th><td>'+format(error,2)+'</td><td>'+within+'/'+total+'</td></tr>').join('')
+  checks.hidden=false
+ }
+ function loadExperimental(dataset,provenance,sample){
   reset()
   activeSample=dataset
   const {kv,scale,nominal,tolerance,pairs}=dataset
@@ -142,10 +176,11 @@ function cameraUI(){
   showInputs()
   input.value=pairs.map(row=>format(row.d,6)+' ; '+format(row.radius,4)).join('\n')
   provenance.hidden=false
+  showSeries(sample)
   form.requestSubmit()
  }
- $('#cameraEpidote').onclick=()=>loadExperimental(cameraEpidote,epidoteSource)
- $('#cameraNatrolite').onclick=()=>loadExperimental(cameraNatrolite,natroliteSource)
+ $('#cameraEpidote').onclick=()=>loadExperimental(cameraEpidote,epidoteSource,'epidote')
+ $('#cameraNatrolite').onclick=()=>loadExperimental(cameraNatrolite,natroliteSource,'natrolite')
  csv.onclick=()=>{
   if(result?.status!=='calibrated')return
   const {kv,lambda,scale,nominal,tolerance}=settings

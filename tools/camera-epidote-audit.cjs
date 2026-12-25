@@ -1,26 +1,14 @@
 const path=require('node:path')
 const {readSmv,observeSpot,centroid}=require('./camera-image.cjs')
 const {calibrateCamera,wavelength}=require('../physics')
+const {rms,directionalRows,fitDirection,evaluate}=require('./camera-azimuth.cjs')
 const checkEpidote=require('./camera-epidote-test.cjs')
 const data=require('../camera-epidote')
 
-const mean=values=>values.reduce((sum,value)=>sum+value,0)/values.length
-const rms=values=>Math.sqrt(mean(values.map(value=>value*value)))
 function median(values){
  const sorted=values.slice().sort((a,b)=>a-b),mid=(sorted.length-1)/2
  return (sorted[Math.floor(mid)]+sorted[Math.ceil(mid)])/2
 }
-
-// Fit the second angular harmonic on a single frame, without choosing an axis in advance.
-function fitDirection(rows){
- const c=mean(rows.map(row=>row.c)),s=mean(rows.map(row=>row.s)),y=mean(rows.map(row=>row.length))
- const cov=(keyA,keyB,a,b)=>rows.reduce((sum,row)=>sum+(row[keyA]-a)*(row[keyB]-b),0)
- const cc=cov('c','c',c,c),ss=cov('s','s',s,s),cs=cov('c','s',c,s)
- const cy=cov('c','length',c,y),sy=cov('s','length',s,y),den=cc*ss-cs*cs
- const A=(cy*ss-sy*cs)/den,B=(sy*cc-cy*cs)/den
- return {average:y-A*c-B*s,cos:A,sin:B,amplitude:Math.hypot(A,B),axis:Math.atan2(B,A)*90/Math.PI}
-}
-const evaluate=(model,row)=>model.average+model.cos*row.c+model.sin*row.s
 
 module.exports=function auditEpidote(experiment=checkEpidote()){
  const options={input:'spacing',kv:data.kv,scale:data.scale,nominal:data.nominal,tolerance:data.tolerance}
@@ -34,11 +22,7 @@ module.exports=function auditEpidote(experiment=checkEpidote()){
   const apertureLengths=[7,9,11].flatMap(beamHalf=>[2,3,4].map(spotHalf=>solve(
    centroid(pixel,...info.beamSeed,beamHalf),info.peaks.map(row=>observeSpot(pixel,row.seed,spotHalf))
   )))
-  const rows=observed.rows.map(row=>{
-   const [x,y]=row.point.map((value,i)=>value-observed.center[i])
-   const phi=Math.atan2(y,x)
-   return {...row,c:Math.cos(2*phi),s:Math.sin(2*phi),length:row.radius*data.scale/Math.tan(2*Math.asin(lambda/(2*row.d)))}
-  })
+  const rows=directionalRows(observed,data)
   const scalar=median(rows.map(row=>row.length)),model=fitDirection(rows)
   return {rows,scalar,model,controls:{
    headerCenter:solve([+fields.BEAM_CENTER_X,+fields.BEAM_CENTER_Y]),
