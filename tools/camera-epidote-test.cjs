@@ -1,24 +1,8 @@
 const assert=require('node:assert/strict')
-const {createHash}=require('node:crypto')
-const fs=require('node:fs')
+const {readSmv,centroid,observeSpot}=require('./camera-image.cjs')
 const path=require('node:path')
 const {calibrateCamera,wavelength}=require('../physics')
 const data=require('../camera-epidote.js')
-
-function centroid(pixel,x,y,half){
- const edge=[]
- for(let dy=-half;dy<=half;dy++)for(let dx=-half;dx<=half;dx++){
-  if(Math.max(Math.abs(dx),Math.abs(dy))===half)edge.push(pixel(x+dx,y+dy))
- }
- edge.sort((a,b)=>a-b)
- const mid=edge.length/2,background=(edge[mid-1]+edge[mid])/2
- let weight=0,sx=0,sy=0
- for(let dy=1-half;dy<half;dy++)for(let dx=1-half;dx<half;dx++){
-  const w=Math.max(0,pixel(x+dx,y+dy)-background)
-  weight+=w;sx+=(x+dx)*w;sy+=(y+dy)*w
- }
- return [sx/weight,sy/weight]
-}
 
 // Assign hkl from the REDp orientation before using the independently fitted X-ray cell.
 const basis=[[-.02869220,-.10303293,-.05919543],[-.16737781,.01657722,.04456643],[-.02573757,.01126430,-.10299709]]
@@ -41,26 +25,13 @@ function indexResidual({hkl,seed},info){
 function observe(info){
  const {frame,sha256,beamSeed,peaks}=info
  const file=String(frame).padStart(5,'0')+'.img'
- const bytes=fs.readFileSync(path.join(__dirname,'fixtures','camera-epidote',file))
- assert.equal(createHash('sha256').update(bytes).digest('hex'),sha256,file)
- const header=bytes.toString('ascii',0,512)
- const fields=Object.fromEntries([...header.matchAll(/^([A-Z_0-9]+)=\s*([^;]+);/gm)].map(([,key,value])=>[key,value]))
- assert.equal(fields.TYPE,'unsigned_short')
- assert.equal(fields.BYTE_ORDER,'little_endian')
+ const {fields,pixel}=readSmv(path.join(__dirname,'fixtures','camera-epidote',file),sha256)
  assert.equal(+fields.PIXEL_SIZE,data.scale)
  assert.equal(+fields.DISTANCE,data.nominal)
- const width=+fields.SIZE1,height=+fields.SIZE2,offset=+fields.HEADER_BYTES
- assert.equal(bytes.length,offset+2*width*height)
- const pixel=(x,y)=>bytes.readUInt16LE(offset+2*(width*y+x))
  const center=centroid(pixel,...beamSeed,9)
  const rows=peaks.map(({hkl,seed,peak,radius},i)=>{
   assert(indexResidual({hkl,seed},info)<.016,frame+' '+peak+' hkl')
-  const [x,y]=seed
-  let u=x,v=y
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-   if(pixel(x+dx,y+dy)>pixel(u,v)){u=x+dx;v=y+dy}
-  }
-  const point=centroid(pixel,u,v,3)
+  const point=observeSpot(pixel,seed)
   const measured=Math.hypot(point[0]-center[0],point[1]-center[1])
   assert(Math.abs(measured-radius)<1e-6,frame+' '+peak)
   return {line:i+1,peak,hkl,point,radius:measured,d:data.spacing(hkl)}

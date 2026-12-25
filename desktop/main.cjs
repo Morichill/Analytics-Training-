@@ -31,7 +31,7 @@ function external(url){
   const sourceHosts=['europepmc.org','creativecommons.org','myscope.training','www.doitpoms.ac.uk']
   const cameraSource=u.hostname==='nvlpubs.nist.gov'&&u.pathname==='/nistpubs/SpecialPublications/NIST.SP.260-245.pdf'
   const epidoteSource=(u.hostname==='journals.iucr.org'&&u.pathname==='/m/issues/2026/02/00/vq5008/index.html')||
-   (u.hostname==='zenodo.org'&&u.pathname==='/records/10707646')
+   (u.hostname==='zenodo.org'&&['/records/10707646','/records/7629237'].includes(u.pathname))
   if(u.protocol==='https:'&&(sourceHosts.includes(u.hostname)||cameraSource||epidoteSource))shell.openExternal(u.href)
  }catch{}
 }

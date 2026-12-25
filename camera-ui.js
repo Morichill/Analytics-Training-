@@ -12,7 +12,7 @@ function cameraUI(){
     </select></label>
     ${number('cameraLambda',T('Длина волны XRD, Å|XRD wavelength, Å|XRD 波长，Å'),1.5406)}
     ${number('cameraKv',T('Напряжение TEM, кВ|TEM voltage, kV|TEM 加速电压，kV'),200)}
-    ${number('cameraNominal',T('Номинальная длина, мм|Nominal camera length, mm|标称相机长度，mm'),500)}
+    ${number('cameraNominal',T('Опорная длина L₀, мм|Reference length L₀, mm|参考相机长度 L₀，mm'),500)}
     ${number('cameraTolerance',T('Допуск к медиане, %|Tolerance from median, %|相对中位数的容差，%'),1)}
     <label>${T('Единица радиуса|Radius unit|半径单位')}<select id="cameraUnit">
      <option value="mm">${T('мм|mm|mm')}</option><option value="px">${T('пиксели|pixels|像素')}</option>
@@ -26,13 +26,17 @@ function cameraUI(){
     <button class="primary" type="submit">${T('Рассчитать|Calculate|计算')}</button>
     <button id="cameraExample" type="button">${T('Пример Si|Si example|Si 示例')}</button>
     <button id="cameraEpidote" type="button">${T('Эпидот · эксперимент|Epidote · experiment|绿帘石 · 实验')}</button>
+    <button id="cameraNatrolite" type="button">${T('Натролит · эксперимент|Natrolite · experiment|钠沸石 · 实验')}</button>
     <button id="cameraReset" type="reset">${T('Сбросить|Reset|重置')}</button>
     <button id="cameraCsv" type="button" disabled>↓ CSV</button>
    </div>
    <p id="cameraSource" hidden>${T('Углы XRD взяты из таблицы NIST. Радиусы TEM смоделированы, в одном намеренно внесена ошибка.|XRD angles are from the NIST table. TEM radii are simulated, with one deliberate error.|XRD 角取自 NIST 表格。TEM 半径为模拟值，其中一项有意加入误差。')} <a href="${link}" target="_blank" rel="noopener">NIST SRM 640g</a></p>
-   <p id="cameraEpidoteSource" hidden>${T('d из рентгеновской ячейки эпидота. Радиусы измерены на TEM-кадре другого фрагмента того же исходного кристалла.|d from the X-ray unit cell of epidote. TEM radii were measured on another fragment of the same original crystal.|d 由绿帘石的 X 射线晶胞参数计算。TEM 半径测自同一原始晶体的另一碎片。')}
+   <p id="cameraEpidoteSource" hidden>${T('d из рентгеновской ячейки эпидота. Радиусы измерены на TEM-кадре другого фрагмента того же исходного кристалла. Опора 352 мм взята из параметров обработки REDp.|d from the X-ray unit cell of epidote. TEM radii were measured on another fragment of the same original crystal. The 352 mm reference comes from REDp processing settings.|d 由绿帘石的 X 射线晶胞参数计算。TEM 半径测自同一原始晶体的另一碎片。352 mm 的参考值来自 REDp 处理参数。')}
     <a href="https://journals.iucr.org/m/issues/2026/02/00/vq5008/index.html" target="_blank" rel="noopener">IUCrJ</a> ·
     <a href="https://zenodo.org/records/10707646" target="_blank" rel="noopener">NanED</a></p>
+   <p id="cameraNatroliteSource" hidden>${T('d из рентгеновской ячейки натролита. Радиусы измерены на TEM-кадре другой части той же партии. Опора рассчитана по масштабу обработки PETS2.|d from the X-ray unit cell of natrolite. TEM radii were measured on a separate fragment from the same batch. The reference is based on the PETS2 processing scale.|d 由钠沸石的 X 射线晶胞参数计算。TEM 半径测自同一批次的另一碎片。参考值由 PETS2 处理时使用的标尺换算。')}
+    <a href="https://journals.iucr.org/m/issues/2026/02/00/vq5008/index.html" target="_blank" rel="noopener">IUCrJ</a> ·
+    <a href="https://zenodo.org/records/7629237" target="_blank" rel="noopener">NanED</a></p>
   </form>
   <p id="cameraStatus" role="status"></p>
   <div id="cameraRows"></div>
@@ -41,8 +45,12 @@ function cameraUI(){
  const val=id=>$('#camera'+id).valueAsNumber
  const format=(value,digits=3)=>value.toLocaleString(language,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:false})
  const formatValue=value=>Number.isFinite(value)?format(value,4):'—'
- const csv=$('#cameraCsv'),epidoteSource=$('#cameraEpidoteSource')
- let result,settings,unit
+ const csv=$('#cameraCsv'),epidoteSource=$('#cameraEpidoteSource'),natroliteSource=$('#cameraNatroliteSource')
+ let result,settings,unit,activeSample
+ function clearSource(){
+  source.hidden=epidoteSource.hidden=natroliteSource.hidden=true
+  activeSample=null
+ }
  function clearResult(){
   result=null
   output.textContent=''
@@ -58,7 +66,7 @@ function cameraUI(){
  function reset(){
   for(const field of form.querySelectorAll('input,textarea'))field.value=field.defaultValue
   $('#cameraUnit').value='mm';$('#cameraInput').value='angle'
-  source.hidden=epidoteSource.hidden=true;showInputs();clearResult()
+  clearSource();showInputs();clearResult()
  }
  function example(){
   const peakAngles=[28.441,47.301,56.120,69.127,76.373]
@@ -76,7 +84,7 @@ function cameraUI(){
   source.hidden=false
  }
  form.oninput=()=>{
-  source.hidden=epidoteSource.hidden=true
+  clearSource()
   showInputs()
   clearResult()
  }
@@ -113,7 +121,7 @@ function cameraUI(){
   }else output.textContent=T(messages[status])+(line?' '+line:'')
   if(!rows)return
   const measurement=unit==='px'?'R (px)':'R (mm)'
-  const families=epidoteSource.hidden?null:cameraEpidote.pairs
+  const families=activeSample?.pairs
   const header=['#',...(families?['hkl']:[]),...(spacing?[]:['2θ (°)']),measurement,'d (Å)','L (mm)','ΔL (%)',T('Проверка|Check|检查')]
   table.innerHTML='<table><thead><tr>'+header.map(cell=>'<th scope="col">'+cell+'</th>').join('')+'</tr></thead><tbody>'+
    rows.map(row=>'<tr data-agrees="'+row.agrees+'">'+[row.line,...(families?[families[row.line-1].hkl.join(' ')]:[]),...(spacing?[]:[format(row.angle)]),format(row.radius),format(row.d,5),
@@ -124,24 +132,27 @@ function cameraUI(){
   example()
   form.requestSubmit()
  }
- $('#cameraEpidote').onclick=()=>{
+ function loadExperimental(dataset,provenance){
   reset()
-  const {kv,scale,nominal,tolerance,pairs}=cameraEpidote
+  activeSample=dataset
+  const {kv,scale,nominal,tolerance,pairs}=dataset
   $('#cameraInput').value='spacing'
   $('#cameraUnit').value='px'
   for(const [id,value] of Object.entries({Kv:kv,Scale:scale,Nominal:nominal,Tolerance:tolerance}))$('#camera'+id).value=value
   showInputs()
   input.value=pairs.map(row=>format(row.d,6)+' ; '+format(row.radius,4)).join('\n')
-  epidoteSource.hidden=false
+  provenance.hidden=false
   form.requestSubmit()
  }
+ $('#cameraEpidote').onclick=()=>loadExperimental(cameraEpidote,epidoteSource)
+ $('#cameraNatrolite').onclick=()=>loadExperimental(cameraNatrolite,natroliteSource)
  csv.onclick=()=>{
   if(result?.status!=='calibrated')return
   const {kv,lambda,scale,nominal,tolerance}=settings
   const header='line,angle_deg,tem_radius,radius_unit,radius_mm,d_A,pair_length_mm,delta_pct,agrees,voltage_kV,xrd_wavelength_A,mm_per_input_unit,nominal_length_mm,tolerance_pct,estimated_length_mm,xrd_input,hkl'
   const lines=result.rows.map(row=>[row.line,row.angle,row.radius,unit,row.converted,row.d,row.length,row.delta,row.agrees,
    kv,lambda,scale,nominal,tolerance,result.length,settings.input,
-   epidoteSource.hidden?'':cameraEpidote.pairs[row.line-1].hkl.join(' ')].join(','))
+   activeSample?.pairs[row.line-1].hkl.join(' ')??''].join(','))
   const url=URL.createObjectURL(new Blob([[header,...lines].join('\n')],{type:'text/csv;charset=utf-8'}))
   const a=document.createElement('a')
   a.href=url;a.download='XRD-TEM-camera-calibration.csv';a.click()
