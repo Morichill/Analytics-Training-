@@ -23,3 +23,14 @@
 Для воспроизведения запустите `node tools/camera-natrolite-test.cjs` или откройте **Дифракция → Калибровка длины камеры XRD–TEM → Натролит · эксперимент**. Пример и экспорт CSV работают без сети. Ссылки на публикацию и архив доступны из приложения.
 
 Две экспозиции натролита проверяют перенос калибровки внутри одной серии. Этот результат вместе с [проверкой на эпидоте](xrd-tem-epidote.md) охватывает два разных прибора и образца. Размеченные отражения опираются на экспериментальные ориентации авторов обоих наборов.
+
+## Приёмка
+
+Четыре сборки v0.33.0 прошли нативную офлайн-проверку. Каждая воспроизвела 375,23 мм для кадра 72 натролита, прогноз 27 из 27 радиусов кадра 25 и 13 из 13 радиусов эпидота после учёта направления в пределах 2%, а также экспорт CSV. В артефактах сохранены версия ОС, снимки интерфейса и результат прогона. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233)
+
+| Платформа | Журнал прогона | CSV и скриншоты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/job/160026120989) | [acceptance-camera-win32-x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/artifacts/17840402820) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/job/160026121054) | [acceptance-camera-win32-arm64](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/artifacts/17840476162) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/job/160026120907) | [acceptance-camera-linux-x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/artifacts/17839808433) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/job/160026120952) | [acceptance-camera-linux-arm64](https://github.com/Morichill/Analytics-Training-/actions/runs/51763924233/artifacts/17839273926) |
