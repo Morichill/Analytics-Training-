@@ -1,7 +1,7 @@
 const fs=require('node:fs/promises')
-async function captureDownload(page,button,app){
+async function captureDownload(page,button,app,encoding='utf8'){
   if(app){
-   await app.evaluate(({session})=>{
+   await app.evaluate(({session},encoding)=>{
     const promises=process.getBuiltinModule('node:fs/promises')
     const fs=process.getBuiltinModule('node:fs')
     const path=process.getBuiltinModule('node:path')
@@ -16,7 +16,7 @@ async function captureDownload(page,button,app){
        clearTimeout(timeout)
        try{
         if(state!=='completed')throw Error('Download '+state)
-        const text=await promises.readFile(output,'utf8')
+        const text=await promises.readFile(output,encoding)
         await promises.unlink(output)
         await promises.rmdir(dir)
         resolve(text)
@@ -24,12 +24,12 @@ async function captureDownload(page,button,app){
       })
      })
     })
-   })
+   },encoding)
    await page.click(button)
    return app.evaluate(()=>globalThis.studioTestDownload)
   }
   const event=page.waitForEvent('download')
   await page.click(button)
-  return fs.readFile(await (await event).path(),'utf8')
+  return fs.readFile(await (await event).path(),encoding)
  }
 module.exports=captureDownload

@@ -136,6 +136,8 @@ function diffraction(){
  else{
  left.innerHTML+=number('tol',t('Допуск, %|Tolerance, %|容差 %'),1)+(xrd?number('min','2θ min',10)+number('max','2θ max',90):number('scale','mm / px',0.02))
  view.innerHTML+='<input type="file" accept="image/*" id="file"><button id="demo">'+t('Пример · Si|Example · Si|示例 · Si')+'</button><p>'+t(xrd?'Обрежьте график по границам осей и задайте диапазон 2θ. Щелчок добавляет или удаляет пик.|Crop to plot bounds and set the linear 2θ range. Click to add or remove a peak.|裁剪至绘图区，设置线性 2θ 范围。单击以添加或删除峰。':'Задайте масштаб детектора. Щелчок меняет разметку колец. Чтобы задать центр вручную, очистите разметку.|Set detector scale. Click to toggle rings. Clear first to mark the center manually.|输入探测器比例。单击可增删衍射环。先清除标记即可手动指定中心。')+'</p><div class="row"><button id="detect" class="primary">'+t('Распознать|Detect|自动识别')+'</button><label>'+t('Порог|Threshold|阈值')+' <input id="threshold" type="range" min="3" max="60" value="12"></label><strong id="feedback"></strong></div><canvas hidden></canvas><div class="row"><button id="back">↶ '+t('Отменить|Undo|撤销')+'</button><button id="clear">'+t('Очистить|Clear|清除')+'</button></div><h3>'+unit+' · '+t('через пробел|space separated|空格分隔')+'</h3><input id="manual" style="width:100%" placeholder="'+(xrd?'28.44 47.30 56.12':'4.00 6.53 7.66')+'">'
+ if(!xrd)view.insertAdjacentHTML('beforeend','<label><input id="patternAzimuth" type="checkbox" disabled> '+
+  t('Автопоправка по кольцам|Automatic ring correction|自动衍射环校正')+'</label><p id="patternAzimuthStatus" role="status"></p>')
  right.innerHTML='<h2>'+t('Кандидаты|Candidates|候选材料')+'</h2><div id="results"></div><p>'+t('Сортировка по числу совпадений, затем по средней относительной ошибке. Проверьте минимум три линии. Отсутствие других линий не штрафуется.|Ranked by matches then mean relative error. Check at least three lines. Missing lines incur no penalty.|按匹配数量及平均相对误差排序。请核对至少三条线。缺失谱线不扣分。')+'</p>'+right.innerHTML
  }
  right.insertAdjacentHTML('beforeend','<button id="openCamera">'+t('Калибровка длины камеры XRD–TEM|XRD–TEM camera length calibration|XRD–TEM 相机长度标定')+'</button>')
@@ -146,10 +148,11 @@ function diffraction(){
   details.scrollIntoView({block:'start'})
   details.querySelector('summary').focus()
  }
- let canvas=$('canvas'),img,marks=[]
+ let canvas=$('canvas'),img,marks=[],originalPattern,correctedPattern,uploadId=0
  function measure(){
  if(!img)return
  let ctx=canvas.getContext('2d')
+ ctx.clearRect(0,0,canvas.width,canvas.height)
  ctx.drawImage(img,0,0)
  let values=[]
  marks.forEach(([x,y],i)=>{
@@ -190,6 +193,7 @@ function diffraction(){
  function analyze(){
   if(!img)return
   let ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,canvas.width,canvas.height)
   ctx.drawImage(img,0,0)
   marks=detectPattern(ctx.getImageData(0,0,canvas.width,canvas.height),xrd,+$('#threshold').value/100)
   $('#feedback').textContent=marks.length?t('Найдено|Detected|已检测')+' · '+(marks.length-(xrd?0:1)):t('Нет линий. Разметьте вручную.|No lines. Mark manually.|未找到，请手动标记。')
@@ -198,6 +202,8 @@ function diffraction(){
  $('#detect').onclick=analyze
  $('#threshold').onchange=analyze
  $('#demo').onclick=()=>{
+  ++uploadId
+  if(!xrd)setAzimuth(null)
   let src=document.createElement('canvas'),c=src.getContext('2d')
   src.width=1080;src.height=650
   c.fillStyle=xrd?'#fff':'#121b27';c.fillRect(0,0,1080,650)
@@ -217,11 +223,33 @@ function diffraction(){
   }
   $('#file').value='';img=src;canvas.width=1080;canvas.height=650;canvas.hidden=false;analyze()
  }
+ function setAzimuth(result){
+  const toggle=$('#patternAzimuth'),message=$('#patternAzimuthStatus')
+  correctedPattern=result?.fit?TEMAzimuth.correctedCanvas(originalPattern,result.fit):null
+  toggle.checked=!!correctedPattern;toggle.disabled=!correctedPattern
+  message.dataset.state=result?.status||''
+  message.textContent=result?(result.fit?
+   t('Эллиптичность|Ellipticity|椭圆畸变')+' · '+result.fit.distortion.toFixed(2)+' %':
+   t('Два кольца не подтвердили поправку.|Two rings did not establish a correction.|两条衍射环未能验证校正。')):''
+ }
+ if(!xrd)$('#patternAzimuth').onchange=e=>{
+  img=e.currentTarget.checked?correctedPattern:originalPattern
+  analyze()
+ }
  $('#file').onchange=async e=>{
- let file=e.target.files[0];if(!file)return
- let url=URL.createObjectURL(file),im=new Image();im.src=url
- try{await im.decode();img=im;canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;canvas.hidden=false;analyze()}
- catch{alert(t('Ошибка чтения|Cannot read image|无法读取图像'))}finally{URL.revokeObjectURL(url)}
+  const file=e.target.files[0];if(!file)return
+  const id=++uploadId,url=URL.createObjectURL(file),im=new Image()
+  im.src=url
+  try{
+   await im.decode()
+   if(id!==uploadId||!canvas.isConnected)return
+   originalPattern=im
+   if(!xrd)setAzimuth(TEMAzimuth.fromImage(im))
+   img=xrd?im:correctedPattern||im
+   canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;canvas.hidden=false;analyze()
+  }catch{
+   if(id===uploadId&&canvas.isConnected)alert(t('Ошибка чтения|Cannot read image|无法读取图像'))
+  }finally{URL.revokeObjectURL(url)}
  }
  canvas.onclick=e=>{
   let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height

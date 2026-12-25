@@ -1,6 +1,6 @@
 // Trace detector for a cropped plot and radial detector for powder patterns.
 // All coordinates refer to the unscaled original, not to CSS pixels.
-function detectPattern({width:w,height:h,data},xrd,threshold=.12){
+function detectPattern({width:w,height:h,data},xrd,threshold=.12,ringCenter,ringDark){
  if(Math.min(w,h)<32)return []
  const gray=new Uint8Array(w*h)
  for(let i=0;i<gray.length;i++){
@@ -60,36 +60,40 @@ function detectPattern({width:w,height:h,data},xrd,threshold=.12){
  // True circular features have maximal radial contrast around their common center.
  // The horizontal and vertical sums of circular edges are mirror symmetric.
  // Score the reflected edge profiles first to avoid locking onto a nearby ring.
- const xs=new Float64Array(w),ys=new Float64Array(h)
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-  let i=y*w+x,e=Math.abs(gray[i-1]-gray[i+1])+Math.abs(gray[i-w]-gray[i+w])
-  xs[x]+=e;ys[y]+=e
- }
- function symmetry(v){
-  let mid=v.length/2,peak=0,center=mid,delta=Math.ceil(v.length/1500)
-  let mean=v.reduce((a,b)=>a+b)/v.length
-  for(let k=Math.floor(2*mid-.45*d);k<=2*mid+.45*d;k+=delta){
-   let score=0
-   for(let j=Math.max(0,k-v.length+1);j<k/2;j+=delta)score+=(v[j]-mean)*(v[k-j]-mean)
-   if(score>peak){peak=score;center=k/2}
+ let [cx,cy]=ringCenter||[w/2,h/2]
+ if(!ringCenter){
+  const xs=new Float64Array(w),ys=new Float64Array(h)
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   let i=y*w+x,e=Math.abs(gray[i-1]-gray[i+1])+Math.abs(gray[i-w]-gray[i+w])
+   xs[x]+=e;ys[y]+=e
   }
-  return center
- }
- let cx=symmetry(xs),cy=symmetry(ys),best=-1
- for(let step=Math.max(.5,d/200);step>=.24;step/=2){
-  let x=cx,y=cy,n=best<0?4:2
-  best=-1
-  for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){
-   let u=x+a*step,v=y+b*step,p=profile(u,v,Math.max(1,d/350),step>d/50?4:2),score=0
-   for(let i=Math.max(4,Math.floor(p.length*.06));i<p.length-3;i++){
-    let diff=p[i]-(p[i-3]+p[i+3])/2
-    score+=diff*diff
+  function symmetry(v){
+   let mid=v.length/2,peak=0,center=mid,delta=Math.ceil(v.length/1500)
+   let mean=v.reduce((a,b)=>a+b)/v.length
+   for(let k=Math.floor(2*mid-.45*d);k<=2*mid+.45*d;k+=delta){
+    let score=0
+    for(let j=Math.max(0,k-v.length+1);j<k/2;j+=delta)score+=(v[j]-mean)*(v[k-j]-mean)
+    if(score>peak){peak=score;center=k/2}
    }
-   if(score>best){best=score;cx=u;cy=v}
+   return center
+  }
+  cx=symmetry(xs);cy=symmetry(ys)
+  let best=-1
+  for(let step=Math.max(.5,d/200);step>=.24;step/=2){
+   let x=cx,y=cy,n=best<0?4:2
+   best=-1
+   for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){
+    let u=x+a*step,v=y+b*step,p=profile(u,v,Math.max(1,d/350),step>d/50?4:2),score=0
+    for(let i=Math.max(4,Math.floor(p.length*.06));i<p.length-3;i++){
+     let diff=p[i]-(p[i-3]+p[i+3])/2
+     score+=diff*diff
+    }
+    if(score>best){best=score;cx=u;cy=v}
+   }
   }
  }
  let p=profile(cx,cy,1,1)
- let sign=median(p.slice())>140?-1:1
+ let sign=(ringDark??(median(p.slice())>140))?-1:1
  let signal=p.map((v,i)=>sign*(v*2+(p[i-1]??v)+(p[i+1]??v))/4)
  let min=Math.max(4,Math.floor(.025*d))
  signal.fill(signal[min],0,min)

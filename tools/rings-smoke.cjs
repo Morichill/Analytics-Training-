@@ -49,4 +49,5 @@ module.exports=async function runRings(page,report,app){
   'Local image import, keyboard fit, corrected preview and native coordinate CSV passed.'
  ].join('\n')+'\n')
  console.log('TEM rings offline: three experimental panels, independent check ring, image import and CSV OK')
+ await require('./tem-azimuth-smoke.cjs')(page,report,app)
 }

@@ -9,6 +9,9 @@ function blindUI(){
    Object.keys(BlindData).map(id=>'<option>'+id+'</option>').join('')+'</select>')+
   button('blindReset','Сбросить образец|Reset sample|重置样品')+
   label('Открыть свой снимок|Open an image|打开本地图像','<input id="blindFile" type="file" accept="image/*">')+
+  label('Профиль TEM (JSON)|TEM correction profile (JSON)|TEM 校正配置 (JSON)','<input id="blindProfile" type="file" accept=".json,application/json" disabled>')+
+  button('blindRemoveProfile','Исходная геометрия|Restore original geometry|恢复原始几何')+
+  '<p id="blindProfileStatus" role="status"></p>'+
   button('blindDetect','Найти пятна|Detect spots|检测斑点')+
   button('blindStar','Пример · звезда Au|Example · Au star|示例 · 金纳米星')+
   button('blindStarSmall','Звезда Au · 73 px|Au star · 73 px|金纳米星 · 73 px')+
@@ -35,7 +38,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,starReference,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
+ let sample,source,starReference,size,originalSource,originalReference,appliedProfile,profileTicket=0,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -240,8 +243,22 @@ function blindUI(){
     (r.assignments.length>1?' · '+common:'')+'</td><td>'+(r.error*100).toFixed(2)+'</td>'+(verified?'<td>'+(r.snr?.toFixed(1)??'—')+'</td>':'')+'</tr>').join('')+'</tbody></table>':''
   paint()
  }
+ function clearProfile(){
+  ++profileTicket
+  appliedProfile=null
+  el('Profile').value=''
+  el('RemoveProfile').disabled=true
+  el('ProfileStatus').textContent=''
+  delete el('ProfileStatus').dataset.state
+ }
+ function restoreGeometry(){
+  if(!originalSource||!appliedProfile)return
+  source=originalSource;starReference=originalReference
+  clearProfile();detect()
+ }
  function load(){
   ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=starReference=null
+  originalSource=originalReference=null;clearProfile();el('Profile').disabled=true
   el('File').value='';el('Detect').disabled=true;el('Reveal').disabled=false
   el('Reference').hidden=true
   el('Source').textContent=sample.bar?T('Калибровка по линейке публикации|Calibrated by the published scale bar|按论文中的标尺标定'):
@@ -266,6 +283,8 @@ function blindUI(){
    const reference=AuStarReference.eligible(...dimensions)?await AuStarReference.load():null
    if(id!==ticket||!canvas.isConnected)return false
    sample=null;source=image;starReference=reference;el('Background').checked=true;size=dimensions
+   originalSource=calibration?null:image;originalReference=originalSource?reference:null
+   clearProfile();el('Profile').disabled=!originalSource
    el('Source').textContent=name
    el('Reference').hidden=true;el('Reveal').disabled=true;el('Detect').disabled=false
    for(const field of ['Scale','G','Pixels'])el(field).value=calibration?.[field]??''
@@ -279,6 +298,28 @@ function blindUI(){
   const url=URL.createObjectURL(file)
   try{await openImage(url,file.name)}finally{URL.revokeObjectURL(url)}
  }
+ el('Profile').onchange=async e=>{
+  const file=e.target.files[0],id=++profileTicket,raw=originalSource
+  if(!file||!raw)return
+  let value
+  try{if(file.size<=8192)value=JSON.parse(await file.text())}catch{}
+  if(id!==profileTicket||raw!==originalSource||!canvas.isConnected)return
+  const fit=TEMAzimuth.readProfile(value,...size)
+  if(!fit){
+   restoreGeometry()
+   el('Profile').value=''
+   el('ProfileStatus').dataset.state='invalid'
+   el('ProfileStatus').textContent=T('Проверьте формат профиля и размеры исходного изображения.|Check the profile format and source image dimensions.|请检查配置格式和原始图像尺寸。')
+   return
+  }
+  source=TEMAzimuth.correctedCanvas(raw,fit)
+  starReference=null;appliedProfile=value
+  el('RemoveProfile').disabled=false
+  el('ProfileStatus').dataset.state='corrected'
+  el('ProfileStatus').textContent=T('Пятна размечены в исправленной геометрии.|Spot coordinates use the corrected geometry.|斑点坐标采用校正后的几何。')
+  detect()
+ }
+ el('RemoveProfile').onclick=restoreGeometry
  async function openStar(image,radius,caption){
   el('File').value=''
   el('U').value=200;el('L').value=500;el('Unc').value=2;el('Tolerance').value=3
@@ -315,20 +356,20 @@ function blindUI(){
  }
  el('Csv').onclick=()=>{
   if(penta&&!el('Csv').disabled){
-   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,outer_score_margin,inner_score_margin,marker_source'
+   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,outer_score_margin,inner_score_margin,marker_source,azimuth_ratio,azimuth_angle_deg'
    const rows=penta.rows.map((r,i)=>[penta.status,i+1,...r.point,r.assignments.map(a=>a.domain+1).join('|'),
-    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='geometry'||r.evidence==='held_out'&&penta.verification!=='inner_held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,penta.outerMargin,penta.innerMargin,markerSource].join(','))
+    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='geometry'||r.evidence==='held_out'&&penta.verification!=='inner_held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,penta.outerMargin,penta.innerMargin,markerSource,appliedProfile?.ratio,appliedProfile&&appliedProfile.angle*180/Math.PI].join(','))
    return download([header,...rows],'TEM-Au-five-domains.csv')
   }
   if(!result?.candidates.length)return
   const {kv,L,scale,tolerance,uncertainty}=parameters
-  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out,twin_domains'
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out,twin_domains,azimuth_ratio,azimuth_angle_deg'
   const lines=result.candidates.flatMap(hit=>{
    const variant=['ambiguous','multiple'].includes(hit.twin?.status)?null:hit.twin?.best
    return reflections(hit).map(({point:[x,y],main:row,twin,kind},i)=>{
     return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
      kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource,kind,hit.twin?.status,twin?.hkl,twin?.d,twin?twin.err*100:'',
-     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:'',twin?.domains?.join('|')].join(',')
+     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:'',twin?.domains?.join('|'),appliedProfile?.ratio,appliedProfile&&appliedProfile.angle*180/Math.PI].join(',')
    })
   })
   download([header,...lines],'TEM-blind.csv')

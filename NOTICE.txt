@@ -41,6 +41,7 @@ TiOx XRD: published peak positions and a digitized P25 trace from S. A. Hasanova
 
 GaN lab: measured spot coordinates from Kim and Ra (Fig. 1d) and ACS Omega 10.1021/acsomega.0c02411 (Fig. 3f). The second figure is not distributed. See docs/gan-zone-axes.md.
 
+TEM azimuth validation maps and coordinates: derived from real shift-corrected polycrystalline Al reflections by Sean Mills, Steven Zeltmann, Peter Ercius, Aaron Kohnert, Blas Uberuaga and Andrew Minor (https://doi.org/10.5281/zenodo.7041997), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The peaks were partitioned, rendered and compared with an area-normalized transform. See docs/tem-azimuth-auto.md.
 TEM ring images: crops of Labár et al., Fig. 1a (10.3390/nano13243136), and Mitchell, Fig. 3a–b (10.1002/jemt.24124), CC BY 4.0. See docs/tem-rings.md for provenance.
 
 SAED-AuTwin.jpg: crop of Fig. 16d from G. Abbondanza et al., Templated electrodeposition as a scalable and surfactant-free approach to the synthesis of Au nanoparticles with tunable aspect ratios, Nanoscale Advances (2022). https://doi.org/10.1039/D2NA00188H · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
