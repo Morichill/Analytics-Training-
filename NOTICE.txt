@@ -48,3 +48,5 @@ SAED-AuTwin.jpg: crop of Fig. 16d from G. Abbondanza et al., Templated electrode
 SAED-AuStar.png: crop of Fig. 1e from T. Zhang et al., A universal route with fine kinetic control to a family of penta-twinned gold nanocrystals, Chemical Science (2021). https://doi.org/10.1039/D1SC03040J · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
 
 SAED-AuStarFull.png: Fig. 1e crop from the higher-resolution embedded montage of the same T. Zhang et al. Chemical Science paper (2021). https://doi.org/10.1039/D1SC03040J · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+Experimental camera-length fixture: epidote TEM data by Angelina Vypritskaia, NanED RR-1_SU_11, CC BY 4.0 (https://doi.org/10.5281/zenodo.10707646). Reference X-ray cell: Gemmi et al., IUCrJ (2026), Table S4 (https://doi.org/10.1107/S205225252600045X).

@@ -37,24 +37,30 @@ function wavelength(kv){
  const v=kv*1000
  return 12.2643/Math.sqrt(v*(1+0.97845e-6*v))
 }
-function cameraPair(angle,radius,lambda,kv){
- if(![angle,radius,lambda,kv].every(x=>Number.isFinite(x)&&x>0)||angle>=180)return null
- const d=lambda/(2*Math.sin(angle*Math.PI/360))
+function cameraFromSpacing(d,radius,kv){
+ if(![d,radius,kv].every(x=>Number.isFinite(x)&&x>0))return null
  const sine=wavelength(kv)/(2*d)
  if(!(sine>0&&sine<Math.SQRT1_2))return null
  const length=radius/Math.tan(2*Math.asin(sine))
  return Number.isFinite(length)&&length>0?{d,length}:null
 }
-function calibrateCamera(pairs,{kv,lambda,scale,nominal,tolerance}){
- if(![kv,lambda,scale,nominal,tolerance].every(x=>Number.isFinite(x)&&x>0)||tolerance>10)return {status:'settings'}
- const angles=new Set(),radii=new Set(),rows=[]
- for(const {angle,radius,line} of pairs){
+function cameraPair(angle,radius,lambda,kv){
+ if(![angle,lambda].every(x=>Number.isFinite(x)&&x>0)||angle>=180)return null
+ return cameraFromSpacing(lambda/(2*Math.sin(angle*Math.PI/360)),radius,kv)
+}
+function calibrateCamera(pairs,{kv,lambda,scale,nominal,tolerance,input='angle'}){
+ const spacing=input==='spacing'
+ const settings=spacing?[kv,scale,nominal,tolerance]:[kv,lambda,scale,nominal,tolerance]
+ if(!settings.every(x=>Number.isFinite(x)&&x>0)||tolerance>10)return {status:'settings'}
+ const references=new Set(),radii=new Set(),rows=[]
+ for(const {angle,d,radius,line} of pairs){
   const converted=radius*scale
-  const estimate=cameraPair(angle,converted,lambda,kv)
+  const estimate=spacing?cameraFromSpacing(d,converted,kv):cameraPair(angle,converted,lambda,kv)
   if(!estimate)return {status:'invalid',line}
-  if(angles.has(angle)||radii.has(radius))return {status:'duplicate',line}
-  angles.add(angle);radii.add(radius)
-  rows.push({line,angle,radius,converted,...estimate})
+  const reference=spacing?d:angle
+  if(references.has(reference)||radii.has(radius))return {status:'duplicate',line}
+  references.add(reference);radii.add(radius)
+  rows.push({line,angle:spacing?undefined:angle,radius,converted,...estimate})
  }
  if(rows.length<3)return {status:'insufficient'}
  const ordered=rows.map(row=>row.length).sort((a,b)=>a-b),mid=(rows.length-1)/2

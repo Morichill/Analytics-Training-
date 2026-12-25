@@ -312,3 +312,6 @@ require('./tools/blind-test.cjs')
 require('./tools/tem-markers-test.cjs')
 require('./tools/au-twin-test.cjs')
 require('./tools/au-penta-test.cjs')
+
+const {result:epidoteCamera,heldOut:epidoteHoldout}=require('./tools/camera-epidote-test.cjs')()
+console.log('Experimental XRD–TEM calibration: epidote '+epidoteCamera.length.toFixed(2)+' mm; '+epidoteHoldout.filter(row=>Math.abs(row.delta)<=2).length+'/'+epidoteHoldout.length+' held-out radii within 2%.')

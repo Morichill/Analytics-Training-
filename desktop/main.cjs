@@ -30,7 +30,9 @@ function external(url){
   const u=new URL(url)
   const sourceHosts=['europepmc.org','creativecommons.org','myscope.training','www.doitpoms.ac.uk']
   const cameraSource=u.hostname==='nvlpubs.nist.gov'&&u.pathname==='/nistpubs/SpecialPublications/NIST.SP.260-245.pdf'
-  if(u.protocol==='https:'&&(sourceHosts.includes(u.hostname)||cameraSource))shell.openExternal(u.href)
+  const epidoteSource=(u.hostname==='journals.iucr.org'&&u.pathname==='/m/issues/2026/02/00/vq5008/index.html')||
+   (u.hostname==='zenodo.org'&&u.pathname==='/records/10707646')
+  if(u.protocol==='https:'&&(sourceHosts.includes(u.hostname)||cameraSource||epidoteSource))shell.openExternal(u.href)
  }catch{}
 }
 app.whenReady().then(()=>{

@@ -3,6 +3,7 @@ const fs=require('node:fs/promises')
 const os=require('node:os')
 const path=require('node:path')
 const captureDownload=require('./capture-download.cjs')
+const checkExperimentalCamera=require('./camera-epidote-test.cjs')
 
 module.exports=async function checkCamera(page,report,app){
  const details=page.locator('#camera-calibration'),status=page.locator('#cameraStatus'),rows=page.locator('#cameraRows tbody tr')
@@ -67,7 +68,36 @@ module.exports=async function checkCamera(page,report,app){
  assert.equal(await rows.count(),0)
  assert(await page.locator('#cameraSource').isHidden())
 
+ const experiment=checkExperimentalCamera()
+ await page.selectOption('#lang',{index:0})
+ await start()
+ await page.locator('#cameraEpidote').press('Enter')
+ assert.equal(await status.getAttribute('data-state'),'calibrated')
+ assert(Math.abs(Number(await status.getAttribute('data-length'))-experiment.result.length)<.001)
+ assert.equal(await rows.count(),12)
+ assert(await page.locator('#cameraLambda').isHidden())
+ assert(await page.locator('#cameraEpidoteSource').isVisible())
+ const measured=await captureDownload(page,'#cameraCsv',app)
+ const [epHeader,...epRows]=measured.trimEnd().split('\n').map(line=>line.split(','))
+ const epColumn=name=>epHeader.indexOf(name)
+ assert.equal(epRows.length,12)
+ for(const [index,row] of epRows.entries()){
+  assert.equal(row[epColumn('xrd_input')],'spacing')
+  assert.equal(row[epColumn('angle_deg')],'')
+  const sourceRow=experiment.fit.rows[index]
+  assert.equal(row[epColumn('hkl')],sourceRow.hkl.join(' '))
+  assert(Math.abs(+row[epColumn('d_A')]-sourceRow.d)<1e-6)
+  assert(Math.abs(+row[epColumn('tem_radius')]-sourceRow.radius)<.0001)
+ }
+ if(report){
+  await fs.writeFile(path.join(report,'camera-epidote-csv.csv'),measured)
+  const control=['frame,hkl,d_A,observed_radius_px,predicted_radius_px,delta_pct',...experiment.heldOut.map(row=>
+   [experiment.held.frame,row.hkl.join(' '),row.d,row.radius,row.predicted,row.delta].join(','))]
+  await fs.writeFile(path.join(report,'camera-epidote-held-out.csv'),control.join('\n')+'\n')
+  await details.screenshot({path:path.join(report,'camera-epidote-ru.png')})
+ }
  if(app)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1.5))
+
  else await page.evaluate(()=>document.body.style.zoom='1.5')
  try{
   for(const index of [0,1,2]){
@@ -97,7 +127,9 @@ module.exports=async function checkCamera(page,report,app){
   if(app)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1))
   else await page.evaluate(()=>document.body.style.zoom='')
  }
- const message='XRD–TEM calibration offline: 525 mm from NIST Si and simulated TEM, 4/5 agree, incorrect pair rejected; mm/px, CSV, reset, keyboard and 150% in RU/EN/ZH passed.'
+ const count=experiment.heldOut.filter(row=>Math.abs(row.delta)<=2).length
+ const message='XRD–TEM calibration offline: Si 525 mm on the simulated TEM exercise; experimental epidote '+
+  experiment.result.length.toFixed(2)+' mm and '+count+'/'+experiment.heldOut.length+' held-out radii within 2%. mm/px, CSV, reset, keyboard and 150% in RU/EN/ZH passed.'
  if(report)await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,message].join('\n')+'\n')
  console.log(message)
 }

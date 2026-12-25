@@ -5,8 +5,11 @@ function cameraUI(){
  view.insertAdjacentHTML('beforeend',`<details id="camera-calibration">
   <summary>${title}</summary>
   <form id="cameraForm" novalidate>
-   <p id="cameraInstructions">${T('Введите не менее трёх пар для одних и тех же отражений. В каждой строке укажите угол 2θ в градусах и радиус от прямого пучка в TEM через пробел или точку с запятой.|Enter at least three pairs for the same reflections. On each line enter the 2θ angle in degrees and the TEM radius from the direct beam, separated by a space or semicolon.|至少输入三组对应于同一晶面族的测量值。每行输入 2θ 角（度）和从透射斑中心量得的 TEM 半径，以空格或分号分隔。')}</p>
+   <p id="cameraInstructions">${T('Введите не менее трёх пар для одних и тех же отражений. В каждой строке укажите 2θ в градусах или d в Å, затем радиус TEM от прямого пучка. Разделитель — пробел или точка с запятой.|Enter at least three pairs for the same reflections. Each line contains 2θ in degrees or d in Å, followed by the TEM radius from the direct beam. Separate values with a space or semicolon.|至少输入三组对应于同一晶面族的数据。每行输入 2θ 角（度）或晶面间距 d（Å），以及从透射斑中心量得的 TEM 半径，以空格或分号分隔。')}</p>
    <div class="cameraSettings">
+    <label>${T('Данные XRD|XRD input|XRD 输入')}<select id="cameraInput">
+     <option value="angle">2θ (°)</option><option value="spacing">d (Å)</option>
+    </select></label>
     ${number('cameraLambda',T('Длина волны XRD, Å|XRD wavelength, Å|XRD 波长，Å'),1.5406)}
     ${number('cameraKv',T('Напряжение TEM, кВ|TEM voltage, kV|TEM 加速电压，kV'),200)}
     ${number('cameraNominal',T('Номинальная длина, мм|Nominal camera length, mm|标称相机长度，mm'),500)}
@@ -16,16 +19,20 @@ function cameraUI(){
     </select></label>
     ${number('cameraScale',T('Масштаб детектора, мм/пиксель|Detector scale, mm/pixel|探测器标尺，mm/像素'),.02)}
    </div>
-   <label class="stacked">${T('Пары 2θ и радиуса|2θ and radius pairs|2θ 与半径配对')}
+   <label class="stacked">${T('Пары XRD и TEM|XRD and TEM pairs|XRD 与 TEM 配对')}
     <textarea id="cameraPairs" rows="6" spellcheck="false" aria-describedby="cameraInstructions"></textarea>
    </label>
    <div class="row cameraActions">
     <button class="primary" type="submit">${T('Рассчитать|Calculate|计算')}</button>
     <button id="cameraExample" type="button">${T('Пример Si|Si example|Si 示例')}</button>
+    <button id="cameraEpidote" type="button">${T('Эпидот · эксперимент|Epidote · experiment|绿帘石 · 实验')}</button>
     <button id="cameraReset" type="reset">${T('Сбросить|Reset|重置')}</button>
     <button id="cameraCsv" type="button" disabled>↓ CSV</button>
    </div>
    <p id="cameraSource" hidden>${T('Углы XRD взяты из таблицы NIST. Радиусы TEM смоделированы, в одном намеренно внесена ошибка.|XRD angles are from the NIST table. TEM radii are simulated, with one deliberate error.|XRD 角取自 NIST 表格。TEM 半径为模拟值，其中一项有意加入误差。')} <a href="${link}" target="_blank" rel="noopener">NIST SRM 640g</a></p>
+   <p id="cameraEpidoteSource" hidden>${T('d из рентгеновской ячейки эпидота. Радиусы измерены на TEM-кадре другого фрагмента того же исходного кристалла.|d from the X-ray unit cell of epidote. TEM radii were measured on another fragment of the same original crystal.|d 由绿帘石的 X 射线晶胞参数计算。TEM 半径测自同一原始晶体的另一碎片。')}
+    <a href="https://journals.iucr.org/m/issues/2026/02/00/vq5008/index.html" target="_blank" rel="noopener">IUCrJ</a> ·
+    <a href="https://zenodo.org/records/10707646" target="_blank" rel="noopener">NanED</a></p>
   </form>
   <p id="cameraStatus" role="status"></p>
   <div id="cameraRows"></div>
@@ -34,7 +41,7 @@ function cameraUI(){
  const val=id=>$('#camera'+id).valueAsNumber
  const format=(value,digits=3)=>value.toLocaleString(language,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:false})
  const formatValue=value=>Number.isFinite(value)?format(value,4):'—'
- const csv=$('#cameraCsv')
+ const csv=$('#cameraCsv'),epidoteSource=$('#cameraEpidoteSource')
  let result,settings,unit
  function clearResult(){
   result=null
@@ -44,13 +51,14 @@ function cameraUI(){
   table.replaceChildren()
   csv.disabled=true
  }
- function showScale(){
+ function showInputs(){
   $('#cameraScale').parentElement.hidden=$('#cameraUnit').value!=='px'
+  $('#cameraLambda').parentElement.hidden=$('#cameraInput').value==='spacing'
  }
  function reset(){
   for(const field of form.querySelectorAll('input,textarea'))field.value=field.defaultValue
-  $('#cameraUnit').value='mm'
-  source.hidden=true;showScale();clearResult()
+  $('#cameraUnit').value='mm';$('#cameraInput').value='angle'
+  source.hidden=epidoteSource.hidden=true;showInputs();clearResult()
  }
  function example(){
   const peakAngles=[28.441,47.301,56.120,69.127,76.373]
@@ -59,7 +67,7 @@ function cameraUI(){
   reset()
   $('#cameraLambda').value=1.5405929
   $('#cameraUnit').value='px'
-  showScale()
+  showInputs()
   input.value=peakAngles.map((angle,index)=>{
    const d=lattice/Math.sqrt(order[index])
    const radius=525*Math.tan(2*Math.asin(e/(2*d)))/.02
@@ -68,8 +76,8 @@ function cameraUI(){
   source.hidden=false
  }
  form.oninput=()=>{
-  source.hidden=true
-  showScale()
+  source.hidden=epidoteSource.hidden=true
+  showInputs()
   clearResult()
  }
  form.onreset=e=>{e.preventDefault();reset()}
@@ -77,13 +85,14 @@ function cameraUI(){
   e.preventDefault()
   clearResult()
   unit=$('#cameraUnit').value
-  settings={kv:val('Kv'),lambda:val('Lambda'),scale:unit==='px'?val('Scale'):1,
+  const inputKind=$('#cameraInput').value,spacing=inputKind==='spacing'
+  settings={input:inputKind,kv:val('Kv'),lambda:spacing?undefined:val('Lambda'),scale:unit==='px'?val('Scale'):1,
    nominal:val('Nominal'),tolerance:val('Tolerance')}
   const pairs=input.value.split(/\r?\n/).flatMap((text,index)=>{
    if(!text.trim())return []
    const values=text.trim().split(/[;\s]+/).map(x=>/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(x)?Number(x.replace(',','.')):NaN)
-   const [angle,radius]=values.length===2?values:[NaN,NaN]
-   return [{line:index+1,angle,radius}]
+   const [reference,radius]=values.length===2?values:[NaN,NaN]
+   return [{line:index+1,[spacing?'d':'angle']:reference,radius}]
   })
   result=crystalGeometry.calibrateCamera(pairs,settings)
   const {status,line,rows,length,deviation,accepted,min,max}=result
@@ -91,8 +100,8 @@ function cameraUI(){
   const messages={
    settings:'Проверьте параметры. Допуск должен быть больше 0 и не выше 10 %.|Check the parameters. Tolerance must be greater than 0 and at most 10%.|请检查参数。容差须大于 0 且不超过 10%。',
    insufficient:'Нужны минимум три разные пары.|At least three distinct pairs are required.|至少需要三组不同的配对。',
-   invalid:'Проверьте угол и радиус в строке|Check the angle and radius on line|请检查该行的角度与半径',
-   duplicate:'Угол или радиус повторяется в строке|An angle or radius is repeated on line|该行重复使用了角度或半径',
+   invalid:'Проверьте значение XRD и радиус TEM в строке|Check the XRD value and TEM radius on line|请检查该行的 XRD 数值和 TEM 半径',
+   duplicate:'Значение XRD или радиус TEM повторяется в строке|An XRD value or TEM radius is repeated on line|该行重复使用了 XRD 数值或 TEM 半径',
    disagree:'Три пары и большинство всех строк должны согласоваться. Проверьте соответствие отражений, радиусы и масштаб.|At least three pairs and a majority of all rows must agree. Check the reflection assignments, radii, and scale.|至少三组配对且超过半数的数据须一致。请核对反射配对、半径和标尺。'
   }
   if(status==='calibrated'){
@@ -104,9 +113,10 @@ function cameraUI(){
   }else output.textContent=T(messages[status])+(line?' '+line:'')
   if(!rows)return
   const measurement=unit==='px'?'R (px)':'R (mm)'
-  const header=['#','2θ (°)',measurement,'d (Å)','L (mm)','ΔL (%)',T('Проверка|Check|检查')]
+  const families=epidoteSource.hidden?null:cameraEpidote.pairs
+  const header=['#',...(families?['hkl']:[]),...(spacing?[]:['2θ (°)']),measurement,'d (Å)','L (mm)','ΔL (%)',T('Проверка|Check|检查')]
   table.innerHTML='<table><thead><tr>'+header.map(cell=>'<th scope="col">'+cell+'</th>').join('')+'</tr></thead><tbody>'+
-   rows.map(row=>'<tr data-agrees="'+row.agrees+'">'+[row.line,format(row.angle),format(row.radius),format(row.d,5),
+   rows.map(row=>'<tr data-agrees="'+row.agrees+'">'+[row.line,...(families?[families[row.line-1].hkl.join(' ')]:[]),...(spacing?[]:[format(row.angle)]),format(row.radius),format(row.d,5),
     formatValue(row.length),formatValue(row.delta),T(row.agrees?'Согласуется|Agrees|一致':'Вне допуска|Out of tolerance|超出容差')]
      .map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  }
@@ -114,12 +124,24 @@ function cameraUI(){
   example()
   form.requestSubmit()
  }
+ $('#cameraEpidote').onclick=()=>{
+  reset()
+  const {kv,scale,nominal,tolerance,pairs}=cameraEpidote
+  $('#cameraInput').value='spacing'
+  $('#cameraUnit').value='px'
+  for(const [id,value] of Object.entries({Kv:kv,Scale:scale,Nominal:nominal,Tolerance:tolerance}))$('#camera'+id).value=value
+  showInputs()
+  input.value=pairs.map(row=>format(row.d,6)+' ; '+format(row.radius,4)).join('\n')
+  epidoteSource.hidden=false
+  form.requestSubmit()
+ }
  csv.onclick=()=>{
   if(result?.status!=='calibrated')return
   const {kv,lambda,scale,nominal,tolerance}=settings
-  const header='line,angle_deg,tem_radius,radius_unit,radius_mm,d_A,pair_length_mm,delta_pct,agrees,voltage_kV,xrd_wavelength_A,mm_per_input_unit,nominal_length_mm,tolerance_pct,estimated_length_mm'
+  const header='line,angle_deg,tem_radius,radius_unit,radius_mm,d_A,pair_length_mm,delta_pct,agrees,voltage_kV,xrd_wavelength_A,mm_per_input_unit,nominal_length_mm,tolerance_pct,estimated_length_mm,xrd_input,hkl'
   const lines=result.rows.map(row=>[row.line,row.angle,row.radius,unit,row.converted,row.d,row.length,row.delta,row.agrees,
-   kv,lambda,scale,nominal,tolerance,result.length].join(','))
+   kv,lambda,scale,nominal,tolerance,result.length,settings.input,
+   epidoteSource.hidden?'':cameraEpidote.pairs[row.line-1].hkl.join(' ')].join(','))
   const url=URL.createObjectURL(new Blob([[header,...lines].join('\n')],{type:'text/csv;charset=utf-8'}))
   const a=document.createElement('a')
   a.href=url;a.download='XRD-TEM-camera-calibration.csv';a.click()
