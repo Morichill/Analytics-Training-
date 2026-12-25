@@ -31,3 +31,14 @@
 ![CBED Al после применения профиля TitanX](tem-spot-azimuth-validation.png)
 
 `node tools/tem-spot-azimuth-test.cjs` проверяет исходные кадры, запускает обе ветви и выводит метрики. [Код проверки](../tools/tem-spot-azimuth-test.cjs)
+
+## Приёмка
+
+Все четыре сборки v0.37.0 прошли нативную офлайн-проверку. В каждом прогоне воспроизведены 80/94 → 90/94 hkl при допуске 3% и RMS общих отражений 1,868% → 1,549%. В отчётах сохранены скриншоты, метрики по 16 кадрам и состояние интерфейса после применения профиля. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138)
+
+| Платформа | Журнал прогона | Отчёт и скриншоты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/job/160186051249) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/artifacts/17858848955) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/job/160186051264) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/artifacts/17859778166) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/job/160186051280) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/artifacts/17859397254) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/job/160186051305) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51813960138/artifacts/17858479703) |
