@@ -33,3 +33,14 @@
 Метрики считаются для радиусов в пределах 55 px < r < min(ширина, высота)/2 − 12 px. Для сравнения формы используется общий центр по экспериментальному прямому пучку. Дополнительные расчётные тесты проверяют известную эллиптичность, инверсию контраста, круговые кольца, единственное кольцо и пустой кадр.
 
 [Исходные тестовые PNG, SHA‑256 и векторы](../tools/fixtures/tem-azimuth) · [Подготовка тестов из HDF5](../tools/make-tem-azimuth-fixtures.py) · [Сценарий проверки в приложении](../tools/tem-azimuth-smoke.cjs)
+
+## Приёмка
+
+Все четыре сборки v0.36.1 прошли нативную офлайн-проверку. Архивы отчёта содержат скриншот, профиль JSON и результаты по всем шести картам. Сценарий также проверяет PNG, отключение автопоправки в поиске фаз, применение и сброс профиля при индексации. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737)
+
+| Платформа | Журнал прогона | Отчёт и скриншоты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/job/160173233421) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/artifacts/17858296660) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/job/160173233440) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/artifacts/17858611284) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/job/160173233429) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/artifacts/17858292999) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/job/160173233432) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51809928737/artifacts/17856874944) |
