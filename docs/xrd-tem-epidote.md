@@ -29,3 +29,14 @@
 3. В приложении откройте **Дифракция → Калибровка длины камеры XRD–TEM → Эпидот · эксперимент**. Режим **d (Å)** принимает межплоскостные расстояния напрямую, а CSV содержит hkl и параметры расчёта. Команда `node tools/camera-epidote-test.cjs` проверяет хеши, координаты, калибровку и прогноз радиусов на втором кадре. [Исходные кадры для теста](../tools/fixtures/camera-epidote) · [Код измерения](../tools/camera-epidote-test.cjs)
 
 ![Экспериментальный пример эпидота в Analytics Studio](xrd-tem-epidote.png)
+
+## Приёмка
+
+Четыре сборки v0.33.0 прошли нативную офлайн-проверку. Каждая воспроизвела 342,73 мм для кадра 00173, прогноз 12 из 13 радиусов кадра 00236 в пределах 2 % и экспорт CSV. В артефактах сохранены версия ОС, снимки интерфейса и результат прогона. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274)
+
+| Платформа | Журнал прогона | CSV и скриншоты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/job/160014655210) | [acceptance-camera-win32-x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/artifacts/17839252749) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/job/160014655190) | [acceptance-camera-win32-arm64](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/artifacts/17839251274) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/job/160014655220) | [acceptance-camera-linux-x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/artifacts/17838587698) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/job/160014655247) | [acceptance-camera-linux-arm64](https://github.com/Morichill/Analytics-Training-/actions/runs/51760320274/artifacts/17838523101) |
