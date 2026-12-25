@@ -28,7 +28,9 @@ function open(url){
 function external(url){
  try{
   const u=new URL(url)
-  if(u.protocol==='https:'&&['europepmc.org','creativecommons.org','myscope.training','www.doitpoms.ac.uk'].includes(u.hostname))shell.openExternal(u.href)
+  const sourceHosts=['europepmc.org','creativecommons.org','myscope.training','www.doitpoms.ac.uk']
+  const cameraSource=u.hostname==='nvlpubs.nist.gov'&&u.pathname==='/nistpubs/SpecialPublications/NIST.SP.260-245.pdf'
+  if(u.protocol==='https:'&&(sourceHosts.includes(u.hostname)||cameraSource))shell.openExternal(u.href)
  }catch{}
 }
 app.whenReady().then(()=>{

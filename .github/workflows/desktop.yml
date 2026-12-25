@@ -110,6 +110,7 @@ jobs:
           STUDIO_GAN_REPORT: gan-acceptance
           STUDIO_RINGS_REPORT: rings-acceptance
           STUDIO_BLIND_REPORT: blind-acceptance
+          STUDIO_CAMERA_REPORT: camera-acceptance
           STUDIO_NPG_PAGE: .cache/au-npg-5.png
           STUDIO_DECA_PAGE: .cache/au-deca-3.png
         run: |
@@ -136,6 +137,7 @@ jobs:
           STUDIO_GAN_REPORT: gan-acceptance
           STUDIO_RINGS_REPORT: rings-acceptance
           STUDIO_BLIND_REPORT: blind-acceptance
+          STUDIO_CAMERA_REPORT: camera-acceptance
         shell: pwsh
         run: |
           Expand-Archive -LiteralPath 'dist/Analytics-Studio-${{ matrix.target }}.zip' -DestinationPath .
@@ -185,6 +187,12 @@ jobs:
         with:
           name: acceptance-blind-${{ matrix.target }}
           path: blind-acceptance/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-camera-${{ matrix.target }}
+          path: camera-acceptance/
           if-no-files-found: error
 
   release:

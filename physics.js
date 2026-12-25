@@ -37,6 +37,40 @@ function wavelength(kv){
  const v=kv*1000
  return 12.2643/Math.sqrt(v*(1+0.97845e-6*v))
 }
+function cameraPair(angle,radius,lambda,kv){
+ if(![angle,radius,lambda,kv].every(x=>Number.isFinite(x)&&x>0)||angle>=180)return null
+ const d=lambda/(2*Math.sin(angle*Math.PI/360))
+ const sine=wavelength(kv)/(2*d)
+ if(!(sine>0&&sine<Math.SQRT1_2))return null
+ const length=radius/Math.tan(2*Math.asin(sine))
+ return Number.isFinite(length)&&length>0?{d,length}:null
+}
+function calibrateCamera(pairs,{kv,lambda,scale,nominal,tolerance}){
+ if(![kv,lambda,scale,nominal,tolerance].every(x=>Number.isFinite(x)&&x>0)||tolerance>10)return {status:'settings'}
+ const angles=new Set(),radii=new Set(),rows=[]
+ for(const {angle,radius,line} of pairs){
+  const converted=radius*scale
+  const estimate=cameraPair(angle,converted,lambda,kv)
+  if(!estimate)return {status:'invalid',line}
+  if(angles.has(angle)||radii.has(radius))return {status:'duplicate',line}
+  angles.add(angle);radii.add(radius)
+  rows.push({line,angle,radius,converted,...estimate})
+ }
+ if(rows.length<3)return {status:'insufficient'}
+ const ordered=rows.map(row=>row.length).sort((a,b)=>a-b),mid=(rows.length-1)/2
+ const lower=ordered[Math.floor(mid)],upper=ordered[Math.ceil(mid)]
+ const length=lower+(upper-lower)/2
+ const agreeing=[]
+ for(const row of rows){
+  row.delta=(row.length/length-1)*100
+  row.agrees=Math.abs(row.delta)<=tolerance
+  if(row.agrees)agreeing.push(row.length)
+ }
+ const deviation=(length/nominal-1)*100
+ const accepted=agreeing.length
+ if(accepted<3||accepted<=rows.length/2)return {status:'disagree',rows,accepted}
+ return {status:'calibrated',rows,length,deviation,accepted,min:Math.min(...agreeing),max:Math.max(...agreeing)}
+}
 function reflections(material,lambda,kv,length){
  const [a,type]=phases[material],hex=type==="H"
  const electron=wavelength(kv)
@@ -63,5 +97,5 @@ function rank(points,mode,params,tolerance){
   return {name,count:errors.length,error:errors.reduce((a,b)=>a+b,0)/errors.length}
  }).filter(r=>r.count).sort((a,b)=>b.count-a.count||a.error-b.error)
 }
-if(typeof module!=='undefined')module.exports={phases,allowed,reciprocal,wavelength,reflections,rank,tinBulk,tinLattice}
-if(typeof window!=='undefined')window.crystalGeometry={phases,allowed,reciprocal,wavelength,tinBulk,tinLattice}
+if(typeof module!=='undefined')module.exports={phases,allowed,reciprocal,wavelength,reflections,rank,tinBulk,tinLattice,cameraPair,calibrateCamera}
+if(typeof window!=='undefined')window.crystalGeometry={phases,allowed,reciprocal,wavelength,tinBulk,tinLattice,cameraPair,calibrateCamera}

@@ -1,0 +1,103 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs/promises')
+const os=require('node:os')
+const path=require('node:path')
+const captureDownload=require('./capture-download.cjs')
+
+module.exports=async function checkCamera(page,report,app){
+ const details=page.locator('#camera-calibration'),status=page.locator('#cameraStatus'),rows=page.locator('#cameraRows tbody tr')
+ const pairs=page.locator('#cameraPairs'),submit=page.locator('#cameraForm button[type=submit]')
+ const csv=page.locator('#cameraCsv')
+ const start=async()=>{
+  await page.locator('nav button').nth(2).press('Enter')
+  await page.locator('#openCamera').press('Enter')
+  assert.equal(await details.getAttribute('open'),'')
+  assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY')
+ }
+ if(report)await fs.mkdir(report,{recursive:true})
+ let reference
+ for(const [index,display] of ['Эффективная длина камеры','Effective camera length','有效相机长度'].entries()){
+  await page.selectOption('#lang',{index})
+  await start()
+  await page.locator('#cameraExample').press('Enter')
+  assert.equal(await status.getAttribute('data-state'),'calibrated')
+  assert((await status.textContent()).includes(display))
+  assert(Math.abs(Number(await status.getAttribute('data-length'))-525)<.01)
+  assert.equal(await rows.count(),5)
+  assert.equal(await page.locator('#cameraRows tr[data-agrees=false]').count(),1)
+  const outlier=await rows.nth(3).locator('td').nth(5).textContent()
+  assert(Math.abs(Number(outlier.replace(',','.'))-12)<.01)
+  if(index===1){
+   reference=await captureDownload(page,'#cameraCsv',app)
+   if(report){
+    await fs.writeFile(path.join(report,'XRD-TEM-camera-calibration.csv'),reference)
+    await details.screenshot({path:path.join(report,'camera-si-en.png')})
+   }
+  }
+  if(report&&index===0)await details.screenshot({path:path.join(report,'camera-si-ru.png')})
+ }
+ const [header,...measurements]=reference.trim().split('\n').map(line=>line.split(','))
+ const column=name=>header.indexOf(name)
+ assert.equal(measurements.length,5)
+ assert.deepEqual(measurements.map(row=>row[column('agrees')]),['true','true','true','false','true'])
+ assert(measurements.every(row=>row[column('radius_unit')]==='px'&&+row[column('nominal_length_mm')]===500&&row[column('estimated_length_mm')]>524.99&&row[column('estimated_length_mm')]<525.01))
+ const mm=measurements.map(row=>[+row[column('angle_deg')],+row[column('radius_mm')]])
+ const format=series=>series.map(row=>row.map(String).join(' ; ')).join('\n')
+ await page.selectOption('#cameraUnit','mm')
+ await pairs.fill(format(mm))
+ await submit.press('Enter')
+ assert.equal(await status.getAttribute('data-state'),'calibrated')
+ assert(Math.abs(Number(await status.getAttribute('data-length'))-525)<.01)
+ assert(await page.locator('#cameraScale').isHidden())
+ await pairs.fill(format(mm.slice(0,2)))
+ await submit.press('Enter')
+ assert.equal(await status.getAttribute('data-state'),'insufficient')
+ await pairs.fill(format([mm[0],mm[0],mm[1]]))
+ await submit.press('Enter')
+ assert.equal(await status.getAttribute('data-state'),'duplicate')
+ await pairs.fill(format([mm[0],[180,mm[1][1]],mm[2]]))
+ await submit.press('Enter')
+ assert.equal(await status.getAttribute('data-state'),'invalid')
+ await pairs.fill(format(mm.map(([angle,radius],index)=>[angle,radius*(index>=2?1.3:1)])))
+ await submit.press('Enter')
+ assert.equal(await status.getAttribute('data-state'),'disagree')
+ assert(await csv.isDisabled())
+ await page.locator('#cameraReset').press('Enter')
+ assert.equal(await pairs.inputValue(),'')
+ assert.equal(await rows.count(),0)
+ assert(await page.locator('#cameraSource').isHidden())
+
+ if(app)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1.5))
+ else await page.evaluate(()=>document.body.style.zoom='1.5')
+ try{
+  for(const index of [0,1,2]){
+   await page.selectOption('#lang',{index})
+   await start()
+   await page.locator('#cameraExample').press('Enter')
+   assert.equal(await status.getAttribute('data-state'),'calibrated')
+   const layout=await details.evaluate(root=>{
+    const elements=[...root.querySelectorAll('button:not(:disabled),input,select,textarea,summary')].filter(el=>el.getClientRects().length)
+    const clipped=elements.filter(el=>{
+     const {left,right}=el.getBoundingClientRect()
+     return left<-.75||right>document.documentElement.clientWidth+.75||el.tagName==='BUTTON'&&el.scrollWidth>el.clientWidth+2
+    })
+    return {controls:elements.map(el=>el.id||el.tagName),clipped:clipped.map(el=>el.id||el.tagName)}
+   })
+   assert.deepEqual(layout.clipped,[])
+   const seen=new Set()
+   await details.locator('summary').focus()
+   for(let i=0;i<layout.controls.length+2;i++){
+    seen.add(await page.evaluate(()=>document.activeElement.id||document.activeElement.tagName))
+    await page.keyboard.press('Tab')
+   }
+   assert.deepEqual(layout.controls.filter(id=>!seen.has(id)),[])
+   if(report&&index===2)await details.screenshot({path:path.join(report,'camera-si-zh-150.png')})
+  }
+ }finally{
+  if(app)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1))
+  else await page.evaluate(()=>document.body.style.zoom='')
+ }
+ const message='XRD–TEM calibration offline: 525 mm from NIST Si and simulated TEM, 4/5 agree, incorrect pair rejected; mm/px, CSV, reset, keyboard and 150% in RU/EN/ZH passed.'
+ if(report)await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,message].join('\n')+'\n')
+ console.log(message)
+}

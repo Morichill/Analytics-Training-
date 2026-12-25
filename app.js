@@ -1,5 +1,6 @@
+const cameraLink=location.hash==='#camera-calibration'
 const $=q=>document.querySelector(q),left=$('aside'),right=$('aside:last-child'),view=$('section')
-let page=location.hash==='#tem-blind'?15:location.hash==='#tem-rings'?14:location.hash==='#gan-zones'?13:location.hash==='#tiox'?12:location.hash==='#tin'?11:location.hash==='#two-grains'?10:location.hash==='#sic'?9:location.hash==='#petrography'?8:location.hash==='#measurements'?7:0,method='SEM',photo=0,lang=$('#lang'),mat='Si',mode='angle'
+let page=location.hash==='#tem-blind'?15:location.hash==='#tem-rings'?14:location.hash==='#gan-zones'?13:location.hash==='#tiox'?12:location.hash==='#tin'?11:location.hash==='#two-grains'?10:location.hash==='#sic'?9:location.hash==='#petrography'?8:location.hash==='#measurements'?7:0,method=cameraLink?'XRD':'SEM',photo=0,lang=$('#lang'),mat='Si',mode='angle'
 const t=s=>s.split('|')[lang.selectedIndex]||s.split('|')[0]
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')
@@ -89,7 +90,7 @@ function scan(){
   $('#reveal').onclick=()=>{
    if(!lines.length){$('#answer').textContent=t('Расширьте диапазон.|Widen the scan range.|请扩大扫描范围。');return}
    const r=lines[0],radius=r.radius*(fault?1.05:1)
-   const L=radius/Math.tan(2*Math.asin(wavelength(200)*Math.sin(r.angle*Math.PI/360)/1.5406))
+   const {length:L}=cameraPair(r.angle,radius,1.5406,200)
    $('#answer').textContent=($('#mismatch').checked===fault?t('Верно|Correct|正确'):t('Проверьте ещё раз|Check again|请再检查'))+' · L = '+L.toFixed(1)+' mm · '+r.hkl
   }
   return
@@ -102,6 +103,8 @@ function scan(){
  view.insertAdjacentHTML('beforeend','<div id="paired" hidden><h3>'+t('Один образец · два прибора|One sample · two instruments|同一样品 · 两台仪器')+'</h3><p>'+t('Расчётные положения линий без интенсивностей. Cu Kα 1,5406 Å. Проверьте согласованность XRD и TEM при 200 кВ и L = 500 мм. Новое задание может содержать ошибку длины камеры. Ползунок меняет решётку изотропно, состав x не определяется.|Calculated positions only. Cu Kα 1.5406 Å. Check XRD against TEM at 200 kV and L = 500 mm. A new task may have a camera length error. Isotropic strain does not determine composition x.|仅模拟谱线位置。Cu Kα 1.5406 Å。检查 XRD 与 200 kV、L = 500 mm 下的 TEM 是否一致。新题可能含相机长度误差。各向同性应变不能确定组分 x。')+'</p><label>Δa/a<input type="range" min="-2" max="2" step="0.05" value="0" id="strain"><output id="strainout"></output></label><button id="randomize">'+t('Новое задание|New challenge|新题')+'</button><label><input id="mismatch" type="checkbox">'+t('Длина камеры неверна|Camera length is wrong|相机长度有误')+'</label><button id="reveal">'+t('Проверить|Check|检查')+'</button><strong id="answer"></strong><table id="pairedRows"></table></div>')
  $('#randomize').onclick=()=>{fault=Math.random()<.5;$('#mismatch').checked=false;update()}
  view.querySelectorAll('input:not([type=checkbox]),select').forEach(e=>e.oninput=update);update()
+ cameraUI()
+ if(cameraLink)$('#camera-calibration').open=true
 }
 function plot(data,low,high,line){
  let c=$('canvas').getContext('2d')
@@ -134,6 +137,14 @@ function diffraction(){
  left.innerHTML+=number('tol',t('Допуск, %|Tolerance, %|容差 %'),1)+(xrd?number('min','2θ min',10)+number('max','2θ max',90):number('scale','mm / px',0.02))
  view.innerHTML+='<input type="file" accept="image/*" id="file"><button id="demo">'+t('Пример · Si|Example · Si|示例 · Si')+'</button><p>'+t(xrd?'Обрежьте график по границам осей и задайте диапазон 2θ. Щелчок добавляет или удаляет пик.|Crop to plot bounds and set the linear 2θ range. Click to add or remove a peak.|裁剪至绘图区，设置线性 2θ 范围。单击以添加或删除峰。':'Задайте масштаб детектора. Щелчок меняет разметку колец. Чтобы задать центр вручную, очистите разметку.|Set detector scale. Click to toggle rings. Clear first to mark the center manually.|输入探测器比例。单击可增删衍射环。先清除标记即可手动指定中心。')+'</p><div class="row"><button id="detect" class="primary">'+t('Распознать|Detect|自动识别')+'</button><label>'+t('Порог|Threshold|阈值')+' <input id="threshold" type="range" min="3" max="60" value="12"></label><strong id="feedback"></strong></div><canvas hidden></canvas><div class="row"><button id="back">↶ '+t('Отменить|Undo|撤销')+'</button><button id="clear">'+t('Очистить|Clear|清除')+'</button></div><h3>'+unit+' · '+t('через пробел|space separated|空格分隔')+'</h3><input id="manual" style="width:100%" placeholder="'+(xrd?'28.44 47.30 56.12':'4.00 6.53 7.66')+'">'
  right.innerHTML='<h2>'+t('Кандидаты|Candidates|候选材料')+'</h2><div id="results"></div><p>'+t('Сортировка по числу совпадений, затем по средней относительной ошибке. Проверьте минимум три линии. Отсутствие других линий не штрафуется.|Ranked by matches then mean relative error. Check at least three lines. Missing lines incur no penalty.|按匹配数量及平均相对误差排序。请核对至少三条线。缺失谱线不扣分。')+'</p>'+right.innerHTML
+ }
+ right.insertAdjacentHTML('beforeend','<button id="openCamera">'+t('Калибровка длины камеры XRD–TEM|XRD–TEM camera length calibration|XRD–TEM 相机长度标定')+'</button>')
+ $('#openCamera').onclick=()=>{
+  page=0;method='XRD';render()
+  const details=$('#camera-calibration')
+  details.open=true
+  details.scrollIntoView({block:'start'})
+  details.querySelector('summary').focus()
  }
  let canvas=$('canvas'),img,marks=[]
  function measure(){
