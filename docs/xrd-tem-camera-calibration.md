@@ -28,3 +28,14 @@
 Радиусы рассчитаны для 200 кВ, L = 525 мм и масштаба 0,02 мм/пиксель. Для строки 400 в радиус внесена ошибка +12 %. При номинале 500 мм и допуске 1 % получаются **525,00 мм**, смещение **+5,00 %** и четыре согласованные пары из пяти. По отдельной строке 400 получилось бы 588,00 мм. Это контроль точности формул и обработки измерений с ошибкой. Радиусы TEM в примере имеют расчётное происхождение.
 
 Офлайн-тест открывает калькулятор из «Дифракции», загружает пример в трёх языках, проверяет повторный расчёт с радиусами в миллиметрах, ошибку дублирования, несовместимые пары, сброс и CSV. Кнопки и поля проверяются с клавиатуры при 150 %. В калькуляторе нет медиа с наложенным текстом. [Код проверки](../tools/camera-smoke.cjs)
+
+## Приёмка
+
+Четыре сборки v0.32.0 прошли нативную офлайн-проверку. Каждая воспроизвела 525,00 мм, четыре согласованные пары из пяти и экспорт CSV. В артефактах сохранены версия ОС, снимки интерфейса и результат прогона. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752)
+
+| Платформа | Журнал прогона | CSV и скриншоты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/job/160004981892) | [acceptance-camera-win32-x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/artifacts/17837494110) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/job/160004981872) | [acceptance-camera-win32-arm64](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/artifacts/17837711375) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/job/160004981799) | [acceptance-camera-linux-x64](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/artifacts/17838000534) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/job/160004981773) | [acceptance-camera-linux-arm64](https://github.com/Morichill/Analytics-Training-/actions/runs/51757416752/artifacts/17837372014) |
