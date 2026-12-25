@@ -43,8 +43,11 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   }
   matrix.push(...series.map(row=>({source:spec.file,sha256:spec.sha256,...row})))
   const transformed=await page.evaluate(scan,{...input,algorithms,sizes:sizes.filter(size=>size>=24&&size<=39),
-   variants:['transpose','inner-only','annotation-only','outer-rotated','outer-rotated-16']})
-  for(const row of transformed.filter(row=>row.variant)){
+   checkReference:true,variants:['transpose','inner-only','annotation-only','outer-rotated','outer-rotated-16']})
+  for(const row of transformed){
+   const referenceExpected=spec.size===73&&row.size<32&&(!row.variant||row.variant==='transpose')
+   assert.equal(row.referenceInner!==null,referenceExpected,spec.file+' · '+row.algorithm+' · '+row.size+' px · '+row.variant)
+   if(!row.variant)continue
    const expected=row.variant==='transpose'&&!spec.unresolved[row.algorithm]?.includes(row.size)
    assert.equal(indexed(row),expected,spec.file+' '+row.algorithm+' '+row.size+' px · '+row.variant)
    controls.push({source:spec.file,sha256:spec.sha256,...row})
@@ -103,7 +106,7 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
 
  if(report){
   const columns=['source','sha256','algorithm','size','bar','variant','status','detector','markers','supported','reference','outer',
-   'aperture','measured','pairs','controls','controlAngles','outerAngleOffset','outerMargin','innerMargin','center']
+   'aperture','measured','pairs','controls','controlAngles','outerAngleOffset','outerMargin','innerMargin','center','referenceInner','referenceOuter']
   const table=cells=>[columns.join(','),...cells.map(row=>columns.map(name=>Array.isArray(row[name])?row[name].join('|'):row[name]).join(','))].join('\n')+'\n'
   await fs.writeFile(path.join(report,'au-star-resolution.csv'),table(matrix))
   await fs.writeFile(path.join(report,'au-star-32-39-controls.csv'),table(controls.filter(row=>row.size>=32)))
@@ -161,11 +164,39 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   await fs.writeFile(path.join(report,'au-star-24px-spots.csv'),tinyCsv)
   await page.screenshot({path:path.join(report,'auto-star-faint-spots-24px.png'),fullPage:true})
  }
- const limits=await page.evaluate(scan,{...reduced,algorithms:['triangle','nearest'],sizes:[27],exportPng:true})
- for(const row of limits){
+ const limits=await page.evaluate(scan,{...reduced,algorithms:['triangle','nearest'],sizes:[27],exportPng:true,
+  checkReference:true,variants:['transpose','inner-only','annotation-only','outer-rotated','outer-rotated-16']})
+ const referenceCases=limits.filter(row=>!row.variant||row.variant==='transpose')
+ const referenceRejects=limits.filter(row=>!referenceCases.includes(row))
+ for(const [index,row] of referenceRejects.entries())await importRow(row,'jpeg-27-control-'+index)
+ async function importReference(row,index,mimeType='image/png'){
   assert.equal(row.status,'unresolved')
-  await importRow(row,'jpeg-'+row.algorithm+'-27')
+  assert(row.referenceInner>=.92&&row.referenceOuter>=.92)
+  const name='unknown-27-'+index+(mimeType==='image/jpeg'?'.jpg':'.png'),buffer=Buffer.from(row.png,'base64')
+  await run({name,mimeType,buffer},name,g111,row.bar,'reference_match','#blindPentaWeak')
+  assert.equal(await page.locator('#blindStatus').getAttribute('data-verification'),'reference_match')
+  assert.match(await page.locator('#blindPentaInfo').textContent(),/5\/5/)
+  assert.equal(await page.locator('#blindRows tr[data-penta-row]').count(),0)
+  assert.equal(await page.inputValue('#blindPoints'),'')
+  assert(await page.locator('#blindCsv').isDisabled())
+  if(report)await fs.writeFile(path.join(report,name),buffer)
  }
+ for(const [index,row] of referenceCases.entries())await importReference(row,index)
+ const [uncalibrated]=referenceCases
+ await importRow({...uncalibrated,bar:uncalibrated.bar*.94},'jpeg-27-wrong-calibration')
+ for(const [index,row] of referenceCases.filter(row=>!row.variant).entries()){
+  const jpeg=await page.evaluate(async png=>{
+   const image=new Image()
+   image.src='data:image/png;base64,'+png
+   await image.decode()
+   const canvas=document.createElement('canvas')
+   canvas.width=canvas.height=27
+   canvas.getContext('2d').drawImage(image,0,0)
+   return canvas.toDataURL('image/jpeg',1).split(',')[1]
+  },row.png)
+  await importReference({...row,png:jpeg},index,'image/jpeg')
+ }
+ if(report)await page.screenshot({path:path.join(report,'auto-star-reference-27px.png'),fullPage:true})
  const [reverse]=await page.evaluate(scan,{...full,algorithms:['nearest'],sizes:[24],exportPng:true})
  assert.deepEqual([reverse.detector,reverse.reference,reverse.outer,reverse.pairs],['reverse',5,8,3])
  await importRow(reverse,'pdf-nearest-24')
@@ -187,5 +218,5 @@ module.exports=async function checkAuStarResolution(page,report,app,run){
   await fs.writeFile(path.join(report,'au-star-24px-outer-first-spots.csv'),reverseCsv)
   await page.screenshot({path:path.join(report,'auto-star-outer-first-24px.png'),fullPage:true})
  }
- return 'Au star 24–31 px: 46/48 confirmed without editing markers; area 16/16, triangle 15/16, nearest 15/16. All 192 negative controls rejected. 32–39 px: 48/48. 40–68 px: 174/174.'
+ return 'Au star 24–31 px: 46/48 indexed from the uploaded pixels; the two JPEG-derived 27 px cases matched the indexed reference, including transposed versions and JPEG re-encodes. No markers edited; area 16/16, triangle 15/16, nearest 15/16. All 192 negative controls rejected. 32–39 px: 48/48. 40–68 px: 174/174.'
 }

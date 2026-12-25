@@ -1,5 +1,5 @@
 // Called in the offline renderer. The same decoded source pixels feed every size.
-async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=false,variants=[]}){
+async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=false,variants=[],checkReference=false}){
  const image=new Image()
  image.src=source
  await image.decode()
@@ -11,6 +11,7 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
  const original=ctx.getImageData(0,0,nativeSize,nativeSize)
  const g111=10*Math.sqrt(3)/crystalGeometry.phases.Au[0],kv=200,L=500
  const results=[]
+ const reference=checkReference?await AuStarReference.load():null
  for(const algorithm of algorithms)for(const size of sizes){
   const step=nativeSize/size
   function weights(output){
@@ -76,6 +77,11 @@ async function scanAuStar({source,nativeSize,radius,algorithms,sizes,exportPng=f
     controls:solution.controls??null,controlAngles:solution.controlAngles??null,
     outerMargin:solution.outerMargin??null,innerMargin:solution.innerMargin??null,
     outerAngleOffset:solution.outerAngleOffset??null,center:solution.origin??null}
+   if(checkReference){
+    const match=AuStarReference.match(input,reference,bar)
+    row.referenceInner=match?.inner??null
+    row.referenceOuter=match?.outer??null
+   }
    if(exportPng){
     canvas.width=canvas.height=size
     ctx.putImageData(input,0,0)

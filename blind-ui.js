@@ -35,7 +35,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
+ let sample,source,starReference,size,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -185,6 +185,21 @@ function blindUI(){
   penta=AuPenta.index(points,{...parameters,...extra,verifyWeak})
   chosen=result=null
   el('Candidates').replaceChildren()
+  const match=verifyWeak&&penta.status==='unresolved'&&markerSource==='automatic'&&
+   AuStarReference.compare(source,starReference,parameters)
+  if(match){
+   el('Status').dataset.state='reference_match'
+   el('Status').dataset.verification='reference_match'
+   el('Status').dataset.detector='reference'
+   el('Status').textContent=T('Снимок совпал с опубликованным эталоном. Пять доменов Au Σ3 подтверждены на эталоне.|The image matches a published reference. Five Au Σ3 domains were confirmed on the reference.|图像与已发表的参考图一致。五个 Au Σ3 晶畴已在参考图中确认。')
+   el('Rows').innerHTML='<p id="blindPentaInfo">'+match.domains+'/5 · '+
+    T('Домены на эталоне|Domains on reference|参考图中的晶畴')+' · <a href="'+AuStarReference.sourceUrl+'" target="_blank" rel="noopener">'+AuStarReference.citation+'</a></p>'+
+    '<p id="blindPentaProof">'+T('Сходство внутренней и внешней серий|Inner and outer series similarity|内外反射系列的相似度')+
+    ' · '+match.inner.toFixed(3)+' / '+match.outer.toFixed(3)+'</p>'
+   el('Csv').disabled=true
+   paint()
+   return
+  }
   el('Status').dataset.state=penta.status
   el('Status').dataset.verification=penta.verification||''
   el('Status').dataset.detector=penta.detector||''
@@ -226,7 +241,7 @@ function blindUI(){
   paint()
  }
  function load(){
-  ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=null
+  ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=starReference=null
   el('File').value='';el('Detect').disabled=true;el('Reveal').disabled=false
   el('Reference').hidden=true
   el('Source').textContent=sample.bar?T('Калибровка по линейке публикации|Calibrated by the published scale bar|按论文中的标尺标定'):
@@ -247,8 +262,10 @@ function blindUI(){
   const id=++ticket,image=new Image()
   try{
    image.src=url;await image.decode()
+   const dimensions=[image.naturalWidth,image.naturalHeight]
+   const reference=AuStarReference.eligible(...dimensions)?await AuStarReference.load():null
    if(id!==ticket||!canvas.isConnected)return false
-   sample=null;source=image;el('Background').checked=true;size=[image.naturalWidth,image.naturalHeight]
+   sample=null;source=image;starReference=reference;el('Background').checked=true;size=dimensions
    el('Source').textContent=name
    el('Reference').hidden=true;el('Reveal').disabled=true;el('Detect').disabled=false
    for(const field of ['Scale','G','Pixels'])el(field).value=calibration?.[field]??''
