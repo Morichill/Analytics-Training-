@@ -355,21 +355,23 @@ function blindUI(){
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
  el('Csv').onclick=()=>{
+  const extraHeader=appliedProfile?',azimuth_ratio,azimuth_angle_deg':''
+  const extraValues=appliedProfile?[appliedProfile.ratio,appliedProfile.angle*180/Math.PI]:[]
   if(penta&&!el('Csv').disabled){
-   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,outer_score_margin,inner_score_margin,marker_source,azimuth_ratio,azimuth_angle_deg'
+   const header='status,spot,x_px,y_px,domains,hkl,shared,relative_error_pct,center_x_px,center_y_px,mm_per_pixel,evidence,contrast_snr,rotated_controls,spot_detector,rotated_control_angles_deg,outer_azimuth_offset_deg,outer_score_margin,inner_score_margin,marker_source'+extraHeader
    const rows=penta.rows.map((r,i)=>[penta.status,i+1,...r.point,r.assignments.map(a=>a.domain+1).join('|'),
-    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='geometry'||r.evidence==='held_out'&&penta.verification!=='inner_held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,penta.outerMargin,penta.innerMargin,markerSource,appliedProfile?.ratio,appliedProfile&&appliedProfile.angle*180/Math.PI].join(','))
+    r.assignments.map(a=>a.hkl).join('|'),r.assignments.length>1,100*r.error,...penta.origin,penta.fittedScale,r.evidence,r.snr,penta.controls?.join('|'),r.detector||(r.evidence==='geometry'||r.evidence==='held_out'&&penta.verification!=='inner_held_out'?'peak':''),penta.controlAngles?.join('|'),penta.outerAngleOffset,penta.outerMargin,penta.innerMargin,markerSource,...extraValues].join(','))
    return download([header,...rows],'TEM-Au-five-domains.csv')
   }
   if(!result?.candidates.length)return
   const {kv,L,scale,tolerance,uncertainty}=parameters
-  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out,twin_domains,azimuth_ratio,azimuth_angle_deg'
+  const header='status,phase,zone,plausible,matches,total,directions,rms_pct,U_kV,L_mm,nominal_mm_per_px,scale_uncertainty_pct,spot_tolerance_pct,offset_pct,fitted_mm_per_px,spot,x_px,y_px,hkl,d_A,relative_error_pct,marker_source,domain,twin_status,twin_hkl,twin_d_A,twin_error_pct,twin_zone,twin_plane,twin_directions,twin_angle_deg,twin_held_out,twin_domains'+extraHeader
   const lines=result.candidates.flatMap(hit=>{
    const variant=['ambiguous','multiple'].includes(hit.twin?.status)?null:hit.twin?.best
    return reflections(hit).map(({point:[x,y],main:row,twin,kind},i)=>{
     return [result.status,hit.name,hit.axis.join(' '),result.plausible.includes(hit),hit.count,result.observed,hit.directions,hit.error,
      kv,L,scale,uncertainty,tolerance,hit.offset,hit.fittedScale,i,x,y,i?row?.hkl:'0 0 0',row?.d,row?row.err*100:'',markerSource,kind,hit.twin?.status,twin?.hkl,twin?.d,twin?twin.err*100:'',
-     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:'',twin?.domains?.join('|'),appliedProfile?.ratio,appliedProfile&&appliedProfile.angle*180/Math.PI].join(',')
+     variant?.axis.join(' '),variant?.normal.join(' '),variant?.directions,variant?.angle,twin?!!twin.heldOut:'',twin?.domains?.join('|'),...extraValues].join(',')
    })
   })
   download([header,...lines],'TEM-blind.csv')
