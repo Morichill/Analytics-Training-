@@ -41,6 +41,7 @@ TiOx XRD: published peak positions and a digitized P25 trace from S. A. Hasanova
 
 GaN lab: measured spot coordinates from Kim and Ra (Fig. 1d) and ACS Omega 10.1021/acsomega.0c02411 (Fig. 3f). The second figure is not distributed. See docs/gan-zone-axes.md.
 
+Original TitanX Al CBED frames and comparison coordinates: selected from Al_irradiated.dm4 and the companion calibration by Mills et al. (https://doi.org/10.5281/zenodo.7041997), CC BY 4.0. Detector intensities are preserved in little-endian uint16 fixtures and mapped to display contrast for testing.
 TEM azimuth validation maps and coordinates: derived from real shift-corrected polycrystalline Al reflections by Sean Mills, Steven Zeltmann, Peter Ercius, Aaron Kohnert, Blas Uberuaga and Andrew Minor (https://doi.org/10.5281/zenodo.7041997), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The peaks were partitioned, rendered and compared with an area-normalized transform. See docs/tem-azimuth-auto.md.
 TEM ring images: crops of Labár et al., Fig. 1a (10.3390/nano13243136), and Mitchell, Fig. 3a–b (10.1002/jemt.24124), CC BY 4.0. See docs/tem-rings.md for provenance.
 

@@ -1,7 +1,7 @@
 const BlindTEM=(()=>{
  const C=typeof module==='undefined'?Crystal:require('./crystal')
  const Twin=typeof module==='undefined'?AuTwin:require('./au-twin')
- const {wavelength}=typeof module==='undefined'?crystalGeometry:require('./physics')
+ const {wavelength,phases}=typeof module==='undefined'?crystalGeometry:require('./physics')
  function cameraScale(g,pixels,kv,L){
   const angle=2*Math.asin(g*wavelength(kv)/2)
   return g>0&&pixels>0&&angle<Math.PI/2?L*Math.tan(angle)/pixels:NaN
@@ -16,11 +16,11 @@ const BlindTEM=(()=>{
   }
   return axes.length
  }
- function search(points,{kv,L,scale,tolerance,uncertainty=0,automatic=false,reserve=[],weak=[]}){
+ function search(points,{kv,L,scale,tolerance,uncertainty=0,automatic=false,reserve=[],weak=[],phase=null}){
   const empty=status=>({status,candidates:[],plausible:[],observed:Math.max(0,points.length-1)})
   if(![kv,L,scale,tolerance].every(x=>Number.isFinite(x)&&x>0)||
      !Number.isFinite(uncertainty)||uncertainty<0||uncertainty>10||tolerance>10||
-     points.some(p=>p.length!==2||!p.every(Number.isFinite)))return empty('invalid')
+     (phase&&!Object.hasOwn(phases,phase))||points.some(p=>p.length!==2||!p.every(Number.isFinite)))return empty('invalid')
   if(points.length<5||directions(points,points.slice(1).map((_,i)=>i))<3)return empty('insufficient')
   const observed=points.length-1
   const fractions=automatic?[0,-1,1,-.5,.5,-.25,.25,-.75,.75]:[0,-1,1,-.5,.5]
@@ -29,7 +29,7 @@ const BlindTEM=(()=>{
   const bestByPhase=new Map()
   for(const offset of offsets){
    const fittedScale=scale*(1+offset/100)
-   for(const hit of C.index(points,kv,L,fittedScale,tolerance,null,true,true)){
+   for(const hit of C.index(points,kv,L,fittedScale,tolerance,phase,true,true)){
     if(hit.count<4)continue
     const n=directions(points,hit.rows.map(r=>r.id))
     if(n<3)continue

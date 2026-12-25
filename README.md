@@ -6,6 +6,8 @@
 
 ![Практикум Analytics Studio. Изображение пыльцы в режиме вторичных электронов](docs/studio.png)
 
+[Анализ проектов и план улучшений на 15 000 шагов](docs/improvement-plan.md)
+
 ## Установка
 
 На [странице релизов](https://github.com/Morichill/Analytics-Training-/releases) выберите архив своей платформы. Распакуйте его целиком. Тренажёры, экспериментальные данные, атлас и справочник работают без интернета. Внешние ссылки на статьи требуют подключения.
@@ -72,7 +74,7 @@
 
 ![Кандидаты при индексации TEM](docs/tem-blind-indexing.png)
 
-Для загруженного снимка центр и пятна определяются автоматически. Поиск проверен без ввода координат на опубликованных электронограммах GaN и Au. [Результаты и скриншот авторазметки](docs/tem-auto-markers.md) · [Подтверждение двойника Au по двум направлениям](docs/tem-au-twin-confirmation.md) · [Несколько двойников Au](docs/tem-au-multiple-twins.md) · [Слабые внеосевые пятна звезды Au](docs/tem-au-star-faint.md) · [Подтверждение на снимке 73 × 73 px](docs/tem-au-star-73px.md) · [Предел уменьшения в v0.26](docs/tem-au-star-resolution.md) · [Распознавание пяти доменов при 40–68 px](docs/tem-au-star-40-68px.md) · [Проверка при 32–39 px](docs/tem-au-star-32-39px.md) · [Распознавание при 24–31 px](docs/tem-au-star-24-31px.md) · [Независимая проверка по внутренней серии Au](docs/tem-au-star-outer-first.md) · [Сверка с эталоном при 27 px](docs/tem-au-star-reference-27px.md)
+Для загруженного снимка центр и пятна определяются автоматически. Поиск проверен без ввода координат на опубликованных электронограммах GaN и Au. [Результаты и скриншот авторазметки](docs/tem-auto-markers.md) · [Автопоправка на исходных кадрах CBED Al](docs/tem-spot-azimuth-validation.md) · [Подтверждение двойника Au по двум направлениям](docs/tem-au-twin-confirmation.md) · [Несколько двойников Au](docs/tem-au-multiple-twins.md) · [Слабые внеосевые пятна звезды Au](docs/tem-au-star-faint.md) · [Подтверждение на снимке 73 × 73 px](docs/tem-au-star-73px.md) · [Предел уменьшения в v0.26](docs/tem-au-star-resolution.md) · [Распознавание пяти доменов при 40–68 px](docs/tem-au-star-40-68px.md) · [Проверка при 32–39 px](docs/tem-au-star-32-39px.md) · [Распознавание при 24–31 px](docs/tem-au-star-24-31px.md) · [Независимая проверка по внутренней серии Au](docs/tem-au-star-outer-first.md) · [Сверка с эталоном при 27 px](docs/tem-au-star-reference-27px.md)
 
 ## Эллиптичность колец TEM
 

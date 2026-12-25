@@ -447,15 +447,77 @@ const TEMMarkers=(()=>{
    aperture:size<=128?apertureMaxima(image,w,h):[],compactSpots}
   return {points,reserve:reserve.map(p=>[p.x,p.y]),weak:weak.map(p=>[p.x,p.y]),cyclic,status:'marked'}
  }
+ // A convergent-beam aperture disk contributes many maxima. Match the exterior
+ // edge around the azimuth so the aperture pattern yields one center.
+ function disks(raster,radius){
+  const {width:w,height:h}=raster,size=Math.min(w,h)
+  const insufficient={points:[],status:'insufficient'}
+  if(!Number.isFinite(radius)||radius<5||radius>size*.15||raster.data.length!==4*w*h)return insufficient
+  const field=blur(grayscale(raster),w,h,Math.max(1,radius*.035))
+  const edge=Math.ceil(radius*1.25),stride=Math.max(2,Math.floor(radius*.15))
+  const angles=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)])
+  function sample(x,y){
+   const u=Math.floor(x),v=Math.floor(y),a=x-u,b=y-v,i=v*w+u
+   return (1-b)*((1-a)*field[i]+a*field[i+1])+b*((1-a)*field[i+w]+a*field[i+w+1])
+  }
+  function merit(x,y){
+   if(x<edge||y<edge||x>=w-edge||y>=h-edge)return -Infinity
+   let sum=0,square=0,positive=0
+   for(const [u,v] of angles){
+    const value=sample(x+.91*radius*u,y+.91*radius*v)-sample(x+1.18*radius*u,y+1.18*radius*v)
+    sum+=value;square+=value*value;positive+=value>0
+   }
+   const mean=sum/angles.length
+   return mean-.54*Math.sqrt(Math.max(0,square/angles.length-mean*mean))-Math.max(0,19-positive)*1.25
+  }
+  const scores=new Float32Array(w*h),seeds=[]
+  for(let y=edge;y<h-edge;y+=stride)for(let x=edge;x<w-edge;x+=stride)
+   scores[y*w+x]=merit(x,y)
+  for(let y=edge;y<h-edge;y+=stride)for(let x=edge;x<w-edge;x+=stride){
+   const i=y*w+x,value=scores[i]
+   if(value<1.5||[-stride,stride,-stride*w,stride*w].some(offset=>scores[i+offset]>value))continue
+   seeds.push({x,y,score:value})
+  }
+  const refined=[]
+  for(const seed of seeds.sort((a,b)=>b.score-a.score).slice(0,64)){
+   let fit=seed
+   for(let step=stride/2;step>=.18;step/=2){
+    const base=fit
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+     const x=base.x+i*step,y=base.y+j*step,score=merit(x,y)
+     if(score>fit.score)fit={x,y,score}
+    }
+   }
+   refined.push(fit)
+  }
+  const accepted=[]
+  for(const fit of refined.sort((a,b)=>b.score-a.score)){
+   if(fit.score<Math.max(2.5,refined[0].score*.14))break
+   if(accepted.every(other=>distance(other,fit)>1.65*radius))accepted.push(fit)
+  }
+  const origin=accepted.filter(p=>Math.hypot(p.x-w/2,p.y-h/2)<size*.13)
+   .sort((a,b)=>Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2))[0]
+  if(!origin)return insufficient
+  const matching=accepted.filter(p=>p!==origin)
+  const pairs=[]
+  for(let i=0;i<matching.length;i++)for(let j=i+1;j<matching.length;j++){
+   const a=matching[i],b=matching[j]
+   if(Math.hypot(a.x+b.x-2*origin.x,a.y+b.y-2*origin.y)<radius*.19)pairs.push({a,b})
+  }
+  const net=lattice({...origin,pairs},matching,size)
+  if(!net)return insufficient
+  return {status:'marked',points:[origin,...net.matches.map(row=>row.p)].map(p=>[p.x+.5,p.y+.5]),reserve:[],weak:[]}
+ }
  // Sample large uploads at a bounded working size while keeping the result in
  // original pixel coordinates so the user's reciprocal scale stays valid.
- function fromImage(source,contrast){
+ function fromImage(source,contrast,diskRadius){
   const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height
   const factor=Math.min(1,768/Math.max(w,h)),canvas=document.createElement('canvas')
   canvas.width=Math.max(1,Math.round(w*factor));canvas.height=Math.max(1,Math.round(h*factor))
   const context=canvas.getContext('2d',{willReadFrequently:true})
   context.drawImage(source,0,0,canvas.width,canvas.height)
-  const result=detect(context.getImageData(0,0,canvas.width,canvas.height),contrast)
+  const raster=context.getImageData(0,0,canvas.width,canvas.height)
+  const result=diskRadius==null?detect(raster,contrast):disks(raster,diskRadius*factor)
   const original=([x,y])=>[x*w/canvas.width,y*h/canvas.height]
   const observations=rows=>rows?.map(r=>({...r,point:original(r.point)}))
   const cyclic=result.cyclic&&{centers:result.cyclic.centers?.map(original),peaks:result.cyclic.peaks?.map(original),
@@ -464,6 +526,6 @@ const TEMMarkers=(()=>{
    compactSpots:result.cyclic.compactSpots}
   return {...result,points:result.points.map(original),reserve:(result.reserve||[]).map(original),weak:(result.weak||[]).map(original),cyclic}
  }
- return {detect,fromImage}
+ return {detect,disks,fromImage}
 })()
 if(typeof module!=='undefined')module.exports=TEMMarkers

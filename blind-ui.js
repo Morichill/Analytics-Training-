@@ -12,9 +12,14 @@ function blindUI(){
   label('Профиль TEM (JSON)|TEM correction profile (JSON)|TEM 校正配置 (JSON)','<input id="blindProfile" type="file" accept=".json,application/json" disabled>')+
   button('blindRemoveProfile','Исходная геометрия|Restore original geometry|恢复原始几何')+
   '<p id="blindProfileStatus" role="status"></p>'+
+  label('Форма отражений|Reflection shape|反射形状','<select id="blindShape"><option value="spot">'+
+   T('Пятна|Spots|斑点')+'</option><option value="disk">'+T('Диски CBED|CBED disks|CBED 衍射盘')+'</option></select>')+
+  number('blindDiskRadius',T('Радиус диска, px|Disk radius, px|衍射盘半径，像素'),33)+
   button('blindDetect','Найти пятна|Detect spots|检测斑点')+
   button('blindStar','Пример · звезда Au|Example · Au star|示例 · 金纳米星')+
   button('blindStarSmall','Звезда Au · 73 px|Au star · 73 px|金纳米星 · 73 px')+
+  label('Фаза для проверки|Phase to test|待验证物相','<select id="blindPhase"><option value="">'+
+   T('Все фазы|All phases|全部物相')+'</option>'+Object.keys(phases).map(name=>'<option>'+name+'</option>').join('')+'</select>')+
   heading('Калибровка|Calibration|标定')+number('blindU','U (kV)',200)+number('blindL','L (mm)',500)+
   number('blindScale','mm / px','')+
   number('blindG',T('Линейка, нм⁻¹|Scale bar, nm⁻¹|标尺，nm⁻¹'),'')+
@@ -38,7 +43,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
- let sample,source,starReference,size,originalSource,originalReference,appliedProfile,profileTicket=0,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
+ let sample,source,starReference,size,originalSource,originalReference,appliedProfile,azimuthFit,profileTicket=0,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
   invalid:'Проверьте координаты и калибровку. Допуск от 0 до 10 %, погрешность масштаба до 10 %.|Check coordinates and calibration. Spot tolerance must be positive and at most 10%; scale uncertainty must be 0–10%.|请检查坐标和标定。斑点容差须大于 0 且不超过 10%，标尺误差范围为 0–10%。',
@@ -156,7 +161,7 @@ function blindUI(){
   penta=null
   points=readPoints()
   parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic',reserve:markerSource==='automatic'?reserve:[],weak:markerSource==='automatic'?weak:[]}
-  result=B.search(points,parameters)
+  result=B.search(points,{...parameters,phase:el('Phase').value||null})
   status(result.status)
   el('Candidates').replaceChildren()
   el('Rows').replaceChildren()
@@ -245,7 +250,7 @@ function blindUI(){
  }
  function clearProfile(){
   ++profileTicket
-  appliedProfile=null
+  appliedProfile=azimuthFit=null
   el('Profile').value=''
   el('RemoveProfile').disabled=true
   el('ProfileStatus').textContent=''
@@ -259,6 +264,7 @@ function blindUI(){
  function load(){
   ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=starReference=null
   originalSource=originalReference=null;clearProfile();el('Profile').disabled=true
+  el('Shape').value='spot';el('Phase').value='';el('DiskRadius').parentElement.hidden=true
   el('File').value='';el('Detect').disabled=true;el('Reveal').disabled=false
   el('Reference').hidden=true
   el('Source').textContent=sample.bar?T('Калибровка по линейке публикации|Calibrated by the published scale bar|按论文中的标尺标定'):
@@ -269,7 +275,11 @@ function blindUI(){
  }
  function detect(){
   if(!source||sample)return
-  const detected=TEMMarkers.fromImage(source)
+  const disks=el('Shape').value==='disk'
+  // Preserve the observations across a geometry change. Interpolate the preview
+  // separately so a weak or nearby disk does not appear or disappear on resampling.
+  const detected=disks?TEMMarkers.fromImage(originalSource||source,undefined,val('DiskRadius')):TEMMarkers.fromImage(source)
+  if(disks&&azimuthFit)detected.points=detected.points.map(point=>Rings.correct(point,azimuthFit))
   markerSource='automatic';reserve=detected.reserve;weak=detected.weak;cyclic=detected.cyclic
   writePoints(detected.points)
   invalidate()
@@ -284,6 +294,7 @@ function blindUI(){
    if(id!==ticket||!canvas.isConnected)return false
    sample=null;source=image;starReference=reference;el('Background').checked=true;size=dimensions
    originalSource=calibration?null:image;originalReference=originalSource?reference:null
+   if(calibration){el('Shape').value='spot';el('DiskRadius').parentElement.hidden=true}
    clearProfile();el('Profile').disabled=!originalSource
    el('Source').textContent=name
    el('Reference').hidden=true;el('Reveal').disabled=true;el('Detect').disabled=false
@@ -313,7 +324,7 @@ function blindUI(){
    return
   }
   source=TEMAzimuth.correctedCanvas(raw,fit)
-  starReference=null;appliedProfile=value
+  starReference=null;appliedProfile=value;azimuthFit=fit
   el('RemoveProfile').disabled=false
   el('ProfileStatus').dataset.state='corrected'
   el('ProfileStatus').textContent=T('Пятна размечены в исправленной геометрии.|Spot coordinates use the corrected geometry.|斑点坐标采用校正后的几何。')
@@ -384,6 +395,12 @@ function blindUI(){
   if(i<0)edited.push([x,y]);else edited.splice(i,1)
   markerSource='manual';writePoints(edited);invalidate()
  }
+ el('Shape').onchange=()=>{
+  el('DiskRadius').parentElement.hidden=el('Shape').value!=='disk'
+  detect()
+ }
+ el('DiskRadius').onchange=detect
+ el('Phase').onchange=invalidate
  el('Background').onchange=paint
  el('Points').oninput=()=>{markerSource='manual';invalidate()}
  for(const id of ['U','L','Scale','Tolerance','Unc'])el(id).oninput=invalidate
