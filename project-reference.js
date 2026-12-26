@@ -11,7 +11,7 @@ const ProjectReference=(()=>{
  }
  function validProfile(profile,methods){
   return profile===undefined||profile&&typeof profile==='object'&&!Array.isArray(profile)&&
-   Object.entries(profile).every(([method,value])=>methods.includes(method)&&validTolerance(value)&&validColumns(method,value.columns))
+   Object.entries(profile).every(([method,value])=>methods.includes(method)&&validTolerance(value)&&validColumns(method,value.columns)&&validRanges(method,value.ranges))
  }
  function validColumns(method,columns){
   if(columns===undefined)return true
@@ -19,6 +19,32 @@ const ProjectReference=(()=>{
    const column=units.descriptor(method,key)
    return column&&validTolerance(rule)&&typeof rule.unit==='string'&&units.options(column.unit).includes(rule.unit)
   })
+ }
+ function compareBounds(a,b){
+  if(a===b)return 0
+  // Treat equivalent endpoints entered in different units as the same floating-point boundary.
+  if(Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=4*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b)))return 0
+  return a<b?-1:1
+ }
+ function bounds(rule,column){
+  const factor=units.scale(rule.rangeUnit,column.unit)
+  return [rule.min===null?-Infinity:rule.min*factor,rule.max===null?Infinity:rule.max*factor]
+ }
+ function validRanges(method,ranges){
+  return ranges===undefined||ranges&&typeof ranges==='object'&&!Array.isArray(ranges)&&
+   Object.entries(ranges).every(([key,rules])=>validColumnRanges(method,key,rules))
+ }
+ function validColumnRanges(method,key,rules){
+  const column=units.descriptor(method,key)
+  if(!column||!Array.isArray(rules))return false
+  const allowed=units.options(column.unit)
+  if(!rules.every(rule=>validTolerance(rule)&&allowed.includes(rule.unit)&&allowed.includes(rule.rangeUnit)&&
+   (rule.min===null||Number.isFinite(rule.min))&&(rule.max===null||Number.isFinite(rule.max))&&
+   (rule.min!==null||rule.max!==null)))return false
+  const spans=rules.map(rule=>bounds(rule,column))
+  if(spans.some(([min,max],i)=>(rules[i].min!==null&&!Number.isFinite(min))||(rules[i].max!==null&&!Number.isFinite(max))))return false
+  spans.sort((a,b)=>a[0]-b[0])
+  return spans.every(([min,max],i)=>compareBounds(min,max)<0&&(i===0||compareBounds(spans[i-1][1],min)<=0))
  }
  const tolerance=(profile,method)=>profile?.[method]??defaults
  function columnRule(limit,entry){
@@ -28,6 +54,24 @@ const ProjectReference=(()=>{
   return {unit:entry.unit,absolute:limit.absolute,relativePercent:limit.relativePercent}
  }
 
+ function rangesFor(limit,entry){
+  return (limit.ranges?.[entry.id]??[]).map(configured=>{
+   const [min,max]=bounds(configured,entry)
+   return {min:Number.isFinite(min)?min:null,max:Number.isFinite(max)?max:null,unit:entry.unit,
+    absolute:configured.absolute*units.scale(configured.unit,entry.unit),relativePercent:configured.relativePercent,
+    configured,checked:0,exceeded:0}
+  }).sort((a,b)=>(a.min??-Infinity)-(b.min??-Infinity))
+ }
+ function appliedRange(value,ranges){
+  let low=0,high=ranges.length
+  while(low<high){
+   const middle=(low+high)>>>1
+   if(compareBounds(value,ranges[middle].min??-Infinity)<0)high=middle
+   else low=middle+1
+  }
+  const candidate=ranges[low-1]
+  return candidate&&compareBounds(value,candidate.max??Infinity)<0?candidate:undefined
+ }
  function encodeMap(buffer){
   const bytes=new Uint8Array(buffer),parts=[]
   for(let offset=0;offset<bytes.length;offset+=32768)parts.push(String.fromCharCode(...bytes.subarray(offset,offset+32768)))
@@ -84,7 +128,7 @@ const ProjectReference=(()=>{
   return result
  }
 
- function compareOutput(before,after,limit,method){
+ function compareOutput(before,after,limit,method,useRanges=true){
   if(!before||!after)return {state:'unavailable',tolerance:limit}
   const issues=new Set(),examples=[],byColumn=new Map()
   let checked=0,exceeded=0,categorical=0
@@ -92,21 +136,27 @@ const ProjectReference=(()=>{
    let stats=byColumn.get(entry.id)
    if(!stats){
     stats={id:entry.id,column:entry.column,...columnRule(limit,entry),checked:0,exceeded:0}
+    const ranges=useRanges?rangesFor(limit,entry):[]
+    if(ranges.length)stats.ranges=ranges
     byColumn.set(entry.id,stats)
    }
    return stats
   }
   function visit(a,b,columnStats,locate){
-   const rule=columnStats??limit
+   const range=columnStats?.ranges&&appliedRange(a,columnStats.ranges)
+   const rule=range??columnStats??limit
    const delta=Math.abs(b-a)
    const allowed=rule.absolute+Math.max(Math.abs(a),Math.abs(b))*(rule.relativePercent/100)
    checked++
    if(columnStats)columnStats.checked++
+   if(range)range.checked++
    if(delta<=allowed)return
    exceeded++
    if(columnStats)columnStats.exceeded++
+   if(range)range.exceeded++
    if(examples.length<sampleLimit)examples.push({...locate(),reference:a,computed:b,delta,allowed,
-    ...(columnStats?{unit:rule.unit,columnId:columnStats.id,configured:rule.configured}:{})})
+    ...(columnStats?{unit:rule.unit,columnId:columnStats.id,configured:rule.configured}:{}),
+    ...(range?{range:{min:range.min,max:range.max,unit:range.unit}}:{})})
   }
   if(before.columns.length!==after.columns.length||before.columns.some((col,i)=>col!==after.columns[i])||before.rows.length!==after.rows.length){
    issues.add('table')
@@ -152,12 +202,14 @@ const ProjectReference=(()=>{
  function report(earlier,later){
   const summary=Object.fromEntries(states.map(state=>[state,0]))
   const cards=later.report.results.map(({id,method,source})=>{
-   const check=compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method),later.report.referenceColumnVersion===1?method:undefined)
+   const version=later.report.referenceColumnVersion
+   const check=compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method),
+    version?method:undefined,version===2)
    summary[check.state]++
    return {id,method,source,...check}
   })
   return {summary,cards}
  }
- return {capture,read,validTolerance,validProfile,tolerance,compareOutput,report}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,compareOutput,report}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference

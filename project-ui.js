@@ -90,6 +90,7 @@ const toleranceStates={
  structural:'Изменилась структура|Structure changed|结构已更改',categorical:'Изменились текстовые значения|Text values changed|文本值已更改',
  unavailable:'Нет снимка для сверки|Output snapshot unavailable|缺少对比快照'
 }
+const formatRange=(min,max,unit)=>(min===null?'(−∞':'['+min)+', '+(max===null?'∞':max)+') '+unit
 function toleranceVerdict(check){
  return t(toleranceStates[check.state])+(check.checked===undefined?'':' · '+check.exceeded+' / '+check.checked)
 }
@@ -197,6 +198,12 @@ function projectAudit(root,onSaved){
  const toleranceForm=byId('projectToleranceForm'),toleranceStatus=byId('projectToleranceStatus')
  const toleranceReset=byId('projectToleranceReset'),toleranceSave=byId('projectToleranceSave')
  const toleranceWrap=byId('projectReferenceToleranceReport')
+ const rangePanel=byId('projectToleranceRanges'),rangeForm=byId('projectRangeForm')
+ const rangePick=byId('projectRangePick'),rangeUnit=byId('projectRangeUnit'),rangeLimitUnit=byId('projectRangeLimitUnit')
+ const rangeMin=byId('projectRangeMin'),rangeMax=byId('projectRangeMax')
+ const rangeAbsolute=byId('projectRangeAbsolute'),rangeRelative=byId('projectRangeRelative')
+ const rangeSave=byId('projectRangeSave'),rangeDelete=byId('projectRangeDelete'),rangeStatus=byId('projectRangeStatus')
+ let previousRangeUnit='',previousRangeLimitUnit=''
  let report,comparison,runs=[],project,settingReference=false,generation=0,viewId=0,compareId=0
 
  function clearComparison(){
@@ -257,20 +264,79 @@ function projectAudit(root,onSaved){
   absolute.value=current.absolute;relative.value=current.relativePercent
   inheritance.textContent=spec?(override?t('Собственный допуск столбца|Column override|列专用容差'):
    t('Применяется общий допуск методики|Inherits the method default|沿用方法默认容差')):''
+  showRanges()
   toleranceStatus.dataset.state=state
   toleranceStatus.textContent=state==='saved'?t('Допуск сохранён.|Tolerance saved.|容差已保存。'):state==='error'?
    t('Допуск не сохранён.|Tolerance could not be saved.|无法保存容差。'):''
  }
- async function saveTolerance(value){
+ function edits(){
+  return ProjectReference.tolerance(project?.referenceTolerances,method.value).ranges?.[column.value]??[]
+ }
+ function showRanges(){
+  const spec=ProjectUnits.descriptor(method.value,column.value)
+  rangePanel.hidden=!project||!spec
+  rangePick.replaceChildren(new Option(t('Новый диапазон|New range|新的范围'),''),...edits().map((rule,i)=>
+   new Option(formatRange(rule.min,rule.max,rule.rangeUnit),i)))
+  showRangeFields()
+ }
+ function showRangeFields(){
+  const spec=ProjectUnits.descriptor(method.value,column.value)
+  if(!spec)return
+  const rule=rangePick.value===''?null:edits()[+rangePick.value]
+  const limits=ProjectReference.tolerance(project?.referenceTolerances,method.value)
+  const inherited=limits.columns?.[column.value]??limits
+  const options=ProjectUnits.options(spec.unit)
+  rangeUnit.replaceChildren(...options.map(name=>new Option(name,name)))
+  rangeLimitUnit.replaceChildren(...options.map(name=>new Option(name,name)))
+  rangeUnit.value=rule?.rangeUnit??spec.unit
+  rangeLimitUnit.value=rule?.unit??inherited.unit??spec.unit
+  previousRangeUnit=rangeUnit.value;previousRangeLimitUnit=rangeLimitUnit.value
+  rangeMin.value=rule?.min??'';rangeMax.value=rule?.max??''
+  rangeAbsolute.value=rule?.absolute??inherited.absolute;rangeRelative.value=rule?.relativePercent??inherited.relativePercent
+  showRangeStatus('')
+ }
+ function showRangeStatus(state){
+  rangeStatus.dataset.state=state
+  rangeStatus.textContent=state==='saved'?t('Диапазоны сохранены.|Ranges saved.|已保存范围。'):state==='invalid'?
+   t('Укажите хотя бы одну границу. Нижняя граница должна быть меньше верхней, диапазоны не должны пересекаться.|Enter at least one bound. The lower bound must be smaller and ranges must be disjoint.|请至少输入一个边界。下限须小于上限，各范围须互不重叠。'):
+   state==='error'?t('Диапазоны не сохранены.|Ranges could not be saved.|无法保存范围。'):''
+ }
+ function reexpress(fields,from,to){
+  const ratio=ProjectUnits.scale(from,to)
+  if(ratio===null)return
+  for(const field of fields)if(Number.isFinite(field.valueAsNumber))field.value=field.valueAsNumber*ratio
+ }
+ rangePick.onchange=()=>{showRangeFields();updateControls()}
+ rangeUnit.onchange=()=>{reexpress([rangeMin,rangeMax],previousRangeUnit,rangeUnit.value);previousRangeUnit=rangeUnit.value;showRangeStatus('')}
+ rangeLimitUnit.onchange=()=>{reexpress([rangeAbsolute],previousRangeLimitUnit,rangeLimitUnit.value);previousRangeLimitUnit=rangeLimitUnit.value;showRangeStatus('')}
+ rangeForm.onsubmit=event=>{
+  event.preventDefault()
+  const rule={min:rangeMin.value===''?null:rangeMin.valueAsNumber,max:rangeMax.value===''?null:rangeMax.valueAsNumber,
+   rangeUnit:rangeUnit.value,absolute:rangeAbsolute.valueAsNumber,relativePercent:rangeRelative.valueAsNumber,unit:rangeLimitUnit.value}
+  const rules=[...edits()]
+  if(rangePick.value==='')rules.push(rule)
+  else rules[+rangePick.value]=rule
+  if(!ProjectReference.validColumnRanges(method.value,column.value,rules)){showRangeStatus('invalid');return}
+  saveTolerance(()=>ProjectStore.setReferenceRanges(project.id,method.value,column.value,rules),true)
+ }
+ rangeDelete.onclick=()=>{
+  const rules=edits().filter((_,i)=>i!==+rangePick.value)
+  saveTolerance(()=>ProjectStore.setReferenceRanges(project.id,method.value,column.value,rules),true)
+ }
+ async function saveTolerance(change,isRange=false){
   if(!project||settingReference||run.hasAttribute('aria-busy'))return
   const ticket=generation
   settingReference=true;run.disabled=true;updateControls()
   try{
-   const updated=await ProjectStore.setReferenceTolerance(project.id,method.value,column.value,value)
+   const updated=await change()
    if(!root.isConnected||ticket!==generation)return
-   project=updated;onSaved(updated);showTolerance('saved')
+   project=updated;onSaved(updated);showTolerance(isRange?'':'saved')
+   if(isRange)showRangeStatus('saved')
   }catch{
-   if(root.isConnected&&ticket===generation)showTolerance('error')
+   if(root.isConnected&&ticket===generation){
+    if(isRange)showRangeStatus('error')
+    else showTolerance('error')
+   }
   }finally{
    if(root.isConnected&&ticket===generation){
     settingReference=false;run.disabled=!project?.results.length;updateControls()
@@ -289,13 +355,15 @@ function projectAudit(root,onSaved){
   event.preventDefault()
   const value={absolute:absolute.valueAsNumber,relativePercent:relative.valueAsNumber}
   if(column.value)value.unit=unit.value
-  if(ProjectReference.validTolerance(value))saveTolerance(value)
+  if(ProjectReference.validTolerance(value))saveTolerance(()=>ProjectStore.setReferenceTolerance(project.id,method.value,column.value,value))
  }
- toleranceReset.onclick=()=>saveTolerance(null)
+ toleranceReset.onclick=()=>saveTolerance(()=>ProjectStore.setReferenceTolerance(project.id,method.value,column.value,null))
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   unit.disabled=busy||!project||!column.value
+  for(const field of rangeForm.elements)field.disabled=unit.disabled
+  rangeDelete.disabled=unit.disabled||rangePick.value===''
   reference.disabled=busy||!runs.length
   selected.disabled=busy||!runs.length
   baseline.disabled=busy||runs.length<2
@@ -392,13 +460,23 @@ function projectAudit(root,onSaved){
    else if(card.issues?.length&&card.state!=='structural')verdict.append(' · '+t(toleranceStates.structural))
    const rules=row.insertCell()
    rules.textContent=card.tolerance.absolute+' + '+card.tolerance.relativePercent+' %'
-   const individual=card.byColumn?.filter(item=>item.configured||item.exceeded)??[]
+   const individual=card.byColumn?.filter(item=>item.configured||item.exceeded||item.ranges?.length)??[]
    if(individual.length){
     const box=document.createElement('details'),label=document.createElement('summary'),list=document.createElement('ul')
     label.textContent=t('По столбцам|By column|按列')
     for(const entry of individual){
      const item=document.createElement('li'),value=entry.configured??entry
      item.textContent=entry.id+' · '+value.absolute+' '+value.unit+' + '+value.relativePercent+' % · '+entry.exceeded+'/'+entry.checked
+     if(entry.ranges?.length){
+      const bands=document.createElement('ul')
+      for(const rule of entry.ranges){
+       const band=document.createElement('li'),saved=rule.configured
+       band.textContent=formatRange(saved.min,saved.max,saved.rangeUnit)+' · '+saved.absolute+' '+saved.unit+
+        ' + '+saved.relativePercent+' % · '+rule.exceeded+'/'+rule.checked
+       bands.append(band)
+      }
+      item.append(bands)
+     }
      list.append(item)
     }
     box.append(label,list);rules.append(box)
@@ -410,7 +488,8 @@ function projectAudit(root,onSaved){
    for(const e of card.examples){
     const item=document.createElement('li')
     item.textContent=replayDifference({area:e.area,line:e.line,column:e.column,saved:e.reference,computed:e.computed,delta:e.delta})+
-     (e.unit?' '+e.unit:'')+' · '+t('Допуск|Limit|限值')+' '+e.allowed.toExponential(3)+(e.unit?' '+e.unit:'')
+     (e.unit?' '+e.unit:'')+' · '+t('Допуск|Limit|限值')+' '+e.allowed.toExponential(3)+(e.unit?' '+e.unit:'')+
+     (e.range?' · '+t('Диапазон эталона|Reference range|基准范围')+' '+formatRange(e.range.min,e.range.max,e.range.unit):'')
     examples.append(item)
    }
    box.append(label,examples);detail.append(box)
@@ -525,7 +604,7 @@ function projectAudit(root,onSaved){
     }
    })
    if(interrupted()||!result)return
-   report={...result,appVersion:$('.version').textContent,referenceRunId:project.referenceRunId,referenceTolerances:project.referenceTolerances,referenceColumnVersion:1}
+   report={...result,appVersion:$('.version').textContent,referenceRunId:project.referenceRunId,referenceTolerances:project.referenceTolerances,referenceColumnVersion:2}
    let outputFile
    const runId=projectId()
    try{
@@ -582,7 +661,21 @@ function projectUI(){
   '<input id="projectToleranceRelative" type="number" step="any" min="0" max="1e12" required></label>'+
   '<button type="submit" id="projectToleranceSave">'+t('Сохранить допуск|Save tolerance|保存容差')+'</button>'+
   '<button type="button" id="projectToleranceReset">'+t('По умолчанию|Reset to default|恢复默认值')+'</button></form>'+
-  '<p id="projectToleranceInheritance"></p><p id="projectToleranceStatus" role="status"></p></details>'+
+  '<p id="projectToleranceInheritance"></p><p id="projectToleranceStatus" role="status"></p>'+
+  '<details id="projectToleranceRanges" hidden><summary>'+t('Допуски по диапазонам столбца|Column tolerances by value range|列值范围容差')+'</summary>'+
+  '<p>'+t('Диапазон выбирается по значению эталона. Пустая граница означает отсутствие предела.|The reference value selects the range. Leave a bound blank for an open end.|根据基准值选择范围。留空表示无边界。')+'</p>'+
+  '<form id="projectRangeForm" class="row"><label class="stacked">'+t('Диапазон|Range|范围')+'<select id="projectRangePick"></select></label>'+
+  '<label class="stacked">'+t('От (включительно)|From (inclusive)|起点（含）')+'<input id="projectRangeMin" type="number" step="any"></label>'+
+  '<label class="stacked">'+t('До (не включая)|To (exclusive)|终点（不含）')+'<input id="projectRangeMax" type="number" step="any"></label>'+
+  '<label class="stacked">'+t('Единица границ|Range unit|范围单位')+'<select id="projectRangeUnit"></select></label>'+
+  '<label class="stacked">'+t('Абсолютный допуск|Absolute tolerance|绝对容差')+
+  '<input id="projectRangeAbsolute" type="number" step="any" min="0" max="1e12" required></label>'+
+  '<label class="stacked">'+t('Единица допуска|Tolerance unit|容差单位')+'<select id="projectRangeLimitUnit"></select></label>'+
+  '<label class="stacked">'+t('Относительный допуск, %|Relative tolerance, %|相对容差，%')+
+  '<input id="projectRangeRelative" type="number" step="any" min="0" max="1e12" required></label>'+
+  '<button type="submit" id="projectRangeSave">'+t('Сохранить диапазон|Save range|保存范围')+'</button>'+
+  '<button type="button" id="projectRangeDelete">'+t('Удалить диапазон|Delete range|删除范围')+'</button></form>'+
+  '<p id="projectRangeStatus" role="status"></p></details></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+

@@ -157,6 +157,12 @@ const profiles={
  petro:{absolute:2,relativePercent:0,columns:{
   end_x_um:{absolute:.006,relativePercent:0,unit:'mm'},
   distance_um:{absolute:2000,relativePercent:0,unit:'nm'}
+ },ranges:{
+  end_x_um:[
+   {min:2.99,max:3,rangeUnit:'mm',absolute:6000,relativePercent:0,unit:'nm'},
+   {min:3000000,max:3010000,rangeUnit:'nm',absolute:.002,relativePercent:0,unit:'mm'}
+  ],
+  distance_um:[{min:.99,max:1.001,rangeUnit:'mm',absolute:6000,relativePercent:0,unit:'nm'}]
  }}
 }
 async function setTolerance(page,key,value=profiles[key],column=''){
@@ -170,21 +176,47 @@ async function setTolerance(page,key,value=profiles[key],column=''){
  await page.locator('#projectToleranceSave').press('Enter')
  await page.waitForFunction(()=>document.querySelector('#projectToleranceStatus').dataset.state==='saved')
 }
+async function selectRangeColumn(page,column){
+ await page.locator('#projectToleranceMethod').selectOption('petro')
+ await page.locator('#projectToleranceColumn').selectOption(column)
+ const ranges=page.locator('#projectToleranceRanges')
+ if(await ranges.getAttribute('open')===null)await ranges.locator(':scope > summary').press('Enter')
+}
+async function setRange(page,column,rule,state='saved',selected=''){
+ await selectRangeColumn(page,column)
+ await page.locator('#projectRangePick').selectOption(selected)
+ await page.locator('#projectRangeUnit').selectOption(rule.rangeUnit)
+ await page.locator('#projectRangeMin').fill(rule.min===null?'':String(rule.min))
+ await page.locator('#projectRangeMax').fill(rule.max===null?'':String(rule.max))
+ await page.locator('#projectRangeLimitUnit').selectOption(rule.unit)
+ await page.locator('#projectRangeAbsolute').fill(String(rule.absolute))
+ await page.locator('#projectRangeRelative').fill(String(rule.relativePercent))
+ await page.locator('#projectRangeSave').press('Enter')
+ await page.waitForFunction(state=>document.querySelector('#projectRangeStatus').dataset.state===state,state)
+}
 function assertNumericalControls(comparison){
  const {summary,cards}=comparison.numeric
  assert.deepEqual(summary,{within:16,exceeded:1,structural:0,categorical:0,unavailable:2})
  const petro=cards.find(card=>card.method==='petro'),lab=cards.find(card=>card.method==='lab')
  assert.equal(petro.state,'exceeded')
  assert.equal(petro.exceeded,1)
- assert.equal(petro.examples[0].column,'distance_um')
+ assert.equal(petro.examples[0].column,'end_x_um')
+ assert.equal(petro.examples[0].reference,3000)
  assert.equal(petro.examples[0].delta,5)
  assert.equal(petro.examples[0].unit,'µm')
  assert.equal(petro.examples[0].allowed,2)
- assert.deepEqual(petro.examples[0].configured,profiles.petro.columns.distance_um)
+ assert.deepEqual(petro.examples[0].range,{min:3000,max:3010,unit:'µm'})
+ assert.deepEqual(petro.examples[0].configured,profiles.petro.ranges.end_x_um[1])
  const endpoint=petro.byColumn.find(column=>column.id==='end_x_um')
- assert.equal(endpoint.exceeded,0)
+ assert.equal(endpoint.exceeded,1)
  assert.equal(endpoint.absolute,6)
- assert.deepEqual(endpoint.configured,profiles.petro.columns.end_x_um)
+ assert.deepEqual(endpoint.ranges.map(rule=>[rule.checked,rule.exceeded]),[[0,0],[1,1]])
+ const distance=petro.byColumn.find(column=>column.id==='distance_um')
+ assert.equal(distance.exceeded,0)
+ assert.equal(distance.absolute,2)
+ assert.equal(distance.ranges[0].checked,1)
+ assert.equal(distance.ranges[0].absolute,6)
+ assert.deepEqual(distance.ranges[0].configured,profiles.petro.ranges.distance_um[0])
  assert.equal(lab.state,'within')
  assert.equal(lab.checked,5)
  assert.deepEqual(lab.tolerance,profiles.lab)
@@ -221,6 +253,28 @@ function testToleranceBoundaries(){
   {absolute:0,relativePercent:0,columns:{'metric@angle':{absolute:1,relativePercent:0,unit:'counts'}}},'ion')
  assert.equal(combined.exceeded,1)
  assert.equal(combined.examples[0].columnId,'metric@fit')
+ const range=(min,max,rangeUnit,absolute,unit)=>({min,max,rangeUnit,absolute,relativePercent:0,unit})
+ const ranges=[
+  range(null,0,'mm',10,'µm'),range(0,1.001,'mm',2,'µm'),range(1001000,1010000,'nm',.007,'mm'),
+  range(1010,null,'µm',4,'µm')
+ ]
+ const columns=['distance_um'],grid={columns,rows:[[-10],[1000],[1001],[1010]]}
+ const moved={columns,rows:grid.rows.map(([value])=>[value+5])}
+ assert(ProjectReference.validColumnRanges('petro','distance_um',ranges))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[...ranges,range(1,2,'mm',4,'µm')]))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[range(1,1,'mm',4,'µm')]))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[range(null,null,'mm',4,'µm')]))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[range(0,1,'°',2,'µm')]))
+ const resultByRange=ProjectReference.compareOutput(grid,moved,{...zero,ranges:{distance_um:ranges}},'petro')
+ assert.deepEqual(resultByRange.examples.map(item=>item.line),[2,4])
+ assert.deepEqual(resultByRange.byColumn[0].ranges.map(rule=>rule.checked),[1,1,1,1])
+ const fallback=ProjectReference.compareOutput(grid,moved,
+  {...zero,columns:{distance_um:{absolute:6,relativePercent:0,unit:'µm'}},ranges:{distance_um:[ranges[2]]}},'petro')
+ assert.equal(fallback.exceeded,0)
+ const mapBands=ProjectReference.compareOutput({...output,map},{...output,map:altered},
+  {...zero,ranges:{'map:counts':[range(0,1,'counts',1,'counts')]}},'ion')
+ assert.equal(mapBands.exceeded,0)
+ assert.equal(mapBands.byColumn.find(item=>item.id==='map:counts').ranges[0].checked,64)
 }
 async function automaticComparison(page,app,id,summary){
  await page.waitForFunction(()=>{
@@ -392,6 +446,10 @@ async function checkProject(page,report,app){
  await chooseReference(page,reference)
  await setTolerance(page,'lab');await setTolerance(page,'petro')
  for(const [column,rule] of Object.entries(profiles.petro.columns))await setTolerance(page,'petro',rule,column)
+ for(const [column,rules] of Object.entries(profiles.petro.ranges))
+  for(const rule of rules)await setRange(page,column,rule)
+ await setRange(page,'end_x_um',{...profiles.petro.ranges.end_x_um[0],max:3.01},'invalid')
+ await setRange(page,'end_x_um',profiles.petro.ranges.end_x_um[0],'saved','0')
  const savedArchive=await exportProject(page,app)
  const cleanHistory=await archiveHistory(savedArchive)
  assert.deepEqual(cleanHistory.map(item=>item.report),[batch])
@@ -428,6 +486,7 @@ async function checkProject(page,report,app){
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=exceeded][data-method=petro]').count(),1)
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=within][data-method=lab]').count(),1)
  assert.deepEqual(mixed.referenceTolerances,profiles)
+ assert.equal(mixed.referenceColumnVersion,2)
  assert.equal(mixed.referenceColumnVersion,1)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
@@ -461,6 +520,15 @@ async function checkProject(page,report,app){
  const clearedProfile=(await unpack(cleared)).project.referenceTolerances.petro
  assert.equal(clearedProfile.absolute,5)
  assert.deepEqual(clearedProfile.columns,profiles.petro.columns)
+ assert.deepEqual(clearedProfile.ranges,profiles.petro.ranges)
+ await selectRangeColumn(page,'end_x_um')
+ await page.locator('#projectRangePick').selectOption('1')
+ await page.locator('#projectRangeDelete').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectRangeStatus').dataset.state==='saved')
+ const afterDelete=await exportProject(page,app)
+ assert.deepEqual((await unpack(afterDelete)).project.referenceTolerances.petro.ranges.end_x_um,[profiles.petro.ranges.end_x_um[0]])
+ const historyAfterDelete=await archiveHistory(afterDelete)
+ assert.deepEqual(historyAfterDelete[1].report.referenceTolerances.petro.ranges,profiles.petro.ranges)
  const historyAfterClear=await archiveHistory(cleared)
  assert.deepEqual(historyAfterClear[1].report.referenceTolerances,profiles)
  assert.equal(historyAfterClear[1].report.referenceRunId,reference)

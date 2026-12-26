@@ -77,21 +77,34 @@ const ProjectStore=(()=>{
    return {...project,referenceRunId:runId||undefined}
   })
  }
- function setReferenceTolerance(projectId,method,column,value){
+ function updateTolerance(projectId,method,update){
   return updateProject(projectId,project=>{
    const profile={...project.referenceTolerances}
-   const previous=ProjectReference.tolerance(profile,method)
-   const columns={...previous.columns}
-   if(column){
-    if(value)columns[column]=value
-    else delete columns[column]
-   }
-   const base=column?previous:value??ProjectReference.tolerance(undefined,method)
-   profile[method]={absolute:base.absolute,relativePercent:base.relativePercent,
-    ...(Object.keys(columns).length?{columns}:{})}
    const defaults=ProjectReference.tolerance(undefined,method)
-   if(!profile[method].columns&&base.absolute===defaults.absolute&&base.relativePercent===defaults.relativePercent)delete profile[method]
+   const {absolute,relativePercent,columns,ranges}=update(ProjectReference.tolerance(profile,method),defaults)
+   const rule={absolute,relativePercent}
+   if(columns&&Object.keys(columns).length)rule.columns=columns
+   if(ranges&&Object.keys(ranges).length)rule.ranges=ranges
+   if(!rule.columns&&!rule.ranges&&absolute===defaults.absolute&&relativePercent===defaults.relativePercent)delete profile[method]
+   else profile[method]=rule
    return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined}
+  })
+ }
+ function setReferenceTolerance(projectId,method,column,value){
+  return updateTolerance(projectId,method,(previous,defaults)=>{
+   if(!column)return {...previous,...(value??defaults)}
+   const columns={...previous.columns}
+   if(value)columns[column]=value
+   else delete columns[column]
+   return {...previous,columns}
+  })
+ }
+ function setReferenceRanges(projectId,method,column,values){
+  return updateTolerance(projectId,method,previous=>{
+   const ranges={...previous.ranges}
+   if(values.length)ranges[column]=values
+   else delete ranges[column]
+   return {...previous,ranges}
   })
  }
  async function appendRun(projectId,report,runId,outputFile){
@@ -106,5 +119,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReference,setReferenceTolerance}
+ return {read,change,file,appendRun,setReference,setReferenceTolerance,setReferenceRanges}
 })()
