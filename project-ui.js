@@ -212,6 +212,8 @@ function projectAudit(root,onSaved){
  const toleranceWrap=byId('projectReferenceToleranceReport')
  const templateExport=byId('projectTemplateExport'),templateInput=byId('projectTemplateInput')
  const templateApply=byId('projectTemplateApply'),templateStatus=byId('projectTemplateStatus')
+ const templateScope=byId('projectTemplateScope'),templateMode=byId('projectTemplateMode')
+ const templateChecks=byId('projectTemplateChecks'),templateHint=byId('projectTemplateHint')
  let templateRead=0,pendingTemplate
  const rangePanel=byId('projectToleranceRanges'),rangeForm=byId('projectRangeForm')
  const rangePick=byId('projectRangePick'),rangeUnit=byId('projectRangeUnit'),rangeLimitUnit=byId('projectRangeLimitUnit')
@@ -387,7 +389,7 @@ function projectAudit(root,onSaved){
  toleranceReset.onclick=()=>saveTolerance(()=>ProjectStore.setReferenceTolerance(project.id,method.value,column.value,null))
  function showTemplateStatus(state='',name=''){
   const messages={
-   ready:'Файл проверен. Применение заменит все допуски этого проекта.|File validated. Applying the template replaces all tolerances in this project.|文件已验证。应用模板将替换此项目的全部容差。',
+   ready:'Шаблон проверен.|Template validated.|模板已验证。',
    saved:'Шаблон применён.|Template applied.|模板已应用。',
    invalid:'Неверный шаблон допусков или неподдерживаемая версия.|Invalid tolerance template or unsupported version.|容差模板无效或版本不受支持。',
    size:'Шаблон превышает допустимый размер.|The template exceeds the size limit.|模板超过大小限制。',
@@ -396,6 +398,56 @@ function projectAudit(root,onSaved){
   }
   templateStatus.dataset.state=state
   templateStatus.textContent=(name?name+' · ':'')+(messages[state]?t(messages[state]):'')
+ }
+ function templateCheck(text,attributes){
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox'
+  Object.assign(input.dataset,attributes)
+  label.append(input,' '+text)
+  return label
+ }
+ function showTemplateScope(profile){
+  pendingTemplate=profile
+  templateScope.hidden=!profile
+  templateMode.value='selected'
+  templateChecks.replaceChildren(...Object.entries(profile??{}).map(([id,rule])=>{
+   const group=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div')
+   group.dataset.method=id;options.className='row'
+   legend.append(templateCheck(t(projectMethods[id]),{whole:''}))
+   options.append(templateCheck(t('Общий допуск|Method default|方法默认容差'),{column:''}))
+   const columns=new Set([...Object.keys(rule.columns??{}),...Object.keys(rule.ranges??{})])
+   for(const key of columns){
+    const {unit}=ProjectUnits.descriptor(id,key)
+    options.append(templateCheck(key+' ('+unit+')',{column:key}))
+   }
+   group.append(legend,options)
+   return group
+  }))
+  showTemplateMode()
+ }
+ function showTemplateMode(){
+  const replace=templateMode.value==='replace'
+  templateChecks.hidden=replace
+  templateHint.textContent=replace?
+   t('Будут заменены все допуски проекта.|All project tolerances will be replaced.|将替换项目中的全部容差。'):
+   templateChecks.childElementCount?
+    t('Отметьте методики и столбцы для импорта.|Select the methods and columns to import.|请选择要导入的方法和列。'):
+    t('В шаблоне нет сохранённых допусков.|The template contains no saved tolerances.|模板中没有保存的容差。')
+ }
+ templateMode.onchange=()=>{showTemplateMode();updateControls()}
+ templateChecks.onchange=({target})=>{
+  const group=target.closest('fieldset[data-method]')
+  const whole=group.querySelector('[data-whole]'),columns=[...group.querySelectorAll('[data-column]')]
+  if(target===whole)for(const input of columns)input.checked=whole.checked
+  else{
+   whole.checked=columns.every(input=>input.checked)
+   whole.indeterminate=!whole.checked&&columns.some(input=>input.checked)
+  }
+  updateControls()
+ }
+ function templateSelection(){
+  return new Map([...templateChecks.querySelectorAll('fieldset[data-method]')].map(group=>[group.dataset.method,
+   new Set([...group.querySelectorAll('[data-column]:checked')].map(input=>input.dataset.column))]))
  }
  templateExport.onclick=()=>{
   if(!project)return
@@ -406,22 +458,23 @@ function projectAudit(root,onSaved){
  templateInput.onchange=async()=>{
   const file=templateInput.files[0],ticket=++templateRead
   templateInput.value=''
-  pendingTemplate=undefined;showTemplateStatus();updateControls()
+  showTemplateScope();showTemplateStatus();updateControls()
   if(!file||!project)return
   const current=()=>root.isConnected&&ticket===templateRead
   try{
    const profile=await SampleProject.unpackToleranceTemplate(file)
    if(!current())return
-   pendingTemplate=profile;showTemplateStatus('ready',file.name);updateControls()
+   showTemplateScope(profile);showTemplateStatus('ready',file.name);updateControls()
   }catch(error){
    if(current())showTemplateStatus(error.message==='size'?'size':'invalid')
   }
  }
  templateApply.onclick=()=>{
-  if(!pendingTemplate||!project)return
+  if(templateApply.disabled||!project)return
   const id=project.id,profile=pendingTemplate
-  return saveTolerance(()=>ProjectStore.setReferenceProfile(id,profile),state=>{
-   if(state==='saved')pendingTemplate=undefined
+  const selection=templateMode.value==='selected'?templateSelection():undefined
+  return saveTolerance(()=>ProjectStore.importReferenceTemplate(id,profile,selection),state=>{
+   if(state==='saved')showTemplateScope()
    showTemplateStatus(state)
   })
  }
@@ -429,7 +482,9 @@ function projectAudit(root,onSaved){
   const busy=run.hasAttribute('aria-busy')||settingReference
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   templateExport.disabled=templateInput.disabled=busy||!project
-  templateApply.disabled=templateInput.disabled||!pendingTemplate
+  templateScope.disabled=templateInput.disabled||!pendingTemplate
+  templateApply.disabled=templateScope.disabled||
+   (templateMode.value==='selected'&&!templateChecks.querySelector('[data-column]:checked'))
   unit.disabled=busy||!project||!column.value
   for(const field of rangeForm.elements)field.disabled=unit.disabled
   rangeDelete.disabled=unit.disabled||rangePick.value===''
@@ -444,7 +499,7 @@ function projectAudit(root,onSaved){
  }
  function reset(project,openLatest=true){
   generation++;viewId++;settingReference=false
-  templateRead++;pendingTemplate=undefined;showTemplateStatus()
+  templateRead++;showTemplateScope();showTemplateStatus()
   run.removeAttribute('aria-busy');run.disabled=!project?.results.length
   panel.open=false;options(project)
   clearReport();clearComparison()
@@ -757,9 +812,14 @@ function projectUI(){
   '<div class="row">'+
   '<button type="button" id="projectTemplateExport">'+t('Экспорт шаблона JSON|Export template JSON|导出 JSON 模板')+'</button>'+
   '<label class="stacked">'+t('Файл шаблона допусков|Tolerance template file|容差模板文件')+
-  '<input id="projectTemplateInput" type="file" accept=".json,application/json"></label>'+
-  '<button type="button" id="projectTemplateApply" disabled>'+t('Применить шаблон|Apply template|应用模板')+'</button></div>'+
-  '<p id="projectTemplateStatus" role="status"></p></details>'+
+  '<input id="projectTemplateInput" type="file" accept=".json,application/json"></label></div>'+
+  '<p id="projectTemplateStatus" role="status"></p>'+
+  '<fieldset id="projectTemplateScope" hidden><legend>'+t('Импорт шаблона|Template import|模板导入')+'</legend>'+
+  '<label class="stacked">'+t('Режим импорта|Import mode|导入模式')+'<select id="projectTemplateMode">'+
+  '<option value="selected">'+t('Выборочный импорт|Import selected|选择性导入')+'</option>'+
+  '<option value="replace">'+t('Заменить все допуски|Replace all tolerances|替换全部容差')+'</option></select></label>'+
+  '<p id="projectTemplateHint"></p><div id="projectTemplateChecks"></div>'+
+  '<button type="button" id="projectTemplateApply" disabled>'+t('Применить шаблон|Apply template|应用模板')+'</button></fieldset></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+

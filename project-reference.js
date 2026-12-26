@@ -52,6 +52,23 @@ const ProjectReference=(()=>{
   return spans.every(([min,max],i)=>compareBounds(min,max)<0&&(i===0||compareBounds(spans[i-1][1],min)<=0))
  }
  const tolerance=(profile,method)=>profile?.[method]??defaults
+ function mergeProfile(current,source,selection){
+  const merged={...current}
+  for(const [method,keys] of selection){
+   if(!keys.size||!Object.hasOwn(source,method))continue
+   const incoming=source[method],updated={...tolerance(current,method)}
+   if(keys.has('')){
+    updated.absolute=incoming.absolute
+    updated.relativePercent=incoming.relativePercent
+   }
+   for(const kind of ['columns','ranges']){
+    const entries=Object.entries(incoming[kind]??{}).filter(([id])=>keys.has(id))
+    if(entries.length)updated[kind]={...updated[kind],...Object.fromEntries(entries)}
+   }
+   merged[method]=updated
+  }
+  return merged
+ }
  function columnRule(limit,entry){
   const override=limit.columns?.[entry.id]
   if(override)return {unit:entry.unit,absolute:override.absolute*units.scale(override.unit,entry.unit),
@@ -227,6 +244,6 @@ const ProjectReference=(()=>{
   })
   return {summary,cards}
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,compareOutput,report}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,compareOutput,report}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference

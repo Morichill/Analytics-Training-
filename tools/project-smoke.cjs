@@ -106,7 +106,7 @@ async function verifyBatch(page,project,app){
 
 async function mixedFixture(archive){
  const {project,files}=await unpack(archive)
- project.referenceTolerances={camera:{absolute:9,relativePercent:0}}
+ project.referenceTolerances=destinationProfile
  const byMethod=Object.fromEntries(project.results.map(entry=>[entry.method,entry]))
  const {camera,xrd,rings,powder,ion,scan,lab,petro}=byMethod
  lab.recipe.params.l*=1.001
@@ -158,7 +158,8 @@ const profiles={
  lab:{absolute:0,relativePercent:.2},
  petro:{absolute:2,relativePercent:0,columns:{
   end_x_um:{absolute:.006,relativePercent:0,unit:'mm'},
-  distance_um:{absolute:2000,relativePercent:0,unit:'nm'}
+  distance_um:{absolute:2000,relativePercent:0,unit:'nm'},
+  y_um:{absolute:.001,relativePercent:0,unit:'mm'}
  },ranges:{
   end_x_um:[
    {min:2.99,max:3,rangeUnit:'mm',unit:'nm',up:{absolute:6000,relativePercent:0},down:{absolute:1000,relativePercent:0}},
@@ -167,6 +168,24 @@ const profiles={
   distance_um:[{min:.999,max:1.001,rangeUnit:'mm',unit:'nm',up:{absolute:6000,relativePercent:0},down:{absolute:2000,relativePercent:0}}],
   x_um:[{min:null,max:3,rangeUnit:'mm',unit:'µm',up:{absolute:12,relativePercent:.05},down:{absolute:2,relativePercent:.1}}]
  }}
+}
+const destinationProfile={
+ camera:{absolute:9,relativePercent:0},
+ lab:{absolute:1,relativePercent:0},
+ petro:{absolute:3,relativePercent:0,columns:{
+  y_um:{absolute:20,relativePercent:0,unit:'µm'},
+  x_um:{absolute:15,relativePercent:0,unit:'µm'}
+ },ranges:{
+  end_y_um:[{min:0,max:null,rangeUnit:'µm',unit:'µm',absolute:40,relativePercent:0}],
+  end_x_um:[{min:1,max:4,rangeUnit:'mm',unit:'µm',absolute:50,relativePercent:0}]
+ }}
+}
+const selectedProfile={
+ ...destinationProfile,
+ lab:profiles.lab,
+ petro:{...destinationProfile.petro,columns:{
+  ...destinationProfile.petro.columns,end_x_um:profiles.petro.columns.end_x_um,distance_um:profiles.petro.columns.distance_um
+ },ranges:{...destinationProfile.petro.ranges,...profiles.petro.ranges}}
 }
 async function openTolerances(page){
  const details=page.locator('#projectReferenceTolerances')
@@ -191,9 +210,16 @@ async function chooseTemplate(page,text,state){
  await page.locator('#projectTemplateInput').setInputFiles(file('tolerances.json','application/json',Buffer.from(text)))
  await page.waitForFunction(state=>document.querySelector('#projectTemplateStatus').dataset.state===state,state)
 }
-async function applyTemplate(page,app,text,{checkInvalid=false}={}){
+async function confirmTemplate(page){
+ const apply=page.locator('#projectTemplateApply')
+ await apply.press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectTemplateStatus').dataset.state==='saved')
+ assert(await apply.isDisabled())
+}
+async function applySelectedTemplate(page,app,text,{checkInvalid=false}={}){
  const before=JSON.parse(await exportTemplate(page,app))
  assert.equal(before.profile.camera.absolute,9)
+ assert.notDeepEqual(before.profile,selectedProfile)
  if(checkInvalid){
   const invalid=JSON.parse(text)
   delete invalid.profile.petro.ranges.end_x_um[1].down
@@ -203,10 +229,23 @@ async function applyTemplate(page,app,text,{checkInvalid=false}={}){
  }
  await chooseTemplate(page,text,'ready')
  assert.deepEqual(JSON.parse(await exportTemplate(page,app)),before)
- await page.locator('#projectTemplateApply').press('Enter')
- await page.waitForFunction(()=>document.querySelector('#projectTemplateStatus').dataset.state==='saved')
+ assert.equal(await page.locator('#projectTemplateMode').inputValue(),'selected')
  assert(await page.locator('#projectTemplateApply').isDisabled())
- assert.equal(await exportTemplate(page,app),text)
+ await page.locator('#projectTemplateChecks [data-method=lab] [data-whole]').check()
+ assert(await page.locator('#projectTemplateChecks [data-method=lab] [data-column=""]').isChecked())
+ const petro=page.locator('#projectTemplateChecks [data-method=petro]')
+ const whole=petro.locator('[data-whole]')
+ await whole.check()
+ assert(await petro.locator('[data-column=y_um]').isChecked())
+ await whole.uncheck()
+ assert(!(await petro.locator('[data-column=y_um]').isChecked()))
+ for(const key of ['end_x_um','distance_um','x_um'])await petro.locator('[data-column='+key+']').check()
+ assert(await whole.evaluate(el=>el.indeterminate))
+ assert(!(await petro.locator('[data-column=""]').isChecked()))
+ assert(!(await petro.locator('[data-column=y_um]').isChecked()))
+ await confirmTemplate(page)
+ const received=await exportTemplate(page,app)
+ assert.deepEqual(JSON.parse(received).profile,selectedProfile)
  await selectRangeColumn(page,'x_um')
  await page.locator('#projectRangePick').selectOption('0')
  for(const [key,direction] of [['Up','up'],['Down','down']]){
@@ -214,6 +253,7 @@ async function applyTemplate(page,app,text,{checkInvalid=false}={}){
   assert.equal(+(await page.locator('#projectRange'+key+'Absolute').inputValue()),expected.absolute)
   assert.equal(+(await page.locator('#projectRange'+key+'Relative').inputValue()),expected.relativePercent)
  }
+ return received
 }
 async function testTemplateFormat(){
  const legacy={petro:{absolute:0,relativePercent:0,ranges:{x_um:[
@@ -222,6 +262,13 @@ async function testTemplateFormat(){
  const exported=SampleProject.packToleranceTemplate(legacy)
  assert.deepEqual(await SampleProject.unpackToleranceTemplate(exported),legacy)
  assert.deepEqual(await SampleProject.unpackToleranceTemplate(SampleProject.packToleranceTemplate()),{})
+ const merge=ProjectReference.mergeProfile
+ assert.deepEqual(merge({},profiles,new Map([['petro',new Set(['x_um'])]])),{
+  petro:{...ProjectReference.tolerance(undefined,'petro'),ranges:{x_um:profiles.petro.ranges.x_um}}
+ })
+ assert.deepEqual(merge(destinationProfile,profiles,new Map()),destinationProfile)
+ const defaultOnly=merge(destinationProfile,profiles,new Map([['petro',new Set([''])]]))
+ assert.deepEqual(defaultOnly.petro,{...destinationProfile.petro,absolute:2,relativePercent:0})
  const payload=JSON.parse(await exported.text())
  await assert.rejects(SampleProject.unpackToleranceTemplate(new Blob([JSON.stringify({...payload,version:2})])),/invalid tolerance template/)
  await assert.rejects(SampleProject.unpackToleranceTemplate(new Blob([' '.repeat(SampleProject.manifestLimit+1)])),/size/)
@@ -287,7 +334,7 @@ function assertNumericalControls(comparison){
  assert.equal(lab.state,'within')
  assert.equal(lab.checked,5)
  assert.deepEqual(lab.tolerance,profiles.lab)
- assert.deepEqual(petro.tolerance,profiles.petro)
+ assert.deepEqual(petro.tolerance,selectedProfile.petro)
  assert(cards.find(card=>card.method==='ion').checked>625)
 }
 function testToleranceBoundaries(){
@@ -569,7 +616,8 @@ async function checkProject(page,report,app){
  if(report)await fs.writeFile(path.join(report,'tolerances.json'),template)
  const fixture=await mixedFixture(savedArchive)
  await importFile(page,bundleFile(fixture.archive),'saved')
- await applyTemplate(page,app,template,{checkInvalid:true})
+ const receivedTemplate=await applySelectedTemplate(page,app,template,{checkInvalid:true})
+ if(report)await fs.writeFile(path.join(report,'selected-tolerances.json'),receivedTemplate)
  const {report:mixed,archive:mixedArchive}=await verifyMixed(page,fixture.project,app)
  const mixedHistory=await archiveHistory(mixedArchive)
  assert.equal(mixed.referenceRunId,reference)
@@ -578,7 +626,7 @@ async function checkProject(page,report,app){
  assertNumericalControls(automatic)
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=exceeded][data-method=petro]').count(),1)
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=within][data-method=lab]').count(),1)
- assert.deepEqual(mixed.referenceTolerances,profiles)
+ assert.deepEqual(mixed.referenceTolerances,selectedProfile)
  assert.equal(mixed.referenceColumnVersion,3)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
@@ -611,8 +659,8 @@ async function checkProject(page,report,app){
  assert.equal((await unpack(cleared)).project.referenceRunId,undefined)
  const clearedProfile=(await unpack(cleared)).project.referenceTolerances.petro
  assert.equal(clearedProfile.absolute,5)
- assert.deepEqual(clearedProfile.columns,profiles.petro.columns)
- assert.deepEqual(clearedProfile.ranges,profiles.petro.ranges)
+ assert.deepEqual(clearedProfile.columns,selectedProfile.petro.columns)
+ assert.deepEqual(clearedProfile.ranges,selectedProfile.petro.ranges)
  await selectRangeColumn(page,'end_x_um')
  await page.locator('#projectRangePick').selectOption('1')
  await page.locator('#projectRangeDelete').press('Enter')
@@ -620,11 +668,15 @@ async function checkProject(page,report,app){
  const afterDelete=await exportProject(page,app)
  assert.deepEqual((await unpack(afterDelete)).project.referenceTolerances.petro.ranges.end_x_um,[profiles.petro.ranges.end_x_um[0]])
  const historyAfterDelete=await archiveHistory(afterDelete)
- assert.deepEqual(historyAfterDelete[1].report.referenceTolerances.petro.ranges,profiles.petro.ranges)
+ assert.deepEqual(historyAfterDelete[1].report.referenceTolerances.petro.ranges,selectedProfile.petro.ranges)
  const historyAfterClear=await archiveHistory(cleared)
- assert.deepEqual(historyAfterClear[1].report.referenceTolerances,profiles)
+ assert.deepEqual(historyAfterClear[1].report.referenceTolerances,selectedProfile)
  assert.equal(historyAfterClear[1].report.referenceRunId,reference)
  assert.equal(historyAfterClear[2].report.referenceRunId,latest)
+ await chooseTemplate(page,template,'ready')
+ await page.locator('#projectTemplateMode').selectOption('replace')
+ await confirmTemplate(page)
+ assert.equal(await exportTemplate(page,app),template)
  console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
 }
 
@@ -663,8 +715,9 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
- await setTolerance(page,'camera',{absolute:9,relativePercent:0})
- await applyTemplate(page,app,template)
+ await setTolerance(page,'lab',destinationProfile.lab)
+ await setRange(page,'end_x_um',{...profiles.petro.ranges.end_x_um[1],up:{absolute:1,relativePercent:0}},'saved','1')
+ const receivedTemplate=await applySelectedTemplate(page,app,template)
  const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
  assert.equal(mixed.referenceRunId,reference)
  const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
@@ -677,10 +730,14 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assert.equal(receivedMixed.length,3)
  const receivedProject=(await unpack(updated)).project
  assert.equal(receivedProject.referenceRunId,reference)
- assert.deepEqual(receivedProject.referenceTolerances,JSON.parse(template).profile)
- const receivedTemplate=await exportTemplate(page,app)
- assert.equal(receivedTemplate,template)
- console.log('Cross-host tolerance template: '+JSON.stringify(receivedProject.referenceTolerances.petro.ranges.x_um[0]))
+ assert.deepEqual(receivedProject.referenceTolerances,selectedProfile)
+ assert.equal(await exportTemplate(page,app),receivedTemplate)
+ console.log('Cross-host selective tolerance import: '+JSON.stringify({
+  applied:receivedProject.referenceTolerances.petro.ranges.x_um[0],
+  preserved:{method:receivedProject.referenceTolerances.camera,
+   petroDefault:receivedProject.referenceTolerances.petro.absolute,unselectedColumn:receivedProject.referenceTolerances.petro.columns.y_um,
+   destinationOnlyRange:receivedProject.referenceTolerances.petro.ranges.end_y_um[0]}
+ }))
  console.log('Cross-host directional ranges: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
