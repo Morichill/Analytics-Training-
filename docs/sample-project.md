@@ -12,3 +12,14 @@
 Данные сохраняются автоматически в локальном профиле приложения. JSON версии 1 переносит снимки результатов расчёта. Исходные растры и файлы приборов необходимо хранить отдельно. При смене масштаба или параметров расчёта сохраните новый результат для сравнения.
 
 Офлайн-сценарий приёмки сохраняет три результата, проверяет их после перезагрузки приложения, экспортирует и импортирует копию. Он также проверяет отклонение неподдерживаемой версии и отсутствие изменений исходного проекта. [Сценарий проверки](../tools/project-smoke.cjs)
+
+## Приёмка v0.38.0
+
+Сценарий прошёл на четырёх платформах в автономном режиме. В артефактах откройте папку `sample-project` с примером JSON, журналом и скриншотом. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453)
+
+| Платформа | Журнал прогона | Отчёт и скриншот |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/job/160584240663) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/artifacts/17907544716) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/job/160584240683) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/artifacts/17908906404) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/job/160584240672) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/artifacts/17908751977) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/job/160584240703) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51938447453/artifacts/17908691664) |
