@@ -61,5 +61,18 @@ const ProjectStore=(()=>{
    request.onerror=()=>reject(request.error)
   })
  }
- return {read,change,file}
+ async function appendRun(projectId,report,runId){
+  const input=new File([JSON.stringify(report)],'recalculation-report.json',{type:'application/json'})
+  const saved=await SampleProject.prepare(input)
+  const run={...saved.meta,id:runId,completedAt:report.completedAt,appVersion:report.appVersion}
+  await SampleProject.readReport(run,saved.blob)
+  await change(state=>{
+   if(!state.projects.some(project=>project.id===projectId))throw Error('missing project')
+   const projects=state.projects.map(project=>project.id===projectId?
+    {...project,version:SampleProject.currentVersion,runs:[...SampleProject.runs(project),run]}:project)
+   return {...state,projects}
+  },[saved])
+  return (await read()).projects.find(project=>project.id===projectId)
+ }
+ return {read,change,file,appendRun}
 })()

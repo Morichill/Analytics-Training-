@@ -127,18 +127,138 @@ function replayDifference({area,line,column,saved,computed,delta}){
  return scope+'#'+line+' · '+column+' · '+(saved??'∅')+' → '+(computed??'∅')+
   (delta===null?'':' · Δ '+delta.toExponential(2))
 }
-function projectAudit(root){
- const run=root.querySelector('#projectReplayAll'),download=root.querySelector('#projectReplayDownload')
- const status=root.querySelector('#projectBatchStatus'),wrap=root.querySelector('#projectBatchReport')
- let report,generation=0
- function reset(project){
-  generation++
-  report=null;download.disabled=true;run.disabled=!project?.results.length
-  run.removeAttribute('aria-busy')
-  status.textContent='';status.dataset.state=''
+const comparisonStates={
+ same:'Без изменений|Unchanged|无变化',changed:'Изменились|Changed|已更改',
+ added:'Добавлены|Added|已添加',removed:'Отсутствуют в новом запуске|Missing in later run|后一次运行缺少'
+}
+const comparisonFields={
+ method:'метод|method|方法',source:'источник|source|来源',appVersion:'версия записи|saved version|保存版本',
+ savedAt:'дата записи|date saved|保存日期',state:'статус|status|状态',reason:'причина|reason|原因',
+ savedRows:'сохранённые строки|saved rows|已保存行',rows:'вычисленные строки|computed rows|计算行',
+ checkedRows:'проверенные строки|checked rows|已检查行',cells:'каналы RBS|RBS channels|RBS 通道',
+ differences:'число отличий|difference count|差异数量',maxDelta:'максимальное расхождение|maximum difference|最大差值',
+ shape:'структура|structure|结构',samples:'значения в примерах|sample values|示例值'
+}
+function projectAudit(root,onSaved){
+ const byId=id=>root.querySelector('#'+id)
+ const run=byId('projectReplayAll'),download=byId('projectReplayDownload')
+ const status=byId('projectBatchStatus'),wrap=byId('projectBatchReport')
+ const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
+ const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
+ const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
+ let report,comparison,runs=[],generation=0,viewId=0,compareId=0
+
+ function clearComparison(){
+  compareId++
+  comparison=null;compareDownload.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
+  compareStatus.textContent='';compareStatus.dataset.state=''
+ }
+ function options(project,latest){
+  runs=SampleProject.runs(project??{}).slice().reverse()
+  const labels=runs.map((r,i)=>new Option('#'+(runs.length-i)+' · '+new Date(r.completedAt).toLocaleString(document.documentElement.lang)+' · v'+r.appVersion,r.id))
+  selected.replaceChildren(...labels)
+  baseline.replaceChildren(...labels.map(option=>option.cloneNode(true)))
+  selected.value=latest??runs[0]?.id??''
+  baseline.value=runs.find(r=>r.id!==selected.value)?.id??''
+  panel.hidden=!runs.length
+  updateControls()
+ }
+ function updateControls(){
+  const busy=run.hasAttribute('aria-busy')
+  selected.disabled=busy||!runs.length
+  baseline.disabled=busy||runs.length<2
+  compare.disabled=busy||runs.length<2||!baseline.value||baseline.value===selected.value
+ }
+ function clearReport(){
+  report=null;download.disabled=true;status.textContent='';status.dataset.state=''
   wrap.replaceChildren();wrap.hidden=true
  }
- function show(result){
+ function reset(project,openLatest=true){
+  generation++;viewId++
+  run.removeAttribute('aria-busy');run.disabled=!project?.results.length
+  panel.open=false;options(project)
+  clearReport();clearComparison()
+  if(openLatest&&runs.length)openSaved()
+ }
+ async function loadRun(id){
+  const entry=runs.find(item=>item.id===id)
+  return {id,report:await SampleProject.readReport(entry,await ProjectStore.file(entry.hash))}
+ }
+ async function openSaved(){
+  const ticket=++viewId,checking=()=>root.isConnected&&ticket===viewId
+  clearReport();clearComparison()
+  if(baseline.value===selected.value)baseline.value=runs.find(r=>r.id!==selected.value)?.id??''
+  updateControls()
+  try{
+   const saved=await loadRun(selected.value)
+   if(checking()){report=saved.report;show(report,'history');download.disabled=false}
+  }catch{
+   if(checking()){
+    status.dataset.state='error'
+    status.textContent=t('Не удалось открыть сохранённый отчёт.|The saved report could not be opened.|无法打开已保存的报告。')
+   }
+  }
+ }
+ selected.onchange=openSaved
+ baseline.onchange=()=>{clearComparison();updateControls()}
+ async function compareRuns(){
+  clearComparison()
+  const ticket=compareId,checking=()=>root.isConnected&&ticket===compareId
+  try{
+   const earlier=runs.findIndex(r=>r.id===baseline.value)>runs.findIndex(r=>r.id===selected.value)
+   const pair=await Promise.all([loadRun(baseline.value),loadRun(selected.value)])
+   if(!checking())return
+   if(!earlier)pair.reverse()
+   comparison=ProjectHistory.comparison(...pair)
+   renderComparison(comparison)
+   compareDownload.disabled=false
+  }catch{
+   if(checking()){
+    compareStatus.dataset.state='error'
+    compareStatus.textContent=t('Не удалось прочитать отчёты для сравнения.|Reports could not be read for comparison.|无法读取要比较的报告。')
+   }
+  }
+ }
+ function renderComparison(result){
+  const s=result.summary
+  compareStatus.textContent=Object.keys(comparisonStates).map(key=>t(comparisonStates[key])+' '+s[key]).join(' · ')+
+   (result.toleranceChanged?' · '+t('Изменились допуски сравнения|Comparison tolerances changed|比较容差已更改'):'')
+  compareStatus.dataset.state='complete'
+  if(!result.rows.length)return
+  const table=document.createElement('table')
+  const head=table.createTHead().insertRow()
+  for(const label of ['Результат|Result|结果','Изменение|Change|变化','Ранее|Earlier|较早','Позже|Later|较晚','Изменившиеся поля|Changed fields|更改的字段']){
+   const cell=document.createElement('th');cell.scope='col';cell.textContent=t(label);head.append(cell)
+  }
+  const body=table.createTBody()
+  for(const difference of result.rows){
+   const {before,after,state,fields}=difference,entry=after??before
+   const row=body.insertRow();row.dataset.state=state;row.dataset.resultId=entry.id
+   row.insertCell().textContent=t(projectMethods[entry.method])+' · '+entry.source
+   row.insertCell().textContent=t(comparisonStates[state])
+   for(const snapshot of [before,after]){
+    const cell=row.insertCell()
+    cell.textContent=snapshot?t(replayStates[snapshot.state])+
+     (snapshot.differences===undefined?'':' · '+snapshot.differences+' · Δmax '+snapshot.maxDelta.toExponential(2)):'—'
+    if(snapshot?.reason)cell.append(' · '+t(replayReasons[snapshot.reason]))
+    if(snapshot?.samples?.length&&fields.includes('samples')){
+     const detail=document.createElement('details'),label=document.createElement('summary'),examples=document.createElement('ul')
+     label.textContent=t('Примеры расхождений|Difference examples|差异示例')
+     for(const sample of snapshot.samples.slice(0,5)){
+      const item=document.createElement('li');item.textContent=replayDifference(sample);examples.append(item)
+     }
+     detail.append(label,examples);cell.append(detail)
+    }
+   }
+   row.insertCell().textContent=fields.map(field=>t(comparisonFields[field])).join(', ')||'—'
+  }
+  compareWrap.replaceChildren(table);compareWrap.hidden=false
+ }
+ compare.onclick=compareRuns
+ compareDownload.onclick=()=>{
+  if(comparison)saveProjectFile(new Blob([JSON.stringify(comparison,null,2)+'\n'],{type:'application/json'}),'analytics-studio-history-comparison.json')
+ }
+ function show(result,state='complete'){
   const table=document.createElement('table')
   const head=table.createTHead().insertRow()
   for(const label of ['Результат|Result|结果','Статус|Status|状态','Строки|Rows|行数','Расхождения|Differences|差异','Подробности|Details|详情']){
@@ -184,13 +304,13 @@ function projectAudit(root){
    Object.keys(replayStates).map(key=>t(replayStates[key])+' '+s[key]).join(' · ')+
    ' · '+t('Сверено строк|Rows compared|已比较行数')+' '+s.checkedRows+
    (s.mapChannels?' · '+t('Каналы карты RBS|RBS map channels|RBS 图通道')+' '+s.mapChannels:'')
-  status.dataset.state='complete'
+  status.dataset.state=state
  }
  async function start(project){
   if(run.disabled||!project?.results.length)return
-  reset(project)
+  reset(project,false)
   const ticket=generation
-  run.disabled=true;run.setAttribute('aria-busy','true');status.dataset.state='running'
+  run.disabled=true;run.setAttribute('aria-busy','true');status.dataset.state='running';updateControls()
   const interrupted=()=>!root.isConnected||generation!==ticket
   try{
    const result=await ProjectReplay.audit(project,ProjectStore.file,{
@@ -201,9 +321,22 @@ function projectAudit(root){
    })
    if(interrupted()||!result)return
    report={...result,appVersion:$('.version').textContent}
-   show(report);download.disabled=false
+   const runId=projectId()
+   try{
+    const updated=await ProjectStore.appendRun(project.id,report,runId)
+    if(interrupted())return
+    onSaved(updated)
+    options(updated,runId);panel.open=true
+    show(report);download.disabled=false
+   }catch(error){
+    if(interrupted())return
+    show(report,'save_error');download.disabled=false
+    status.textContent+=' · '+(error.message==='size'?
+     t('Архив достиг предельного размера. Отчёт можно скачать.|The archive reached its size limit. You can download the report.|归档已达到大小上限。可以下载报告。'):
+     t('Не удалось сохранить запуск в истории. Отчёт можно скачать.|The run could not be saved to history. You can download the report.|无法将运行保存到历史记录。可以下载报告。'))
+   }
   }finally{
-   if(!interrupted()){run.disabled=false;run.removeAttribute('aria-busy')}
+   if(!interrupted()){run.disabled=false;run.removeAttribute('aria-busy');updateControls()}
   }
  }
  download.onclick=()=>{
@@ -225,9 +358,15 @@ function projectUI(){
  view.innerHTML='<h2 id="projectTitle"></h2><div id="projectAudit"><div class="row">'+
   '<button type="button" class="primary" id="projectReplayAll" disabled>'+t('Пересчитать проект|Recalculate project|重新计算项目')+'</button>'+
   '<button type="button" id="projectReplayDownload" disabled>'+t('Скачать отчёт · JSON|Download report · JSON|下载报告 · JSON')+'</button></div>'+
-  '<p id="projectBatchStatus" role="status"></p><div id="projectBatchReport" class="sample-result-table" hidden></div></div>'+
-  '<div id="projectResults"></div>'
- const audit=projectAudit($('#projectAudit'))
+  '<p id="projectBatchStatus" role="status"></p>'+
+  '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
+  '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+
+  '<label class="stacked">'+t('Сравнить с запуском|Compare with run|与运行比较')+'<select id="projectHistoryBaseline"></select></label></div>'+
+  '<div class="row"><button id="projectCompare" type="button" disabled>'+t('Сравнить отчёты|Compare reports|比较报告')+'</button>'+
+  '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button></div>'+
+  '<p id="projectCompareStatus" role="status"></p><div id="projectComparison" class="sample-result-table" hidden></div></details>'+
+  '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'
+ const audit=projectAudit($('#projectAudit'),updated=>{active=updated})
  audit.run.onclick=()=>audit.start(active)
  const select=$('#projectSelect'),name=$('#projectName'),message=$('#projectStatus'),items=$('#projectResults')
  const rename=$('#projectRename'),download=$('#projectExport'),picker=$('#projectImport')

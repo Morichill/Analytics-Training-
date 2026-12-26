@@ -5,6 +5,7 @@ const path=require('node:path')
 const {createHash}=require('node:crypto')
 const captureDownload=require('./capture-download.cjs')
 const SampleProject=require('../project')
+const ProjectHistory=require('../project-history')
 
 const pairs=Buffer.from('Эпидот\n[1 1 1] · контроль\n')
 const peaks=Buffer.from('25.281 37.800 48.049 53.891 55.060 62.688\r\n')
@@ -26,9 +27,17 @@ async function unpack(archive){
  return SampleProject.unpack(new Blob([archive]))
 }
 
+async function exportProject(page,app){
+ return Buffer.from(await captureDownload(page,'#projectExport',app,'base64'),'base64')
+}
+async function archiveHistory(archive){
+ const {project,files}=await unpack(archive)
+ return Promise.all(SampleProject.runs(project).map(async record=>({record,report:await SampleProject.readReport(record,
+  files.find(item=>item.meta.hash===record.hash)?.blob)})))
+}
 async function verifyBundle(archive){
  const {project,files}=await unpack(archive)
- assert.equal(project.version,2)
+ assert.equal(project.version,3)
  assert.equal(project.name,'Контрольный образец № 1')
  assert.deepEqual(project.results.map(row=>row.method),methods)
  const [camera,xrd,rings]=project.results
@@ -39,7 +48,7 @@ async function verifyBundle(archive){
  assert.deepEqual(camera.files.map(link=>[link.name,link.hash]),[['исходные пары.txt',hash(pairs)]])
  assert.deepEqual(xrd.files.map(link=>[link.name,link.hash]),[['контроль.xy',hash(peaks)],['повтор.txt',hash(pairs)]])
  assert.equal(rings.files[0].name,'oxide.png')
- assert.equal(files.length,6)
+ assert.equal(files.length,6+SampleProject.runs(project).length)
  assert.equal(project.results.find(r=>r.method==='penta').rows[0][1],5)
  assert(project.results.find(r=>r.method==='measure').rows.some(r=>r[0]==='particle'))
  assert(project.results.find(r=>r.method==='measure').rows.some(r=>r[0]==='roi'))
@@ -69,7 +78,8 @@ async function verifyDownloads(page,project,app){
 
 async function batchReport(page,project,app){
  await page.locator('#projectReplayAll').press('Enter')
- await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='complete')
+ await page.waitForFunction(()=>['complete','save_error'].includes(document.querySelector('#projectBatchStatus').dataset.state))
+ assert.equal(await page.locator('#projectBatchStatus').getAttribute('data-state'),'complete',await page.locator('#projectBatchStatus').textContent())
  const report=JSON.parse(await captureDownload(page,'#projectReplayDownload',app))
  assert.equal(report.format,'analytics-studio-recalculation-report')
  assert.equal(report.version,1)
@@ -113,9 +123,29 @@ async function mixedFixture(archive){
  return {project,archive:Buffer.from(await mixed.arrayBuffer())}
 }
 
-async function verifyMixed(page,fixture,app){
- const {project,archive}=fixture
- await importFile(page,bundleFile(archive),'saved')
+async function compareHistory(page,app,expected,baseline){
+ const panel=page.locator('#projectHistory')
+ if(await panel.getAttribute('open')===null)await panel.locator('summary').press('Enter')
+ if(baseline)await page.locator('#projectHistoryBaseline').selectOption(baseline)
+ await page.locator('#projectCompare').press('Enter')
+ await page.waitForFunction(()=>['complete','error'].includes(document.querySelector('#projectCompareStatus').dataset.state))
+ assert.equal(await page.locator('#projectCompareStatus').getAttribute('data-state'),'complete')
+ const comparison=JSON.parse(await captureDownload(page,'#projectCompareDownload',app))
+ assert.equal(comparison.format,'analytics-studio-history-comparison')
+ assert.deepEqual(comparison.summary,expected)
+ assert.equal(await page.locator('#projectComparison tbody tr').count(),expected.changed+expected.added+expected.removed)
+ return comparison
+}
+function assertChanged(comparison){
+ assert.deepEqual(comparison.rows.map(r=>(r.after??r.before).method),['camera','xrd','rings','powder','ion','scan'])
+ const camera=comparison.rows[0]
+ assert.equal(camera.before.state,'match')
+ assert.equal(camera.after.state,'different')
+ assert.equal(camera.after.maxDelta,1)
+ assert(camera.fields.includes('samples'))
+}
+
+async function verifyMixed(page,project,app){
  const report=await batchReport(page,project,app)
  const byMethod=Object.fromEntries(report.results.map(r=>[r.method,r]))
  const {camera,xrd,rings,powder,ion,scan,lab}=byMethod
@@ -136,10 +166,10 @@ async function verifyMixed(page,fixture,app){
  const row=page.locator('#projectBatchReport tbody tr[data-result-id="'+camera.id+'"]')
  await row.locator('summary').press('Enter')
  assert.match(await row.textContent(),/estimated_length_mm.*wrong family/s)
- const exported=Buffer.from(await captureDownload(page,'#projectExport',app,'base64'),'base64')
+ const exported=await exportProject(page,app)
  const current=(await unpack(exported)).project
  assert.deepEqual(current.results,project.results)
- return report
+ return {report,archive:exported}
 }
 
 async function save(page,id){
@@ -239,33 +269,60 @@ async function checkProject(page,report,app){
   await page.waitForFunction(method=>!document.querySelector('#projectResults details[data-method='+method+']').open,method)
   assert.equal(await page.locator('#projectStatus').getAttribute('data-state'),'saved')
  }
- const archive=Buffer.from(await captureDownload(page,'#projectExport',app,'base64'),'base64')
+ const archive=await exportProject(page,app)
+ assert.equal(archive.subarray(0,8).toString(),'ASPROJ3\n')
+ // Exercise the previous archive format with the same original-file payload.
+ const older=Buffer.from(archive)
+ const manifestLength=older.readUInt32LE(8),versionOffset=older.indexOf('"version":3',12)
+ assert(versionOffset>=12&&versionOffset<12+manifestLength)
+ older[6]=50;older[versionOffset+10]=50
  const project=await verifyBundle(archive)
  const altered=Buffer.from(archive);altered[altered.length-1]^=1
  await importFile(page,bundleFile(altered),'invalid')
  assert.equal(await list.inputValue(),original)
  assert.equal(await list.locator('option').count(),2)
- await importFile(page,bundleFile(archive),'saved')
+ await importFile(page,bundleFile(older),'saved')
  const copied=await list.inputValue()
  assert.notEqual(copied,original)
  assert.equal(await list.locator('option').count(),3)
  await verifyDownloads(page,project,app)
  const batch=await verifyBatch(page,project,app)
+ const savedArchive=await exportProject(page,app)
+ const cleanHistory=await archiveHistory(savedArchive)
+ assert.deepEqual(cleanHistory.map(item=>item.report),[batch])
+ const damagedHistory=Buffer.from(savedArchive);damagedHistory[damagedHistory.length-1]^=1
+ await importFile(page,bundleFile(damagedHistory),'invalid')
+ assert.equal(await list.inputValue(),copied)
  const detail=orig(page,'camera')
  await detail.locator('.project-replay').press('Enter')
  await page.waitForFunction(()=>document.querySelector('[data-method=camera] .project-replay-status').dataset.state==='match')
  if(report){
   await fs.mkdir(report,{recursive:true})
-  await fs.writeFile(path.join(report,'sample.asproj'),archive)
+  await fs.writeFile(path.join(report,'sample.asproj'),savedArchive)
   await fs.writeFile(path.join(report,'recalculation.json'),JSON.stringify(batch,null,2)+'\n')
   await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,
    'Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.'].join('\n')+'\n')
   await page.screenshot({path:path.join(report,'sample-project.png'),fullPage:true})
  }
- const fixture=await mixedFixture(archive)
- const mixed=await verifyMixed(page,fixture,app)
+ const fixture=await mixedFixture(savedArchive)
+ await importFile(page,bundleFile(fixture.archive),'saved')
+ const {report:mixed,archive:mixedArchive}=await verifyMixed(page,fixture.project,app)
+ const mixedHistory=await archiveHistory(mixedArchive)
+ assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
+ assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
+ await page.reload()
+ await page.locator('#projectNav').click()
+ await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
+ assertChanged(comparison)
+ assert.equal(comparison.earlier.id,mixedHistory[0].record.id)
+ assert.equal(comparison.later.id,mixedHistory[1].record.id)
+ const old={id:'old',report:batch},next={id:'new',report:{...batch,results:[...batch.results.slice(1),{...batch.results[0],id:'new-card'}]}}
+ const coverage=ProjectHistory.comparison(old,next)
+ assert.deepEqual(coverage.summary,{same:18,changed:0,added:1,removed:1})
  if(report){
-  await fs.writeFile(path.join(report,'mixed.asproj'),fixture.archive)
+  await fs.writeFile(path.join(report,'mixed.asproj'),mixedArchive)
+  await fs.writeFile(path.join(report,'history-comparison.json'),JSON.stringify(comparison,null,2)+'\n')
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -275,16 +332,36 @@ async function checkProject(page,report,app){
 module.exports=checkProject
 module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  const project=await verifyBundle(archive)
+ const sourceClean=await archiveHistory(archive)
+ const sourceMixed=await archiveHistory(mixedArchive)
+ assert.equal(sourceClean.length,1)
+ assert.equal(sourceMixed.length,2)
  await page.locator('#projectNav').click()
  assert.equal(await page.locator('#projectSelect option').count(),0)
  await importFile(page,bundleFile(archive),'saved')
  await page.reload()
  await page.locator('#projectNav').click()
- await page.waitForFunction(count=>document.querySelectorAll('#projectResults details').length===count,methods.length)
+ await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ assert.deepEqual(JSON.parse(await captureDownload(page,'#projectReplayDownload',app)),sourceClean[0].report)
  await verifyDownloads(page,project,app)
  const batch=await verifyBatch(page,project,app)
- const mixed=await verifyMixed(page,{project:(await unpack(mixedArchive)).project,archive:mixedArchive},app)
- console.log('Cross-host batch reports: '+JSON.stringify({clean:batch.summary,mixed:mixed.summary,
-  maximumDelta:Math.max(...batch.results.map(r=>r.maxDelta))}))
- return {batch,mixed}
+ const cleanComparison=await compareHistory(page,app,{same:19,changed:0,added:0,removed:0})
+ assert.equal(cleanComparison.earlier.id,sourceClean[0].record.id)
+ const receivedClean=await archiveHistory(await exportProject(page,app))
+ assert.deepEqual(receivedClean.slice(0,1),sourceClean)
+ assert.equal(receivedClean.length,2)
+
+ await importFile(page,bundleFile(mixedArchive),'saved')
+ await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
+ assertChanged(comparison)
+ const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
+ await compareHistory(page,app,{same:19,changed:0,added:0,removed:0})
+ const receivedMixed=await archiveHistory(updated)
+ assert.deepEqual(receivedMixed.slice(0,2),sourceMixed)
+ assert.equal(receivedMixed.length,3)
+ console.log('Cross-host project history: '+JSON.stringify({retainedClean:sourceClean.length,retainedMixed:sourceMixed.length,
+  receivedClean:receivedClean.length,receivedMixed:receivedMixed.length,repeated:cleanComparison.summary,changed:comparison.summary,
+  checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels}))
+ return {batch,mixed,comparison}
 }

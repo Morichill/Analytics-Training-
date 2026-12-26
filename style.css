@@ -168,7 +168,11 @@ label[hidden]{display:none}
 
 .project-replay{margin-top:4px}
 #projectAudit .row{flex-wrap:wrap;gap:6px}
-#projectBatchStatus:empty{display:none}
+#projectBatchStatus:empty,#projectCompareStatus:empty{display:none}
+#projectHistory{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:6px}
+#projectHistory .row label{min-width:0}
+#projectHistory select{max-width:100%}
+#projectComparison td{vertical-align:top;overflow-wrap:anywhere}
 #projectBatchReport td{vertical-align:top;overflow-wrap:anywhere}
 #projectBatchReport details{min-width:9rem}
 

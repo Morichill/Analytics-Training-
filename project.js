@@ -1,8 +1,9 @@
 const SampleProject=(()=>{
  const replay=typeof module==='undefined'?ProjectReplay:require('./project-replay')
- const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=2
+ const history=typeof module==='undefined'?ProjectHistory:require('./project-history')
+ const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=3
  const limit=4_000_000,maxCollection=32_000_000,maxFile=64*1024*1024,maxPayload=256*1024*1024
- const magic=new Uint8Array([65,83,80,82,79,74,50,10]) // ASPROJ2 LF
+ const magic=new Uint8Array([65,83,80,82,79,74,51,10]) // ASPROJ3 LF
  const prefix=magic.length+4
  const maximumBundle=prefix+limit*3+maxPayload
  const analysis=typeof module==='undefined'?ProjectAnalysis:require('./project-methods')
@@ -25,10 +26,18 @@ const SampleProject=(()=>{
    row.rows.every(line=>Array.isArray(line)&&line.length===row.columns.length&&line.every(cell))&&
    Array.isArray(row.files)&&row.files.length<=12&&row.files.every(validFile)&&new Set(row.files.map(linkKey)).size===row.files.length&&replay.valid(row)
  }
+ const runs=project=>project.runs??[]
+ const validRun=run=>validFile(run)&&id(run.id)&&time(run.completedAt)&&clean(run.appVersion,32)&&run.size>0
+ async function readReport(run,blob){
+  if(!blob||blob.size!==run.size||blob.size>maxFile)throw Error('missing report')
+  const report=JSON.parse(await blob.text())
+  if(!history.valid(run,report,methods))throw Error('invalid report')
+  return report
+ }
  function content(project){
   const files=new Map()
   let total=0
-  for(const entry of project.results)for(const file of entry.files){
+  for(const file of [...project.results.flatMap(entry=>entry.files),...runs(project)]){
    if(files.has(file.hash)){
     if(files.get(file.hash)!==file.size)throw Error('invalid size')
    }else{
@@ -39,21 +48,23 @@ const SampleProject=(()=>{
   return files
  }
  function validate(project){
-  if(!(project&&project.format===format&&project.version===version&&id(project.id)&&clean(project.name,120)&&
+  if(!(project&&project.format===format&&[2,version].includes(project.version)&&id(project.id)&&clean(project.name,120)&&
    time(project.createdAt)&&Array.isArray(project.results)&&project.results.length<=200&&project.results.every(validResult)&&unique(project.results)))
    throw Error('invalid project')
+  if((project.version===2&&project.runs!==undefined)||(project.runs!==undefined&&
+   (!Array.isArray(project.runs)||project.runs.length>240||!project.runs.every(validRun)||!unique(project.runs))))throw Error('invalid history')
   content(project)
   return project
  }
- function parse(text){
+ function parse(text,archiveVersion){
   if(typeof text!=='string'||text.length>limit)throw Error('size')
   const value=JSON.parse(text)
-  if(!value||![1,version].includes(value.version)||!Array.isArray(value.results))throw Error('invalid project')
+  if(!value||![1,2,version].includes(value.version)||(archiveVersion&&archiveVersion!==value.version)||!Array.isArray(value.results))throw Error('invalid project')
   const results=value.results.map(({id,savedAt,appVersion,method,source,columns,rows,files,recipe})=>({
    id,savedAt,appVersion,method,source,columns,rows,recipe,
    files:value.version===1?[]:Array.isArray(files)?files.map(({hash,name,size})=>({hash,name,size})):files
   }))
-  return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results})
+  return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results,runs:value.version===version?value.runs:undefined})
  }
  function legacy(storage){
   let text=storage.getItem(key)
@@ -88,7 +99,7 @@ const SampleProject=(()=>{
   return {meta:{hash,name,size:file.size},blob:file}
  }
  async function pack(project,readFile){
-  const manifest=JSON.stringify(validate(project))
+  const manifest=JSON.stringify({...validate(project),version})
   if(manifest.length>limit)throw Error('size')
   const body=new TextEncoder().encode(manifest),header=new Uint8Array(prefix)
   header.set(magic)
@@ -110,10 +121,10 @@ const SampleProject=(()=>{
    if(content(project).size)throw Error('missing originals')
    return {project,files:[]}
   }
-  if(start.length!==prefix||!magic.every((byte,i)=>start[i]===byte))throw Error('invalid header')
+  if(start.length!==prefix||![50,51].includes(start[6])||!magic.every((byte,i)=>i===6||start[i]===byte))throw Error('invalid header')
   const length=new DataView(start.buffer).getUint32(magic.length,true)
   if(length>limit*3||prefix+length>file.size)throw Error('invalid manifest')
-  const project=parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.slice(prefix,prefix+length).arrayBuffer()))
+  const project=parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.slice(prefix,prefix+length).arrayBuffer()),start[6]-48)
   let offset=prefix+length
   const files=[]
   for(const [hash,size] of content(project)){
@@ -123,8 +134,10 @@ const SampleProject=(()=>{
    files.push({meta:{hash},blob});offset+=size
   }
   if(offset!==file.size)throw Error('unexpected bytes')
+  const byHash=new Map(files.map(({meta,blob})=>[meta.hash,blob]))
+  for(const run of runs(project))await readReport(run,byHash.get(run.hash))
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,maxFile,manifestLimit:limit,maxCollection}
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject
