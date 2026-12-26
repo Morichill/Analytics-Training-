@@ -110,6 +110,7 @@ function projectUI(){
  function status(key){
   message.dataset.state=key
   message.textContent=t({
+   working:'Читается архив проекта…|Reading project archive…|正在读取项目归档…',
    saved:'Проект сохранён.|Project saved.|项目已保存。',
    invalid:'Файл проекта недействителен или имеет неподдерживаемую версию.|Invalid project file or unsupported version.|项目文件无效或版本不受支持。',
    storage:'Не удалось сохранить или прочитать локальные проекты.|Local projects could not be saved or read.|无法保存或读取本地项目。',
@@ -226,6 +227,7 @@ function projectUI(){
   const file=picker.files[0],ticket=++importId
   if(!file)return
   picker.value=''
+  status('working')
   let imported
   try{imported=await SampleProject.unpack(file)}catch{
    if(picker.isConnected&&ticket===importId)status('invalid')

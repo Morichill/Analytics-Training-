@@ -1,9 +1,9 @@
-## Analytics Studio 0.40.0
+## Analytics Studio 0.40.1
 
 - Результаты калибровки XRD–TEM, анализа фаз TiOₓ и геометрии колец TEM можно пересчитать из карточки проекта.
 - Проект переносит параметры расчёта и указывает точный исходник. Приложение сравнивает вычисленные значения с сохранённой таблицей и показывает первое расхождение.
 - В межплатформенной приёмке три расчёта повторяются из архива, экспортированного на Windows x64, в чистом профиле Linux ARM64.
 
-[Руководство и проверка](https://github.com/Morichill/Analytics-Training-/blob/v0.40.0/docs/sample-project.md)
+[Руководство и проверка](https://github.com/Morichill/Analytics-Training-/blob/v0.40.1/docs/sample-project.md)
 
 Для Windows и Linux доступны архивы x64 и ARM64 с SHA‑256.

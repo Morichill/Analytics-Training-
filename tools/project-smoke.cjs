@@ -15,8 +15,10 @@ const file=(name,mimeType,buffer)=>({name,mimeType,buffer})
 const bundleFile=buffer=>file('sample.asproj','application/octet-stream',buffer)
 
 async function importFile(page,upload,state){
+ const previous=await page.locator('#projectSelect').inputValue()
  await page.locator('#projectImport').setInputFiles(upload)
- await page.waitForFunction(expected=>document.querySelector('#projectStatus').dataset.state===expected,state)
+ await page.waitForFunction(({state,previous})=>document.querySelector('#projectStatus').dataset.state===state&&
+  (state!=='saved'||document.querySelector('#projectSelect').value!==previous),{state,previous})
 }
 
 async function unpack(archive){
