@@ -36,6 +36,18 @@
 
 Индексация по уже размеченным пятнам и поиск по линиям используют фактические координаты или позиции линий. Они сохраняются вместе с правками пользователя. Авторазметка исходного изображения проверяется отдельно в инструменте.
 
+## Приёмка v0.41.0
+
+В чистый профиль Linux ARM64 импортировали архив из нативной сборки Windows x64. Офлайн пересчитали 19 карточек, сверили 7 680 строк и 625 каналов карты RBS энергия–угол. Максимальное числовое расхождение составило 0. Прогон также сверил байты и SHA‑256 скачанных вложений. [Отчёт и скриншот переноса](https://github.com/Morichill/Analytics-Training-/actions/runs/51946502841/artifacts/17911653590)
+
+| Платформа | Журнал прогона |
+| --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51946502841/job/160609317659) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51946502841/job/160609317641) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51946502841/job/160609317707) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51946502841/job/160609317671) |
+| Перенос между раннерами | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51946502841/job/160610796047) |
+
 ## Приёмка v0.39.1
 
 Все четыре сборки проверены офлайн. Межплатформенный прогон загрузил архив Windows x64 в чистый профиль Linux ARM64 и сверил связи и SHA‑256 скачанных оригиналов. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941)
