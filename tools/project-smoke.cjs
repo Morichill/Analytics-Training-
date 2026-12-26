@@ -67,28 +67,79 @@ async function verifyDownloads(page,project,app){
  }
 }
 
-async function verifyReplays(page,project){
- const checks=[]
- for(const result of project.results){
-  assert.equal(result.recipe.version,1)
-  const detail=orig(page,result.method)
-  if(await detail.getAttribute('open')===null)await detail.locator('summary').press('Enter')
-  await detail.locator('.project-replay').press('Enter')
-  const note=detail.locator('.project-replay-status')
-  await page.waitForFunction(method=>{
-   const note=document.querySelector('[data-method='+method+'] .project-replay-status')
-   return ['match','shape','different','error'].includes(note?.dataset.state)
-  },result.method)
-  assert.equal(await note.getAttribute('data-state'),'match',result.method+' '+await note.textContent())
-  assert.equal(Number(await note.getAttribute('data-rows')),result.rows.length)
-  const checked={method:result.method,rows:result.rows.length,maxDelta:Number(await note.getAttribute('data-delta'))}
-  if(result.method==='ion'){
-   checked.channels=Number(await note.getAttribute('data-cells'))
-   assert.equal(checked.channels,result.recipe.params.config.angles*result.recipe.params.config.bins)
-  }
-  checks.push(checked)
- }
- return checks
+async function batchReport(page,project,app){
+ await page.locator('#projectReplayAll').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='complete')
+ const report=JSON.parse(await captureDownload(page,'#projectReplayDownload',app))
+ assert.equal(report.format,'analytics-studio-recalculation-report')
+ assert.equal(report.version,1)
+ assert.equal(report.appVersion,await page.locator('header .version').textContent())
+ assert.equal(report.project.name,project.name)
+ assert.equal(report.project.id,await page.locator('#projectSelect').inputValue())
+ assert.deepEqual(report.results.map(r=>r.id),project.results.map(r=>r.id))
+ assert.deepEqual(report.tolerance,{absolute:1e-8,relative:1e-9})
+ assert.equal(await page.locator('#projectBatchReport tbody tr').count(),project.results.length)
+ return report
+}
+
+async function verifyBatch(page,project,app){
+ const report=await batchReport(page,project,app)
+ const ion=project.results.find(r=>r.method==='ion').recipe.params.config
+ assert.deepEqual(report.summary,{total:methods.length,match:methods.length,different:0,shape:0,error:0,legacy:0,
+  checkedRows:project.results.reduce((sum,r)=>sum+r.rows.length,0),mapChannels:ion.angles*ion.bins})
+ assert(report.results.every((r,i)=>r.state==='match'&&r.rows===project.results[i].rows.length&&r.samples.length===0))
+ return report
+}
+
+async function mixedFixture(archive){
+ const {project,files}=await unpack(archive)
+ const byMethod=Object.fromEntries(project.results.map(entry=>[entry.method,entry]))
+ const {camera,xrd,rings,powder,ion,scan}=byMethod
+ camera.rows[0][camera.columns.indexOf('estimated_length_mm')]+=1
+ camera.rows[0][camera.columns.indexOf('hkl')]='wrong family'
+ xrd.rows.pop()
+ rings.files=xrd.files.slice(0,1)
+ rings.recipe.hash=rings.files[0].hash
+ powder.recipe=undefined
+ for(const row of scan.rows.slice(0,60))row[1]+=1
+ const originalMap=files.find(item=>item.meta.hash===ion.recipe.expectedHash)
+ const data=new DataView(await originalMap.blob.arrayBuffer())
+ const start=8+8*data.getUint32(0,true)+8
+ data.setFloat64(start,data.getFloat64(start,true)+.25,true)
+ const altered=await SampleProject.prepare(new File([data.buffer],'altered-rbs-map.f64le'))
+ ion.files=ion.files.map(file=>file.hash===ion.recipe.expectedHash?altered.meta:file)
+ ion.recipe.expectedHash=altered.meta.hash
+ const mixed=await SampleProject.pack(project,async hash=>hash===altered.meta.hash?altered.blob:files.find(item=>item.meta.hash===hash)?.blob)
+ return {project,archive:Buffer.from(await mixed.arrayBuffer())}
+}
+
+async function verifyMixed(page,fixture,app){
+ const {project,archive}=fixture
+ await importFile(page,bundleFile(archive),'saved')
+ const report=await batchReport(page,project,app)
+ const byMethod=Object.fromEntries(report.results.map(r=>[r.method,r]))
+ const {camera,xrd,rings,powder,ion,scan,lab}=byMethod
+ const {summary}=report
+ assert.deepEqual([summary.total,summary.match,summary.different,summary.shape,summary.error,summary.legacy],[19,13,3,1,1,1])
+ assert.equal(camera.differences,2)
+ assert.equal(camera.maxDelta,1)
+ assert.deepEqual(camera.samples.map(cell=>cell.column),['estimated_length_mm','hkl'])
+ assert.equal(xrd.shape[0].area,'table')
+ assert.equal(xrd.rows,xrd.savedRows+1)
+ assert.equal(rings.reason,'calculation_failed')
+ assert.equal(powder.state,'legacy')
+ assert.equal(ion.samples[0].area,'map')
+ assert.equal(ion.maxDelta,.25)
+ assert.equal(scan.differences,60)
+ assert.equal(scan.samples.length,50)
+ assert.equal(lab.state,'match')
+ const row=page.locator('#projectBatchReport tbody tr[data-result-id="'+camera.id+'"]')
+ await row.locator('summary').press('Enter')
+ assert.match(await row.textContent(),/estimated_length_mm.*wrong family/s)
+ const exported=Buffer.from(await captureDownload(page,'#projectExport',app,'base64'),'base64')
+ const current=(await unpack(exported)).project
+ assert.deepEqual(current.results,project.results)
+ return report
 }
 
 async function save(page,id){
@@ -159,6 +210,7 @@ async function checkProject(page,report,app){
  await page.waitForFunction(()=>document.querySelector('#projectStatus').dataset.state==='saved')
  const original=await list.inputValue()
  assert(original&&original!=='legacy-test')
+ assert(await page.locator('#projectReplayAll').isDisabled())
  await page.locator('nav button').nth(2).click()
  await page.locator('#openCamera').press('Enter')
  await page.locator('#cameraEpidote').press('Enter')
@@ -198,29 +250,30 @@ async function checkProject(page,report,app){
  assert.notEqual(copied,original)
  assert.equal(await list.locator('option').count(),3)
  await verifyDownloads(page,project,app)
- const checks=await verifyReplays(page,project)
+ const batch=await verifyBatch(page,project,app)
+ const detail=orig(page,'camera')
+ await detail.locator('.project-replay').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('[data-method=camera] .project-replay-status').dataset.state==='match')
  if(report){
   await fs.mkdir(report,{recursive:true})
   await fs.writeFile(path.join(report,'sample.asproj'),archive)
-  await fs.writeFile(path.join(report,'recalculation.json'),JSON.stringify(checks,null,2)+'\n')
+  await fs.writeFile(path.join(report,'recalculation.json'),JSON.stringify(batch,null,2)+'\n')
   await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,
    'Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.'].join('\n')+'\n')
   await page.screenshot({path:path.join(report,'sample-project.png'),fullPage:true})
  }
- const {project:changed,files:originals}=await unpack(archive)
- changed.results[0].rows[0][changed.results[0].columns.indexOf('estimated_length_mm')]+=1
- const changedArchive=await SampleProject.pack(changed,async hash=>originals.find(item=>item.meta.hash===hash)?.blob)
- await importFile(page,bundleFile(Buffer.from(await changedArchive.arrayBuffer())),'saved')
- const discrepant=orig(page,'camera')
- await discrepant.locator('summary').press('Enter')
- await discrepant.locator('.project-replay').press('Enter')
- await page.waitForFunction(()=>document.querySelector('[data-method=camera] .project-replay-status')?.dataset.state==='different')
- assert.equal(Number(await discrepant.locator('.project-replay-status').getAttribute('data-delta')),1)
+ const fixture=await mixedFixture(archive)
+ const mixed=await verifyMixed(page,fixture,app)
+ if(report){
+  await fs.writeFile(path.join(report,'mixed.asproj'),fixture.archive)
+  await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
+  await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
+ }
  console.log('Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.')
 }
 
 module.exports=checkProject
-module.exports.acceptTransfer=async(page,archive,app)=>{
+module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  const project=await verifyBundle(archive)
  await page.locator('#projectNav').click()
  assert.equal(await page.locator('#projectSelect option').count(),0)
@@ -229,7 +282,9 @@ module.exports.acceptTransfer=async(page,archive,app)=>{
  await page.locator('#projectNav').click()
  await page.waitForFunction(count=>document.querySelectorAll('#projectResults details').length===count,methods.length)
  await verifyDownloads(page,project,app)
- const checks=await verifyReplays(page,project)
- console.log('Cross-host project replay: Windows x64 to Linux ARM64; all saved results reproduced. '+JSON.stringify(checks))
- return checks
+ const batch=await verifyBatch(page,project,app)
+ const mixed=await verifyMixed(page,{project:(await unpack(mixedArchive)).project,archive:mixedArchive},app)
+ console.log('Cross-host batch reports: '+JSON.stringify({clean:batch.summary,mixed:mixed.summary,
+  maximumDelta:Math.max(...batch.results.map(r=>r.maxDelta))}))
+ return {batch,mixed}
 }

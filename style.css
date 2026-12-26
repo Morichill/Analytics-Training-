@@ -166,6 +166,12 @@ label[hidden]{display:none}
 #cameraRows{overflow-x:auto}
 #cameraRows tr[data-agrees=false]{background:#fff0df}
 
+.project-replay{margin-top:4px}
+#projectAudit .row{flex-wrap:wrap;gap:6px}
+#projectBatchStatus:empty{display:none}
+#projectBatchReport td{vertical-align:top;overflow-wrap:anywhere}
+#projectBatchReport details{min-width:9rem}
+
 .sample-result{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
 .sample-result-table{overflow:auto;max-height:420px}
 .sample-result-table th{white-space:nowrap}

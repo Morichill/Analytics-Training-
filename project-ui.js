@@ -95,26 +95,121 @@ function appendReplay(container,entry){
   note.dataset.state='running'
   note.textContent=t('Расчёт…|Calculating…|正在计算…')
   try{
-   const computed=await ProjectReplay.run(entry,ProjectStore.file)
-   const result=ProjectReplay.compare(entry,computed)
+   const result=await ProjectReplay.check(entry,ProjectStore.file)
    note.dataset.state=result.state
-   note.dataset.rows=result.rows
+   note.dataset.rows=result.rows??''
    note.dataset.delta=result.maxDelta??''
    note.dataset.cells=result.cells??''
    if(result.state==='match')note.textContent=t('Результат совпал. Проверено строк|Result matched. Rows checked|结果一致。核对行数')+' · '+result.rows+
     (result.cells?' · '+t('Каналы карты|Map channels|能量角度图通道')+' '+result.cells:'')+' · Δmax '+result.maxDelta.toExponential(2)
-   else if(result.state==='shape')note.textContent=t('Число строк или столбцы изменились.|The row count or columns changed.|行数或列已更改。')+' '+entry.rows.length+' → '+result.rows
-   else{
-    const {line,column,saved,computed}=result.first
-    note.textContent=t('Найдены различия. Первая строка с расхождением|Differences found. First differing row|发现差异。首个不同的行')+
-     ' · '+line+' · '+column+' · '+String(saved)+' → '+String(computed)
-   }
-  }catch{
-   note.dataset.state='error'
-   note.textContent=t('Пересчёт не выполнен. Проверьте исходник и параметры.|Recalculation failed. Check the original file and settings.|重新计算失败。请检查原始文件和参数。')
+   else if(result.state==='shape')note.textContent=t('Изменилась структура результата.|Result structure changed.|结果结构已更改。')+' '+entry.rows.length+' → '+result.rows
+   else if(result.state==='different')note.textContent=t('Первое расхождение|First difference|首个差异')+' · '+replayDifference(result.first)
+   else note.textContent=t(replayReasons[result.reason])
   }finally{button.disabled=false}
  }
  container.append(button,note)
+}
+const replayStates={
+ match:'Совпало|Matched|一致',
+ different:'Расхождения|Differences|差异',
+ shape:'Изменилась структура|Structure changed|结构已更改',
+ error:'Ошибка расчёта|Calculation error|计算错误',
+ legacy:'Нет параметров пересчёта|No saved calculation settings|无已存计算参数'
+}
+const replayReasons={
+ missing_source:'Исходный файл отсутствует.|The original file is missing.|缺少原始文件。',
+ missing_map:'Сохранённая карта RBS отсутствует.|The saved RBS map is missing.|缺少已保存的 RBS 图。',
+ invalid_map:'Сохранённая карта RBS повреждена.|The saved RBS map is invalid.|已保存的 RBS 图无效。',
+ calculation_failed:'Пересчёт не выполнен. Проверьте исходник и параметры.|Recalculation failed. Check the original file and settings.|重新计算失败。请检查原始文件和参数。'
+}
+function replayDifference({area,line,column,saved,computed,delta}){
+ const scope=area==='map'?'RBS · ':''
+ return scope+'#'+line+' · '+column+' · '+(saved??'∅')+' → '+(computed??'∅')+
+  (delta===null?'':' · Δ '+delta.toExponential(2))
+}
+function projectAudit(root){
+ const run=root.querySelector('#projectReplayAll'),download=root.querySelector('#projectReplayDownload')
+ const status=root.querySelector('#projectBatchStatus'),wrap=root.querySelector('#projectBatchReport')
+ let report,generation=0
+ function reset(project){
+  generation++
+  report=null;download.disabled=true;run.disabled=!project?.results.length
+  run.removeAttribute('aria-busy')
+  status.textContent='';status.dataset.state=''
+  wrap.replaceChildren();wrap.hidden=true
+ }
+ function show(result){
+  const table=document.createElement('table')
+  const head=table.createTHead().insertRow()
+  for(const label of ['Результат|Result|结果','Статус|Status|状态','Строки|Rows|行数','Расхождения|Differences|差异','Подробности|Details|详情']){
+   const cell=document.createElement('th');cell.scope='col';cell.textContent=t(label);head.append(cell)
+  }
+  const body=table.createTBody()
+  for(const entry of result.results){
+   const row=body.insertRow()
+   row.dataset.state=entry.state;row.dataset.resultId=entry.id
+   row.insertCell().textContent=t(projectMethods[entry.method])+' · '+entry.source
+   row.insertCell().textContent=t(replayStates[entry.state])
+   const counts=entry.rows===undefined?'—':entry.savedRows===entry.rows?entry.rows:entry.savedRows+' → '+entry.rows
+   row.insertCell().textContent=String(counts)+(entry.cells?' · RBS '+entry.cells:'')
+   row.insertCell().textContent=entry.differences===undefined?'—':entry.differences+' · Δmax '+entry.maxDelta.toExponential(2)
+   const cell=row.insertCell()
+   if(entry.reason)cell.textContent=t(replayReasons[entry.reason])
+   if(!entry.shape?.length&&!entry.samples?.length)continue
+   const detail=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('ul')
+   summary.textContent=t('Открыть|Open|展开')
+   for(const issue of entry.shape){
+    const item=document.createElement('li')
+    if(issue.area==='map')item.textContent='RBS · '+issue.saved.angles+' × '+issue.saved.bins+' → '+issue.computed.angles+' × '+issue.computed.bins
+    else{
+     const before=issue.saved.columns.join(', '),after=issue.computed.columns.join(', ')
+     item.textContent=t('Строки|Rows|行数')+' '+issue.saved.rows+' → '+issue.computed.rows+
+      (before===after?'':' · '+t('Столбцы|Columns|列')+' ['+before+'] → ['+after+']')
+    }
+    list.append(item)
+   }
+   for(const difference of entry.samples){
+    const item=document.createElement('li');item.textContent=replayDifference(difference);list.append(item)
+   }
+   if(entry.differences>entry.samples.length){
+    const item=document.createElement('li')
+    item.textContent=t('Показаны первые|Showing the first|显示前')+' '+entry.samples.length+' / '+entry.differences
+    list.append(item)
+   }
+   detail.append(summary,list);cell.append(detail)
+  }
+  wrap.replaceChildren(table);wrap.hidden=false
+  const s=result.summary
+  status.textContent=t('Проверено|Checked|已检查')+' '+s.total+' · '+
+   Object.keys(replayStates).map(key=>t(replayStates[key])+' '+s[key]).join(' · ')+
+   ' · '+t('Сверено строк|Rows compared|已比较行数')+' '+s.checkedRows+
+   (s.mapChannels?' · '+t('Каналы карты RBS|RBS map channels|RBS 图通道')+' '+s.mapChannels:'')
+  status.dataset.state='complete'
+ }
+ async function start(project){
+  if(run.disabled||!project?.results.length)return
+  reset(project)
+  const ticket=generation
+  run.disabled=true;run.setAttribute('aria-busy','true');status.dataset.state='running'
+  const interrupted=()=>!root.isConnected||generation!==ticket
+  try{
+   const result=await ProjectReplay.audit(project,ProjectStore.file,{
+    interrupted,
+    onProgress:(done,total,entry)=>{
+     status.textContent=t('Пересчёт проекта|Recalculating project|正在重新计算项目')+' '+done+' / '+total+' · '+t(projectMethods[entry.method])
+    }
+   })
+   if(interrupted()||!result)return
+   report={...result,appVersion:$('.version').textContent}
+   show(report);download.disabled=false
+  }finally{
+   if(!interrupted()){run.disabled=false;run.removeAttribute('aria-busy')}
+  }
+ }
+ download.onclick=()=>{
+  if(report)saveProjectFile(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}),'analytics-studio-recalculation-report.json')
+ }
+ return {run,reset,start}
 }
 function projectUI(){
  left.innerHTML='<h2>'+t('Проекты образцов|Sample projects|样品项目')+'</h2>'+
@@ -127,7 +222,13 @@ function projectUI(){
   '<button id="projectExport">'+t('Экспорт проекта|Export project|导出项目')+'</button>'+
   '<p id="projectStatus" role="status"></p>'
  right.innerHTML='<p>'+t('Сохраняйте результаты из инструментов анализа, затем экспортируйте проект вместе с исходниками и параметрами расчёта.|Save results from the analysis tools, then export the project with its inputs and calculation settings.|保存分析工具中的结果，再将项目连同原始数据和计算参数一并导出。')+'</p>'
- view.innerHTML='<h2 id="projectTitle"></h2><div id="projectResults"></div>'
+ view.innerHTML='<h2 id="projectTitle"></h2><div id="projectAudit"><div class="row">'+
+  '<button type="button" class="primary" id="projectReplayAll" disabled>'+t('Пересчитать проект|Recalculate project|重新计算项目')+'</button>'+
+  '<button type="button" id="projectReplayDownload" disabled>'+t('Скачать отчёт · JSON|Download report · JSON|下载报告 · JSON')+'</button></div>'+
+  '<p id="projectBatchStatus" role="status"></p><div id="projectBatchReport" class="sample-result-table" hidden></div></div>'+
+  '<div id="projectResults"></div>'
+ const audit=projectAudit($('#projectAudit'))
+ audit.run.onclick=()=>audit.start(active)
  const select=$('#projectSelect'),name=$('#projectName'),message=$('#projectStatus'),items=$('#projectResults')
  const rename=$('#projectRename'),download=$('#projectExport'),picker=$('#projectImport')
  let active,importId=0,renderId=0
@@ -148,6 +249,7 @@ function projectUI(){
   active=state.projects.find(item=>item.id===state.active)
   select.replaceChildren(...state.projects.map(item=>new Option(item.name,item.id)))
   select.value=state.active||''
+  audit.reset(active)
   select.disabled=rename.disabled=download.disabled=!active
   name.value=active?.name||''
   $('#projectTitle').textContent=active?.name||t('Создайте первый проект|Create your first project|创建第一个项目')

@@ -6,8 +6,8 @@ const {_electron}=require('playwright-core')
 const {acceptTransfer}=require('./project-smoke.cjs')
 
 ;(async()=>{
- const [executable,archive]=process.argv.slice(2)
- assert(executable&&archive)
+ const [executable,archive,mixedArchive]=process.argv.slice(2)
+ assert(executable&&archive&&mixedArchive)
  const profile=await fs.mkdtemp(path.join(os.tmpdir(),'studio-transfer-'))
  const app=await _electron.launch({executablePath:path.resolve(executable),args:['--disable-gpu','--no-sandbox','--user-data-dir='+profile]})
  try{
@@ -15,11 +15,18 @@ const {acceptTransfer}=require('./project-smoke.cjs')
   const page=await app.firstWindow()
   await page.context().setOffline(true)
   await page.reload()
-  const checks=await acceptTransfer(page,await fs.readFile(archive),app)
+  const {batch,mixed}=await acceptTransfer(page,await fs.readFile(archive),await fs.readFile(mixedArchive),app)
+  const sourceDir=path.dirname(archive)
+  for(const [received,name] of [[batch,'recalculation.json'],[mixed,'differences.json']]){
+   const sent=JSON.parse(await fs.readFile(path.join(sourceDir,name),'utf8'))
+   assert.deepEqual(received.summary,sent.summary)
+   assert.deepEqual(received.results,sent.results)
+  }
   await fs.mkdir('project-transfer',{recursive:true})
-  await fs.writeFile('project-transfer/recalculation.json',JSON.stringify(checks,null,2)+'\n')
+  await fs.writeFile('project-transfer/recalculation.json',JSON.stringify(batch,null,2)+'\n')
+  await fs.writeFile('project-transfer/differences.json',JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:'project-transfer/received-project.png',fullPage:true})
   await fs.writeFile('project-transfer/result.txt','Windows x64 → Linux ARM64 · '+await page.locator('header .version').textContent()+
-   '\nOffline import in a new Electron profile. Source bytes, SHA-256, result links and all recalculations verified.\n')
+   '\nOffline import in a new Electron profile. Clean and mixed batch reports, source bytes, SHA-256 and read-only recalculation verified.\n')
  }finally{await app.close()}
 })().catch(error=>{console.error(error);process.exit(1)})

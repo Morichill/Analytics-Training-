@@ -83,16 +83,20 @@ const ProjectReplay=(()=>{
   if(scale===undefined)return {columns:ringColumns,rows}
   return {columns:[...ringColumns,'working_px_per_original_px'],rows:rows.map(row=>[...row,scale])}
  }
+ function replayError(code,message){
+  return Object.assign(Error(message),{code})
+ }
  async function run(entry,readFile){
   if(!entry.recipe||!valid(entry))throw Error('invalid recipe')
   const {params:p,hash}=entry.recipe
   if(analysis.methods.includes(entry.method)){
    const file=hash?await readFile(hash):null
-   if(hash&&!file)throw Error('missing original')
+   if(hash&&!file)throw replayError('missing_source','missing original')
    const result=await analysis.run(entry.method,p,file)
    if(entry.method==='ion'){
     const expected=await readFile(entry.recipe.expectedHash)
-    if(!expected||expected.size>8+8*4096+100*(4096+1)*8)throw Error('missing reference map')
+    if(!expected)throw replayError('missing_map','missing reference map')
+    if(expected.size>8+8*4096+100*(4096+1)*8)throw replayError('invalid_map','oversized reference map')
     const map=await expected.arrayBuffer()
     result.extra=compareMap(map,result.map)
    }
@@ -105,7 +109,7 @@ const ProjectReplay=(()=>{
    return cameraTable(result,p)
   }
   const file=await readFile(hash)
-  if(!file)throw Error('missing original')
+  if(!file)throw replayError('missing_source','missing original')
   if(entry.method==='xrd'){
    const {result}=xrd(await file.text(),p)
    if(!result.observed?.length)throw Error('no peaks')
@@ -119,46 +123,96 @@ const ProjectReplay=(()=>{
    return ringTable(result,scale)
   }finally{URL.revokeObjectURL(url)}
  }
- const similar=(a,b)=>Math.abs(a-b)<=1e-8+1e-9*Math.max(Math.abs(a),Math.abs(b))
+ const tolerance=Object.freeze({absolute:1e-8,relative:1e-9})
+ const sampleLimit=50
+ const similar=(a,b)=>Math.abs(a-b)<=tolerance.absolute+tolerance.relative*Math.max(Math.abs(a),Math.abs(b))
+ function mapShape(buffer){
+  if(buffer.byteLength<8)return null
+  const view=new DataView(buffer)
+  const bins=view.getUint32(0,true),angles=view.getUint32(4,true)
+  if(bins<64||bins>4096||angles<1||angles>100||buffer.byteLength!==8+8*bins+8*angles*(bins+1))return null
+  return {bins,angles}
+ }
  function compareMap(saved,computed){
-  if(saved.byteLength!==computed.byteLength||saved.byteLength<8)return {shape:true}
-  const a=new DataView(saved),b=new DataView(computed),bins=b.getUint32(0,true),angles=b.getUint32(4,true)
-  if(a.getUint32(0,true)!==bins||a.getUint32(4,true)!==angles)return {shape:true}
-  let differences=0,maxDelta=0,first
+  const before=mapShape(saved),after=mapShape(computed)
+  if(!before||!after)throw replayError('invalid_map','invalid reference map')
+  if(before.bins!==after.bins||before.angles!==after.angles)return {shape:{area:'map',saved:before,computed:after}}
+  const a=new DataView(saved),b=new DataView(computed),{bins,angles}=after
+  let differences=0,maxDelta=0
+  const samples=[]
   for(let offset=8;offset<b.byteLength;offset+=8){
    const value=a.getFloat64(offset,true),next=b.getFloat64(offset,true)
-   if(!finite(value,next))throw Error('invalid map value')
-   maxDelta=Math.max(maxDelta,Math.abs(value-next))
+   if(!finite(value,next))throw replayError('invalid_map','invalid map value')
+   const delta=Math.abs(value-next)
+   maxDelta=Math.max(maxDelta,delta)
    if(similar(value,next))continue
    differences++
+   if(samples.length>=sampleLimit)continue
    const index=(offset-8)/8-bins
-   first??={line:index<0?index+bins+1:Math.floor(index/(bins+1))+1,
-    column:index<0?'E (keV)':index%(bins+1)===0?'θ (°)':'counts ['+index%(bins+1)+']',saved:value,computed:next}
+   samples.push({area:'map',line:index<0?index+bins+1:Math.floor(index/(bins+1))+1,
+    column:index<0?'E (keV)':index%(bins+1)===0?'θ (°)':'counts ['+index%(bins+1)+']',saved:value,computed:next,delta})
   }
-  return {differences,maxDelta,first,cells:angles*bins}
+  return {differences,maxDelta,samples,cells:angles*bins}
  }
  function compare(saved,computed){
-  if(computed.extra?.shape||saved.rows.length!==computed.rows.length||saved.columns.length!==computed.columns.length||
-   saved.columns.some((col,i)=>col!==computed.columns[i]))return {state:'shape',rows:computed.rows.length}
-  let differences=0,maxDelta=0,first
-  for(const [i,row] of saved.rows.entries())for(const [j,value] of row.entries()){
-   const next=computed.rows[i][j]
-   if(typeof value==='number'&&typeof next==='number'){
-    const delta=Math.abs(next-value)
-    maxDelta=Math.max(maxDelta,delta)
-    if(similar(value,next))continue
-   }else if(value===next)continue
-   differences++
-   first??={line:i+1,column:saved.columns[j],saved:value,computed:next}
+  const shape=[],extra=computed.extra
+  if(saved.rows.length!==computed.rows.length||saved.columns.length!==computed.columns.length||
+   saved.columns.some((col,i)=>col!==computed.columns[i])){
+   shape.push({area:'table',saved:{rows:saved.rows.length,columns:saved.columns},
+    computed:{rows:computed.rows.length,columns:computed.columns}})
   }
-  const extra=computed.extra
-  if(extra){
+  if(extra?.shape)shape.push(extra.shape)
+  let differences=0,maxDelta=0,checkedRows=0
+  const samples=[]
+  if(!shape.some(issue=>issue.area==='table')){
+   checkedRows=computed.rows.length
+   for(const [i,row] of saved.rows.entries())for(const [j,value] of row.entries()){
+    const next=computed.rows[i][j]
+    let delta=null
+    if(typeof value==='number'&&typeof next==='number'){
+     delta=Math.abs(next-value)
+     maxDelta=Math.max(maxDelta,delta)
+     if(similar(value,next))continue
+    }else if(value===next)continue
+    differences++
+    if(samples.length<sampleLimit)samples.push({area:'table',line:i+1,column:saved.columns[j],saved:value,computed:next,delta})
+   }
+  }
+  if(extra&&!extra.shape){
    differences+=extra.differences
    maxDelta=Math.max(maxDelta,extra.maxDelta)
-   first??=extra.first
+   samples.push(...extra.samples.slice(0,sampleLimit-samples.length))
   }
-  return {state:differences?'different':'match',rows:computed.rows.length,differences,maxDelta,first,cells:extra?.cells}
+  return {state:shape.length?'shape':differences?'different':'match',rows:computed.rows.length,checkedRows,
+   differences,maxDelta,first:samples[0],samples,shape,cells:extra?.cells}
  }
- return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare}
+ async function check(entry,readFile){
+  if(!entry.recipe)return {state:'legacy'}
+  try{return compare(entry,await run(entry,readFile))}
+  catch(error){
+   const reason=['missing_source','missing_map','invalid_map'].includes(error?.code)?error.code:'calculation_failed'
+   return {state:'error',reason}
+  }
+ }
+ async function audit(project,readFile,{onProgress=()=>{},interrupted=()=>false}={}){
+  const startedAt=new Date().toISOString(),results=[]
+  const summary={total:project.results.length,match:0,different:0,shape:0,error:0,legacy:0,checkedRows:0,mapChannels:0}
+  for(const entry of project.results){
+   onProgress(results.length,summary.total,entry)
+   // Yield between cards for progress updates and navigation.
+   await new Promise(resolve=>setTimeout(resolve,0))
+   if(interrupted())return null
+   const result=await check(entry,readFile)
+   if(interrupted())return null
+   const {id,method,source,appVersion,savedAt}=entry
+   results.push({id,method,source,appVersion,savedAt,savedRows:entry.rows.length,...result})
+   summary[result.state]++
+   summary.checkedRows+=result.checkedRows??0
+   summary.mapChannels+=result.cells??0
+  }
+  return {format:'analytics-studio-recalculation-report',version:1,project:{id:project.id,name:project.name},
+   startedAt,completedAt:new Date().toISOString(),tolerance,sampleLimit,summary,results}
+ }
+ return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare,check,audit}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReplay
