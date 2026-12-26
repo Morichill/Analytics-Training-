@@ -165,3 +165,7 @@ label[hidden]{display:none}
 #cameraStatus{font-weight:600}
 #cameraRows{overflow-x:auto}
 #cameraRows tr[data-agrees=false]{background:#fff0df}
+
+.sample-result{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+.sample-result-table{overflow:auto;max-height:420px}
+.sample-result-table th{white-space:nowrap}

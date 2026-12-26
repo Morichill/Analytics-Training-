@@ -59,6 +59,7 @@ function cameraUI(){
  const formatValue=value=>Number.isFinite(value)?format(value,4):'—'
  const csv=$('#cameraCsv'),epidoteSource=$('#cameraEpidoteSource'),natroliteSource=$('#cameraNatroliteSource')
  const checks=$('#cameraSeriesChecks')
+ const saveProject=projectCapture(csv.parentElement,'cameraProject',()=>snapshot())
  let result,settings,unit,activeSample
  function clearSource(){
   source.hidden=epidoteSource.hidden=natroliteSource.hidden=true
@@ -72,7 +73,7 @@ function cameraUI(){
   delete output.dataset.state
   delete output.dataset.length
   table.replaceChildren()
-  csv.disabled=true
+  csv.disabled=saveProject.disabled=true
  }
  function showInputs(){
   $('#cameraScale').parentElement.hidden=$('#cameraUnit').value!=='px'
@@ -132,7 +133,7 @@ function cameraUI(){
    output.textContent=T('Эффективная длина камеры|Effective camera length|有效相机长度')+' · '+format(length,2)+' '+T('мм|mm|mm')+
     ' · ΔL/L₀ '+format(deviation,2)+' % · '+T('Согласованные пары|Agreeing pairs|一致配对')+' '+accepted+'/'+rows.length+
     ' · '+T('Диапазон согласованных L|Range of agreeing L|一致 L 的范围')+' '+format(min,2)+'–'+format(max,2)+' '+T('мм|mm|mm')
-   csv.disabled=false
+   csv.disabled=saveProject.disabled=false
   }else output.textContent=T(messages[status])+(line?' '+line:'')
   if(!rows)return
   const measurement=unit==='px'?'R (px)':'R (mm)'
@@ -181,13 +182,18 @@ function cameraUI(){
  }
  $('#cameraEpidote').onclick=()=>loadExperimental(cameraEpidote,epidoteSource,'epidote')
  $('#cameraNatrolite').onclick=()=>loadExperimental(cameraNatrolite,natroliteSource,'natrolite')
- csv.onclick=()=>{
+ function snapshot(){
   if(result?.status!=='calibrated')return
   const {kv,lambda,scale,nominal,tolerance}=settings
   const header='line,angle_deg,tem_radius,radius_unit,radius_mm,d_A,pair_length_mm,delta_pct,agrees,voltage_kV,xrd_wavelength_A,mm_per_input_unit,nominal_length_mm,tolerance_pct,estimated_length_mm,xrd_input,hkl'
-  const lines=result.rows.map(row=>[row.line,row.angle,row.radius,unit,row.converted,row.d,row.length,row.delta,row.agrees,
-   kv,lambda,scale,nominal,tolerance,result.length,settings.input,
-   activeSample?.pairs[row.line-1].hkl.join(' ')??''].join(','))
+  const rows=result.rows.map(row=>[row.line,row.angle??null,row.radius,unit,row.converted,row.d,row.length,row.delta,row.agrees,
+   kv,lambda??null,scale,nominal,tolerance,result.length,settings.input,
+   activeSample?.pairs[row.line-1].hkl.join(' ')??''])
+  const origin=activeSample===cameraEpidote?'NanED · Epidote':activeSample===cameraNatrolite?'NanED · Natrolite':source.hidden?'Manual pairs':'Si · NIST / simulated TEM'
+  return {method:'camera',source:origin,columns:header.split(','),rows}
+ }
+ csv.onclick=()=>{
+  const {columns,rows}=snapshot(),header=columns.join(','),lines=rows.map(row=>row.join(','))
   const url=URL.createObjectURL(new Blob([[header,...lines].join('\n')],{type:'text/csv;charset=utf-8'}))
   const a=document.createElement('a')
   a.href=url;a.download='XRD-TEM-camera-calibration.csv';a.click()

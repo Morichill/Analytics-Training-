@@ -28,6 +28,11 @@ function ringsUI(){
  const canvas=$('#ringPlot'),ctx=canvas.getContext('2d'),src=document.createElement('canvas'),source=src.getContext('2d',{willReadFrequently:true})
  canvas.setAttribute('aria-label',T('Кольцо и подогнанный эллипс|Ring and fitted ellipse|衍射环及拟合椭圆'))
  const status=$('#ringStatus'),corrected=$('#ringCorrected'),download=$('#ringCsv')
+ const saveProject=projectCapture(download.parentElement,'ringProject',()=>{
+  if(!fit)return
+  const {columns,rows}=snapshot()
+  return {method:'rings',source:$('#ringSource').textContent.slice(0,256),columns:[...columns,'working_px_per_original_px'],rows:rows.map(row=>[...row,workingScale])}
+ })
  const val=id=>$('#'+id).valueAsNumber
  let data=null,fit=null,holdout=[],automatic=null,loadId=0,original,workingScale=1
  function plot(){
@@ -46,7 +51,7 @@ function ringsUI(){
   }
  }
  function render(){
-  corrected.disabled=download.disabled=$('#ringPng').disabled=!fit
+  corrected.disabled=download.disabled=saveProject.disabled=$('#ringPng').disabled=!fit
   $('#ringProfile').disabled=automatic?.status!=='corrected'
   $('#ringAuto').disabled=!data
   status.dataset.state=fit?'fit':'unresolved'
@@ -138,12 +143,16 @@ function ringsUI(){
   $('#ringY').value=((e.clientY-rect.top)*canvas.height/rect.height).toFixed(2)
   analyze()
  }
- download.onclick=()=>{
+ function snapshot(){
   const header='ring,x_px,y_px,corrected_x_px,corrected_y_px,cx_px,cy_px,a_px,b_px,angle_deg,ellipticity_percent'
   const checked=automatic?.independent?.flatMap((ring,i)=>ring.points.map(p=>['check'+(i+1),p]))||holdout.map(p=>['check',p])
   const rows=[...fit.used.map(p=>['fit',p]),...checked].map(([label,p])=>
-   [label,...p,...R.correct(p,fit),...fit.center,fit.a,fit.b,fit.angle*180/Math.PI,fit.distortion].join(','))
-  save(new Blob([[header,...rows].join('\n')+'\n'],{type:'text/csv'}),'tem-ring-correction.csv')
+   [label,...p,...R.correct(p,fit),...fit.center,fit.a,fit.b,fit.angle*180/Math.PI,fit.distortion])
+  return {columns:header.split(','),rows}
+ }
+ download.onclick=()=>{
+  const {columns,rows}=snapshot(),header=columns.join(',')
+  save(new Blob([[header,...rows.map(row=>row.join(','))].join('\n')+'\n'],{type:'text/csv'}),'tem-ring-correction.csv')
  }
  function save(blob,name){
   if(!blob)return

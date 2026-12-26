@@ -1,11 +1,11 @@
 const cameraLink=location.hash==='#camera-calibration'
 const $=q=>document.querySelector(q),left=$('aside'),right=$('aside:last-child'),view=$('section')
-let page=location.hash==='#tem-blind'?15:location.hash==='#tem-rings'?14:location.hash==='#gan-zones'?13:location.hash==='#tiox'?12:location.hash==='#tin'?11:location.hash==='#two-grains'?10:location.hash==='#sic'?9:location.hash==='#petrography'?8:location.hash==='#measurements'?7:0,method=cameraLink?'XRD':'SEM',photo=0,lang=$('#lang'),mat='Si',mode='angle'
+let page=location.hash==='#sample-project'?16:location.hash==='#tem-blind'?15:location.hash==='#tem-rings'?14:location.hash==='#gan-zones'?13:location.hash==='#tiox'?12:location.hash==='#tin'?11:location.hash==='#two-grains'?10:location.hash==='#sic'?9:location.hash==='#petrography'?8:location.hash==='#measurements'?7:0,method=cameraLink?'XRD':'SEM',photo=0,lang=$('#lang'),mat='Si',mode='angle'
 const t=s=>s.split('|')[lang.selectedIndex]||s.split('|')[0]
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')
 const number=(id,title,value)=>'<label>'+title+'<input type="number" step="any" id="'+id+'" value="'+value+'"></label>'
-const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配','Монокристалл TEM|TEM spots|单晶衍射','RBS','Теория TEM|TEM theory|透射电镜理论','Измерения|Measurements|测量','Петрография|Petrography|岩相学','Политипы SiC|SiC polytypes|SiC 多型','Два зерна TEM|TEM two grains|双晶粒衍射','EDS и XRD · TiNₓ|EDS and XRD · TiNₓ|EDS 与 XRD · TiNₓ','Фазы TiOₓ|TiOₓ phases|TiOₓ 物相','Оси зоны GaN|GaN zone axes|GaN 晶带轴','Кольца TEM|TEM rings|TEM 衍射环','Неизвестная фаза TEM|Unknown TEM phase|TEM 未知物相']
+const nav=['Практикум|Lab|实验','Атлас|Atlas|图谱','Дифракция|Diffraction|衍射','Поиск по снимку|Image matching|图像匹配','Монокристалл TEM|TEM spots|单晶衍射','RBS','Теория TEM|TEM theory|透射电镜理论','Измерения|Measurements|测量','Петрография|Petrography|岩相学','Политипы SiC|SiC polytypes|SiC 多型','Два зерна TEM|TEM two grains|双晶粒衍射','EDS и XRD · TiNₓ|EDS and XRD · TiNₓ|EDS 与 XRD · TiNₓ','Фазы TiOₓ|TiOₓ phases|TiOₓ 物相','Оси зоны GaN|GaN zone axes|GaN 晶带轴','Кольца TEM|TEM rings|TEM 衍射环','Неизвестная фаза TEM|Unknown TEM phase|TEM 未知物相','Проект образца|Sample project|样品项目']
 function sampleLabel(key){
  const [k,signal]=key.split('_')
  const labels={wood:'Древесина|Wood|木材',pollen:'Пыльца|Pollen|花粉',rock:'Порода|Rock|岩石',steel:'Сталь|Steel|钢',composite:'Совмещение|Composite|叠加',bse:'BSE'}
@@ -13,8 +13,9 @@ function sampleLabel(key){
 }
 function render(){
  document.documentElement.lang=['ru','en','zh'][lang.selectedIndex];document.querySelector('footer a').textContent='MyScope / Microscopy Australia · CC BY 4.0 · '+t('Источники|Credits|来源')
- $('nav').innerHTML=nav.map((s,i)=>'<button '+(i===15?'id="blindNav" ':i===14?'id="ringsNav" ':i===13?'id="ganNav" ':i===12?'id="tioxNav" ':i===11?'id="tinNav" ':i===10?'id="grainsNav" ':i===9?'id="sicNav" ':i===8?'id="petroNav" ':i===7?'id="measurementsNav" ':'')+'class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
+ $('nav').innerHTML=nav.map((s,i)=>'<button '+(i===16?'id="projectNav" ':i===15?'id="blindNav" ':i===14?'id="ringsNav" ':i===13?'id="ganNav" ':i===12?'id="tioxNav" ':i===11?'id="tinNav" ':i===10?'id="grainsNav" ':i===9?'id="sicNav" ':i===8?'id="petroNav" ':i===7?'id="measurementsNav" ':'')+'class="'+(page===i?'on':'')+'" onclick="page='+i+';render()">'+t(s)+'</button>').join('')
  $('.toolbar').innerHTML='<strong>'+t(nav[page])+'</strong> / '+(page<2?method+' · '+t(lessons[method][0]):t('Фазы|Phases|物相')+' · '+Object.keys(phases).length)
+ if(page===16){$('.toolbar').textContent=t(nav[page]);return projectUI()}
  if(page===15)return blindUI()
  if(page===14)return ringsUI()
  if(page===13)return ganUI()

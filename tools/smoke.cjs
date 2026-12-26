@@ -110,6 +110,7 @@ const assert=require('node:assert')
   await require('./blind-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT,app)
   await require('./tem-spot-azimuth-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT)
   await require('./au-penta-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT,app)
+  await require('./project-smoke.cjs')(page,process.env.STUDIO_CAMERA_REPORT&&process.env.STUDIO_CAMERA_REPORT+'/sample-project',app)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

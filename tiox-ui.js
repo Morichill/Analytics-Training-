@@ -28,6 +28,7 @@ function tioxUI(){
   '<p>'+T('Для фазы нужны два независимых пика, один из них диагностический. Общие линии не добавляют независимых подтверждений. Положения пиков не дают доли фаз и состав аморфной части.|A phase needs two independent peaks, including one diagnostic line. Shared lines add no independent evidence. Peak positions do not give phase fractions or the composition of amorphous material.|识别物相需要两个独立的峰，其中至少一个为诊断峰。共有谱线不提供独立证据。峰位无法给出物相含量或非晶部分的组成。')+'</p>'
  const input=$('#tioxInput'),picker=$('#tioxFile'),mode=$('#tioxMode'),canvas=$('#tioxPlot'),ctx=canvas.getContext('2d')
  const status=$('#tioxStatus'),download=$('#tioxCsv'),origin=$('#tioxOrigin')
+ const saveProject=projectCapture(download.parentElement,'tioxProject',()=>snapshot())
  let result=null,profile=null,request=0,source=''
  const read=id=>$('#'+id).valueAsNumber
  const messages={
@@ -91,7 +92,7 @@ function tioxUI(){
    '</tr></thead><tbody>'+result.assignments.map(row=>'<tr data-count="'+row.matches.length+'"><td>'+row.angle.toFixed(3)+'</td><td>'+
     (row.matches.map(m=>phase(m.phase)+' ('+m.hkl+')').join('<br>')||T('Без индекса|Unassigned|未标定'))+
     '</td><td>'+(row.matches.map(m=>m.error.toFixed(3)).join('<br>')||'—')+'</td></tr>').join('')+'</tbody></table>':''
-  download.disabled=!result?.observed?.length||result.status==='invalid'
+  download.disabled=saveProject.disabled=!result?.observed?.length||result.status==='invalid'
   plot()
  }
  function analyze(){
@@ -155,16 +156,21 @@ function tioxUI(){
  for(const field of ['tioxWave','tioxTol','tioxZero','tioxThreshold'])$('#'+field).oninput=invalidate
  $('#tioxRun').onclick=analyze
  $('#tioxExample').onchange=load;$('#tioxReset').onclick=load
- download.onclick=()=>{
+ function snapshot(){
+  if(download.disabled)return
   const header='two_theta_deg,status,phase,hkl,reference_deg,residual_deg,wavelength_angstrom,allowance_deg,zero_offset_deg,source'
   const wavelength=read('tioxWave'),tolerance=read('tioxTol'),zero=read('tioxZero')
   const rows=result.observed.flatMap((angle,i)=>{
    const matches=result.assignments?.[i]?.matches
    const common=[wavelength,tolerance,zero,source]
-   return matches?.length?matches.map(m=>[angle,result.status,m.phase,m.hkl,m.angle,m.error,...common].join(',')):
-    [[angle,result.status,'','','','',...common].join(',')]
+   return matches?.length?matches.map(m=>[angle,result.status,m.phase,m.hkl,m.angle,m.error,...common]):
+    [[angle,result.status,'','','','',...common]]
   })
-  const url=URL.createObjectURL(new Blob([[header,...rows].join('\n')+'\n'],{type:'text/csv'}))
+  return {method:'xrd',source:(origin.textContent||source).slice(0,256),columns:header.split(','),rows}
+ }
+ download.onclick=()=>{
+  const {columns,rows}=snapshot(),header=columns.join(',')
+  const url=URL.createObjectURL(new Blob([[header,...rows.map(row=>row.join(','))].join('\n')+'\n'],{type:'text/csv'}))
   const link=document.createElement('a');link.href=url;link.download='tiox-xrd-phases.csv';link.click()
   setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
