@@ -15,3 +15,15 @@
 Лимит одного файла — 64 МиБ, суммарный объём уникальных вложений проекта — 256 МиБ. На запись также влияет свободное место в профиле. При смене параметров можно сохранить новый результат для сравнения.
 
 Приёмка проверяет три результата, их связи с текстовыми и растровыми оригиналами, отклонение повреждённого файла и чтение после перезапуска страницы. Межплатформенный сценарий берёт архив, экспортированный на Windows x64, и проверяет его импорт и скачивание каждого оригинала в чистом профиле Linux ARM64. [Сценарий проверки](../tools/project-smoke.cjs)
+
+## Приёмка v0.39.1
+
+Все четыре сборки проверены офлайн. Межплатформенный прогон загрузил архив Windows x64 в чистый профиль Linux ARM64 и сверил связи и SHA‑256 скачанных оригиналов. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941)
+
+| Платформа | Журнал прогона | Отчёт и скриншот |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160592159158) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909846315) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160592159164) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17908564399) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160592159276) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909268445) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160592159174) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909284517) |
+| Перенос между раннерами | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160593720301) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909253669) |
