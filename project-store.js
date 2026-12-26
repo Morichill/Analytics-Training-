@@ -61,18 +61,32 @@ const ProjectStore=(()=>{
    request.onerror=()=>reject(request.error)
   })
  }
+ async function updateProject(projectId,update,files=[]){
+  let updated
+  await change(state=>{
+   const project=state.projects.find(item=>item.id===projectId)
+   if(!project)throw Error('missing project')
+   updated=update(project)
+   return {...state,projects:state.projects.map(item=>item.id===projectId?updated:item)}
+  },files)
+  return updated
+ }
+ function setReference(projectId,runId){
+  return updateProject(projectId,project=>{
+   if(runId&&!SampleProject.runs(project).some(item=>item.id===runId))throw Error('invalid reference run')
+   return {...project,referenceRunId:runId||undefined}
+  })
+ }
  async function appendRun(projectId,report,runId){
   const input=new File([JSON.stringify(report)],'recalculation-report.json',{type:'application/json'})
   const saved=await SampleProject.prepare(input)
   const run={...saved.meta,id:runId,completedAt:report.completedAt,appVersion:report.appVersion}
   await SampleProject.readReport(run,saved.blob)
-  await change(state=>{
-   if(!state.projects.some(project=>project.id===projectId))throw Error('missing project')
-   const projects=state.projects.map(project=>project.id===projectId?
-    {...project,version:SampleProject.currentVersion,runs:[...SampleProject.runs(project),run]}:project)
-   return {...state,projects}
+  return updateProject(projectId,project=>{
+   const runs=SampleProject.runs(project)
+   if(report.referenceRunId!==undefined&&!runs.some(item=>item.id===report.referenceRunId))throw Error('invalid historical reference')
+   return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },[saved])
-  return (await read()).projects.find(project=>project.id===projectId)
  }
- return {read,change,file,appendRun}
+ return {read,change,file,appendRun,setReference}
 })()

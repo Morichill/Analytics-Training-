@@ -194,6 +194,10 @@ const ProjectReplay=(()=>{
    return {state:'error',reason}
   }
  }
+ function entryResult(entry,result){
+  const {id,method,source,appVersion,savedAt}=entry
+  return {id,method,source,appVersion,savedAt,savedRows:entry.rows.length,...result}
+ }
  async function audit(project,readFile,{onProgress=()=>{},interrupted=()=>false}={}){
   const startedAt=new Date().toISOString(),results=[]
   const summary={total:project.results.length,match:0,different:0,shape:0,error:0,legacy:0,checkedRows:0,mapChannels:0}
@@ -204,8 +208,7 @@ const ProjectReplay=(()=>{
    if(interrupted())return null
    const result=await check(entry,readFile)
    if(interrupted())return null
-   const {id,method,source,appVersion,savedAt}=entry
-   results.push({id,method,source,appVersion,savedAt,savedRows:entry.rows.length,...result})
+   results.push(entryResult(entry,result))
    summary[result.state]++
    summary.checkedRows+=result.checkedRows??0
    summary.mapChannels+=result.cells??0
@@ -213,6 +216,6 @@ const ProjectReplay=(()=>{
   return {format:'analytics-studio-recalculation-report',version:1,project:{id:project.id,name:project.name},
    startedAt,completedAt:new Date().toISOString(),tolerance,sampleLimit,summary,results}
  }
- return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare,check,audit}
+ return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare,check,audit,entryResult}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReplay

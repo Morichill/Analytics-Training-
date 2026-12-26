@@ -125,7 +125,7 @@ async function mixedFixture(archive){
 
 async function compareHistory(page,app,expected,baseline){
  const panel=page.locator('#projectHistory')
- if(await panel.getAttribute('open')===null)await panel.locator('summary').press('Enter')
+ if(await panel.getAttribute('open')===null)await panel.locator(':scope > summary').press('Enter')
  if(baseline)await page.locator('#projectHistoryBaseline').selectOption(baseline)
  await page.locator('#projectCompare').press('Enter')
  await page.waitForFunction(()=>['complete','error'].includes(document.querySelector('#projectCompareStatus').dataset.state))
@@ -134,6 +134,28 @@ async function compareHistory(page,app,expected,baseline){
  assert.equal(comparison.format,'analytics-studio-history-comparison')
  assert.deepEqual(comparison.summary,expected)
  assert.equal(await page.locator('#projectComparison tbody tr').count(),expected.changed+expected.added+expected.removed)
+ return comparison
+}
+async function chooseReference(page,id){
+ const panel=page.locator('#projectHistory')
+ if(await panel.getAttribute('open')===null)await panel.locator(':scope > summary').press('Enter')
+ await page.locator('#projectReferenceSelect').selectOption(id)
+ await page.waitForFunction(id=>{
+  const status=document.querySelector('#projectReferenceStatus')
+  return status.dataset.state==='saved'&&status.dataset.referenceId===id
+ },id)
+}
+async function automaticComparison(page,app,id,summary){
+ await page.waitForFunction(()=>{
+  const status=document.querySelector('#projectCompareStatus')
+  return status.dataset.mode==='reference'&&status.dataset.state==='complete'
+ })
+ const history=page.locator('#projectHistory')
+ if(await history.getAttribute('open')===null)await history.locator(':scope > summary').press('Enter')
+ const comparison=JSON.parse(await captureDownload(page,'#projectCompareDownload',app))
+ assert.equal(comparison.mode,'reference')
+ assert.equal(comparison.earlier.id,id)
+ assert.deepEqual(comparison.summary,summary)
  return comparison
 }
 function assertChanged(comparison){
@@ -287,15 +309,25 @@ async function checkProject(page,report,app){
  assert.equal(await list.locator('option').count(),3)
  await verifyDownloads(page,project,app)
  const batch=await verifyBatch(page,project,app)
+ assert.equal(batch.referenceRunId,undefined)
+ const reference=await page.locator('#projectHistorySelect').inputValue()
+ await chooseReference(page,reference)
  const savedArchive=await exportProject(page,app)
  const cleanHistory=await archiveHistory(savedArchive)
  assert.deepEqual(cleanHistory.map(item=>item.report),[batch])
+ const exportedReference=(await unpack(savedArchive)).project
+ assert.equal(exportedReference.referenceRunId,reference)
+ await assert.rejects(SampleProject.pack({...exportedReference,referenceRunId:'absent'},()=>null),/invalid reference run/)
  const damagedHistory=Buffer.from(savedArchive);damagedHistory[damagedHistory.length-1]^=1
  await importFile(page,bundleFile(damagedHistory),'invalid')
  assert.equal(await list.inputValue(),copied)
  const detail=orig(page,'camera')
  await detail.locator('.project-replay').press('Enter')
  await page.waitForFunction(()=>document.querySelector('[data-method=camera] .project-replay-status').dataset.state==='match')
+ await page.waitForFunction(id=>{
+  const note=document.querySelector('[data-method=camera] .project-card-reference')
+  return note.dataset.referenceId===id&&note.dataset.state==='same'
+ },reference)
  if(report){
   await fs.mkdir(report,{recursive:true})
   await fs.writeFile(path.join(report,'sample.asproj'),savedArchive)
@@ -308,11 +340,15 @@ async function checkProject(page,report,app){
  await importFile(page,bundleFile(fixture.archive),'saved')
  const {report:mixed,archive:mixedArchive}=await verifyMixed(page,fixture.project,app)
  const mixedHistory=await archiveHistory(mixedArchive)
+ assert.equal(mixed.referenceRunId,reference)
+ const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
+ assertChanged(automatic)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
  await page.reload()
  await page.locator('#projectNav').click()
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ assert.deepEqual(await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0}),automatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  assert.equal(comparison.earlier.id,mixedHistory[0].record.id)
@@ -323,45 +359,70 @@ async function checkProject(page,report,app){
  if(report){
   await fs.writeFile(path.join(report,'mixed.asproj'),mixedArchive)
   await fs.writeFile(path.join(report,'history-comparison.json'),JSON.stringify(comparison,null,2)+'\n')
+  await fs.writeFile(path.join(report,'reference-comparison.json'),JSON.stringify(automatic,null,2)+'\n')
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
- console.log('Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.')
+ const latest=mixedHistory[1].record.id
+ await chooseReference(page,latest)
+ const changedReference=await batchReport(page,fixture.project,app)
+ assert.equal(changedReference.referenceRunId,latest)
+ await automaticComparison(page,app,latest,{same:19,changed:0,added:0,removed:0})
+ await chooseReference(page,'')
+ const cleared=await exportProject(page,app)
+ assert.equal((await unpack(cleared)).project.referenceRunId,undefined)
+ const historyAfterClear=await archiveHistory(cleared)
+ assert.equal(historyAfterClear[1].report.referenceRunId,reference)
+ assert.equal(historyAfterClear[2].report.referenceRunId,latest)
+ console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
 }
 
 module.exports=checkProject
 module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  const project=await verifyBundle(archive)
+ const reference=project.referenceRunId
  const sourceClean=await archiveHistory(archive)
  const sourceMixed=await archiveHistory(mixedArchive)
  assert.equal(sourceClean.length,1)
  assert.equal(sourceMixed.length,2)
+ assert.equal(reference,sourceClean[0].record.id)
  await page.locator('#projectNav').click()
  assert.equal(await page.locator('#projectSelect option').count(),0)
  await importFile(page,bundleFile(archive),'saved')
  await page.reload()
  await page.locator('#projectNav').click()
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ assert.equal(await page.locator('#projectReferenceSelect').inputValue(),reference)
  assert.deepEqual(JSON.parse(await captureDownload(page,'#projectReplayDownload',app)),sourceClean[0].report)
  await verifyDownloads(page,project,app)
  const batch=await verifyBatch(page,project,app)
- const cleanComparison=await compareHistory(page,app,{same:19,changed:0,added:0,removed:0})
- assert.equal(cleanComparison.earlier.id,sourceClean[0].record.id)
- const receivedClean=await archiveHistory(await exportProject(page,app))
+ const cleanComparison=await automaticComparison(page,app,reference,{same:19,changed:0,added:0,removed:0})
+ assert.equal(batch.referenceRunId,reference)
+ const cleanArchive=await exportProject(page,app)
+ assert.equal((await unpack(cleanArchive)).project.referenceRunId,reference)
+ const receivedClean=await archiveHistory(cleanArchive)
  assert.deepEqual(receivedClean.slice(0,1),sourceClean)
  assert.equal(receivedClean.length,2)
 
  await importFile(page,bundleFile(mixedArchive),'saved')
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ assert.equal(await page.locator('#projectReferenceSelect').inputValue(),reference)
+ const savedAutomatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
+ assertChanged(savedAutomatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
- await compareHistory(page,app,{same:19,changed:0,added:0,removed:0})
+ assert.equal(mixed.referenceRunId,reference)
+ const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
+ assertChanged(automatic)
+ assert.notEqual(automatic.earlier.id,sourceMixed[1].record.id)
+ assert.deepEqual(automatic.rows,savedAutomatic.rows)
  const receivedMixed=await archiveHistory(updated)
  assert.deepEqual(receivedMixed.slice(0,2),sourceMixed)
  assert.equal(receivedMixed.length,3)
- console.log('Cross-host project history: '+JSON.stringify({retainedClean:sourceClean.length,retainedMixed:sourceMixed.length,
-  receivedClean:receivedClean.length,receivedMixed:receivedMixed.length,repeated:cleanComparison.summary,changed:comparison.summary,
+ assert.equal((await unpack(updated)).project.referenceRunId,reference)
+ console.log('Cross-host reference replay: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
+  controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels}))
- return {batch,mixed,comparison}
+ return {batch,mixed,comparison,savedAutomatic,automatic}
 }

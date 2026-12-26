@@ -77,7 +77,12 @@ function projectCapture(container,id,capture,original=()=>null){
  }
  return button
 }
-function appendReplay(container,entry){
+async function readHistoryRun(run){
+ return {id:run.id,report:await SampleProject.readReport(run,await ProjectStore.file(run.hash))}
+}
+const referenceLabel='Эталонный запуск|Reference run|基准运行'
+const referenceReadError='Эталонный отчёт не прочитан.|The reference report could not be read.|无法读取基准报告。'
+function appendReplay(container,entry,getReference){
  const note=document.createElement('p')
  note.className='project-replay-status'
  note.setAttribute('role','status')
@@ -87,11 +92,15 @@ function appendReplay(container,entry){
   container.append(note)
   return
  }
+ const referenceNote=document.createElement('p');referenceNote.className='project-card-reference'
+ referenceNote.setAttribute('role','status');referenceNote.hidden=true
  const button=document.createElement('button')
  button.type='button';button.className='project-replay'
  button.textContent=t('Повторить расчёт|Recalculate|重新计算')
  button.onclick=async()=>{
   button.disabled=true
+  const reference=getReference()
+  referenceNote.hidden=true
   note.dataset.state='running'
   note.textContent=t('Расчёт…|Calculating…|正在计算…')
   try{
@@ -105,9 +114,25 @@ function appendReplay(container,entry){
    else if(result.state==='shape')note.textContent=t('Изменилась структура результата.|Result structure changed.|结果结构已更改。')+' '+entry.rows.length+' → '+result.rows
    else if(result.state==='different')note.textContent=t('Первое расхождение|First difference|首个差异')+' · '+replayDifference(result.first)
    else note.textContent=t(replayReasons[result.reason])
+   if(reference){
+    referenceNote.hidden=false
+    referenceNote.dataset.referenceId=reference.id
+    try{
+     const saved=await readHistoryRun(reference)
+     const before=saved.report.results.find(row=>row.id===entry.id)
+     const resultRow=ProjectReplay.entryResult(entry,result)
+     const {state,fields}=ProjectHistory.compareEntry(before,resultRow)
+     referenceNote.dataset.state=state
+     referenceNote.textContent=t(referenceLabel)+' · '+(state==='added'?
+      t('Карточка добавлена после эталона.|Card added since the reference run.|此卡片是在基准运行后添加的。'):
+      t(comparisonStates[state])+(fields.length?' · '+fields.map(field=>t(comparisonFields[field])).join(', '):''))
+    }catch{
+     referenceNote.dataset.state='error';referenceNote.textContent=t(referenceReadError)
+    }
+   }
   }finally{button.disabled=false}
  }
- container.append(button,note)
+ container.append(button,note,referenceNote)
 }
 const replayStates={
  match:'Совпало|Matched|一致',
@@ -146,25 +171,53 @@ function projectAudit(root,onSaved){
  const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
  const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
  const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
- let report,comparison,runs=[],generation=0,viewId=0,compareId=0
+ const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
+ let report,comparison,runs=[],project,settingReference=false,generation=0,viewId=0,compareId=0
 
  function clearComparison(){
   compareId++
   comparison=null;compareDownload.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
-  compareStatus.textContent='';compareStatus.dataset.state=''
+  compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode=''
  }
- function options(project,latest){
+ function options(current,latest){
+  project=current
   runs=SampleProject.runs(project??{}).slice().reverse()
   const labels=runs.map((r,i)=>new Option('#'+(runs.length-i)+' · '+new Date(r.completedAt).toLocaleString(document.documentElement.lang)+' · v'+r.appVersion,r.id))
   selected.replaceChildren(...labels)
   baseline.replaceChildren(...labels.map(option=>option.cloneNode(true)))
+  reference.replaceChildren(new Option(t('Без эталона|No reference|无基准'),''),...labels.map(option=>option.cloneNode(true)))
   selected.value=latest??runs[0]?.id??''
   baseline.value=runs.find(r=>r.id!==selected.value)?.id??''
   panel.hidden=!runs.length
+  showReference()
   updateControls()
  }
+ function showReference(state='ready'){
+  reference.value=project?.referenceRunId??''
+  referenceStatus.dataset.state=state
+  referenceStatus.dataset.referenceId=reference.value
+  referenceStatus.textContent=runs.length?t(referenceLabel)+' · '+reference.selectedOptions[0].textContent:''
+  if(state==='error')referenceStatus.textContent+=' · '+t('Выбор не сохранён.|Selection could not be saved.|无法保存选择。')
+ }
+ reference.onchange=async()=>{
+  if(!project||settingReference||run.hasAttribute('aria-busy'))return
+  const id=project.id,target=reference.value,ticket=generation
+  settingReference=true;run.disabled=true;updateControls()
+  try{
+   const updated=await ProjectStore.setReference(id,target)
+   if(!root.isConnected||ticket!==generation)return
+   project=updated;onSaved(updated);showReference('saved')
+  }catch{
+   if(root.isConnected&&ticket===generation)showReference('error')
+  }finally{
+   if(root.isConnected&&ticket===generation){
+    settingReference=false;run.disabled=!project?.results.length;updateControls()
+   }
+  }
+ }
  function updateControls(){
-  const busy=run.hasAttribute('aria-busy')
+  const busy=run.hasAttribute('aria-busy')||settingReference
+  reference.disabled=busy||!runs.length
   selected.disabled=busy||!runs.length
   baseline.disabled=busy||runs.length<2
   compare.disabled=busy||runs.length<2||!baseline.value||baseline.value===selected.value
@@ -174,15 +227,35 @@ function projectAudit(root,onSaved){
   wrap.replaceChildren();wrap.hidden=true
  }
  function reset(project,openLatest=true){
-  generation++;viewId++
+  generation++;viewId++;settingReference=false
   run.removeAttribute('aria-busy');run.disabled=!project?.results.length
   panel.open=false;options(project)
   clearReport();clearComparison()
   if(openLatest&&runs.length)openSaved()
  }
  async function loadRun(id){
-  const entry=runs.find(item=>item.id===id)
-  return {id,report:await SampleProject.readReport(entry,await ProjectStore.file(entry.hash))}
+  const saved=runs.find(item=>item.id===id)
+  if(!saved)throw Error('missing run')
+  return readHistoryRun(saved)
+ }
+ async function showAutomatic(saved){
+  const referenceId=saved.report.referenceRunId
+  if(!referenceId)return
+  const ticket=compareId,checking=()=>root.isConnected&&ticket===compareId
+  try{
+   const archived=await loadRun(referenceId)
+   if(!checking())return
+   if(selected.value===saved.id)baseline.value=archived.id
+   comparison={...ProjectHistory.comparison(archived,saved),mode:'reference'}
+   panel.open=true
+   renderComparison(comparison);compareDownload.disabled=false
+   updateControls()
+  }catch{
+   if(checking()){
+    compareStatus.dataset.state='error';compareStatus.dataset.mode='reference'
+    compareStatus.textContent=t(referenceReadError)
+   }
+  }
  }
  async function openSaved(){
   const ticket=++viewId,checking=()=>root.isConnected&&ticket===viewId
@@ -191,6 +264,8 @@ function projectAudit(root,onSaved){
   updateControls()
   try{
    const saved=await loadRun(selected.value)
+   if(!checking())return
+   await showAutomatic(saved)
    if(checking()){report=saved.report;show(report,'history');download.disabled=false}
   }catch{
    if(checking()){
@@ -221,7 +296,10 @@ function projectAudit(root,onSaved){
  }
  function renderComparison(result){
   const s=result.summary
-  compareStatus.textContent=Object.keys(comparisonStates).map(key=>t(comparisonStates[key])+' '+s[key]).join(' · ')+
+  const source=result.mode==='reference'?reference.querySelector('option[value="'+result.earlier.id+'"]')?.textContent:''
+  compareStatus.dataset.mode=result.mode??'manual'
+  compareStatus.textContent=(result.mode==='reference'?t('Автосравнение с эталоном|Automatic reference comparison|自动与基准比较')+
+   (source?' '+source:'')+' · ':'')+Object.keys(comparisonStates).map(key=>t(comparisonStates[key])+' '+s[key]).join(' · ')+
    (result.toleranceChanged?' · '+t('Изменились допуски сравнения|Comparison tolerances changed|比较容差已更改'):'')
   compareStatus.dataset.state='complete'
   if(!result.rows.length)return
@@ -320,15 +398,19 @@ function projectAudit(root,onSaved){
     }
    })
    if(interrupted()||!result)return
-   report={...result,appVersion:$('.version').textContent}
+   report={...result,appVersion:$('.version').textContent,referenceRunId:project.referenceRunId}
    const runId=projectId()
    try{
     const updated=await ProjectStore.appendRun(project.id,report,runId)
     if(interrupted())return
     onSaved(updated)
     options(updated,runId);panel.open=true
+    await showAutomatic({id:runId,report})
+    if(interrupted())return
     show(report);download.disabled=false
    }catch(error){
+    if(interrupted())return
+    await showAutomatic({id:runId,report})
     if(interrupted())return
     show(report,'save_error');download.disabled=false
     status.textContent+=' · '+(error.message==='size'?
@@ -358,8 +440,9 @@ function projectUI(){
  view.innerHTML='<h2 id="projectTitle"></h2><div id="projectAudit"><div class="row">'+
   '<button type="button" class="primary" id="projectReplayAll" disabled>'+t('Пересчитать проект|Recalculate project|重新计算项目')+'</button>'+
   '<button type="button" id="projectReplayDownload" disabled>'+t('Скачать отчёт · JSON|Download report · JSON|下载报告 · JSON')+'</button></div>'+
-  '<p id="projectBatchStatus" role="status"></p>'+
+  '<p id="projectReferenceStatus" role="status"></p><p id="projectBatchStatus" role="status"></p>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
+  '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+
   '<label class="stacked">'+t('Сравнить с запуском|Compare with run|与运行比较')+'<select id="projectHistoryBaseline"></select></label></div>'+
   '<div class="row"><button id="projectCompare" type="button" disabled>'+t('Сравнить отчёты|Compare reports|比较报告')+'</button>'+
@@ -456,7 +539,7 @@ function projectUI(){
      input.disabled=false;input.value=''
     }
     wrap.append(table);detail.append(timestamp,files,attachment)
-    appendReplay(detail,entry)
+    appendReplay(detail,entry,()=>SampleProject.runs(active).find(item=>item.id===active.referenceRunId))
     detail.append(wrap)
     if(entry.rows.length>200){
      const note=document.createElement('p')

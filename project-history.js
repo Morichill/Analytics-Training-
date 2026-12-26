@@ -26,7 +26,7 @@ const ProjectHistory=(()=>{
  }
  function valid(run,report,methods){
   if(!(report&&report.format===format&&report.version===1&&id(report.project?.id)&&text(report.project.name,120)&&
-   time(report.startedAt)&&time(report.completedAt)&&report.completedAt===run.completedAt&&text(report.appVersion,32)&&
+   (report.referenceRunId===undefined||id(report.referenceRunId))&&time(report.startedAt)&&time(report.completedAt)&&report.completedAt===run.completedAt&&text(report.appVersion,32)&&
    report.appVersion===run.appVersion&&report.sampleLimit===50&&nonnegative(report.tolerance?.absolute)&&
    nonnegative(report.tolerance.relative)&&list(report.results,200,entry=>validEntry(entry,methods))))return false
   const entries=report.results,summary=report.summary
@@ -41,21 +41,24 @@ const ProjectHistory=(()=>{
   const keys=Object.keys(a)
   return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&equal(a[key],b[key]))
  }
+ function compareEntry(before,after){
+  const fields=before&&after?['method','source','appVersion','savedAt',...metricFields].filter(key=>!equal(before[key],after[key])):[]
+  const state=!before?'added':!after?'removed':fields.length?'changed':'same'
+  return {id:(before??after).id,state,fields,before:before??null,after:after??null}
+ }
  function comparison(earlier,later){
   const before=new Map(earlier.report.results.map(r=>[r.id,r])),after=new Map(later.report.results.map(r=>[r.id,r]))
   const summary={same:0,changed:0,added:0,removed:0},rows=[]
   for(const id of new Set([...before.keys(),...after.keys()])){
-   const a=before.get(id),b=after.get(id)
-   const fields=a&&b?['method','source','appVersion','savedAt',...metricFields].filter(key=>!equal(a[key],b[key])):[]
-   const state=!a?'added':!b?'removed':fields.length?'changed':'same'
-   summary[state]++
-   if(state!=='same')rows.push({id,state,fields,before:a??null,after:b??null})
+   const row=compareEntry(before.get(id),after.get(id))
+   summary[row.state]++
+   if(row.state!=='same')rows.push(row)
   }
   const header=({id,report})=>({id,project:report.project,completedAt:report.completedAt,appVersion:report.appVersion,
    tolerance:report.tolerance,summary:report.summary})
   return {format:'analytics-studio-history-comparison',version:1,earlier:header(earlier),later:header(later),
    toleranceChanged:!equal(earlier.report.tolerance,later.report.tolerance),summary,rows}
  }
- return {valid,comparison}
+ return {valid,comparison,compareEntry}
 })()
 if(typeof module!=='undefined')module.exports=ProjectHistory

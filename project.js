@@ -53,6 +53,7 @@ const SampleProject=(()=>{
    throw Error('invalid project')
   if((project.version===2&&project.runs!==undefined)||(project.runs!==undefined&&
    (!Array.isArray(project.runs)||project.runs.length>240||!project.runs.every(validRun)||!unique(project.runs))))throw Error('invalid history')
+  if(project.referenceRunId!==undefined&&!runs(project).some(run=>run.id===project.referenceRunId))throw Error('invalid reference run')
   content(project)
   return project
  }
@@ -64,7 +65,7 @@ const SampleProject=(()=>{
    id,savedAt,appVersion,method,source,columns,rows,recipe,
    files:value.version===1?[]:Array.isArray(files)?files.map(({hash,name,size})=>({hash,name,size})):files
   }))
-  return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results,runs:value.version===version?value.runs:undefined})
+  return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results,runs:value.version===version?value.runs:undefined,referenceRunId:value.version===version?value.referenceRunId:undefined})
  }
  function legacy(storage){
   let text=storage.getItem(key)
@@ -135,7 +136,12 @@ const SampleProject=(()=>{
   }
   if(offset!==file.size)throw Error('unexpected bytes')
   const byHash=new Map(files.map(({meta,blob})=>[meta.hash,blob]))
-  for(const run of runs(project))await readReport(run,byHash.get(run.hash))
+  const previous=new Set()
+  for(const run of runs(project)){
+   const report=await readReport(run,byHash.get(run.hash))
+   if(report.referenceRunId!==undefined&&!previous.has(report.referenceRunId))throw Error('invalid historical reference')
+   previous.add(run.id)
+  }
   return {project,files}
  }
  return {legacy,validateState,create,addFiles,prepare,pack,unpack,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection}
