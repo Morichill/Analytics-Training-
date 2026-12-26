@@ -20,7 +20,12 @@ function transportUI(){
  '<canvas id="spectrum3" width="920" height="268"></canvas><p id="yield3"></p><details><summary>'+t('Сравнить с PowerMEIS или измерением|Compare with PowerMEIS or measured data|与 PowerMEIS 或实测谱比较')+'</summary><label>'+t('Энергия (кэВ) и интенсивность, два столбца|Energy (keV) and intensity, two columns|能量（keV）与强度，两列')+' <input id="reference3" type="file" accept=".dat,.csv,.txt"></label><button id="clear3">'+t('Очистить|Clear|清除')+'</button><output id="match3" role="status"></output></details><p>'+t('Линии показывают примеры путей выбранного порядка. Срез меняет только вид. Сравните спектры с порами и без них при одном зерне генератора.|Lines show sample paths of the selected order. The cut affects only the view. Compare porous and solid films with the same seed.|线条表示所选阶数的轨迹示例。切面仅影响显示。请用相同的随机种子比较多孔膜与致密膜的能谱。')+'</p><p>'+
  t('Учебная модель. Нормальное падение, конечный объём, постоянное торможение. Учитываются отдельные резерфордовские столкновения от θ min, остановка при 20 кэВ. Нет малоугловой диффузии и отклика детектора. Параметры условны.|Teaching model with normal incidence, finite volume and constant stopping. Discrete Rutherford events above θ min, tracking ends at 20 keV. Small-angle diffusion and detector response omitted. Illustrative parameters.|教学模型采用法向入射、有限体积和恒定阻止本领。仅模拟散射角达到 θ min 的离散卢瑟福碰撞，能量降至 20 keV 时终止。不含小角扩散及探测器响应。参数仅供演示。')+'</p>'
  const val=k=>+$('#p'+k).value
- let data,p,reference
+ let data,p,reference,referenceFile,referenceText,referenceTicket=0
+ const project=projectCapture($('#save3').parentElement,'transportProject',()=>{
+  if(!data)return null
+  const params={config:p,experimental:referenceText??null}
+  return ProjectAnalysis.capture('transport',names[p.shape],params,ProjectAnalysis.transport(params,data))
+ },()=>referenceFile)
  const referenceInput=$('#reference3'),match=$('#match3')
  function scene(){
   if(!data)return
@@ -84,7 +89,7 @@ function transportUI(){
  function dirty(){
   data=null
   match.textContent=''
-  $('#save3').disabled=$('#paths3').disabled=true
+  project.disabled=$('#save3').disabled=$('#paths3').disabled=true
   $('#status3').textContent=t('Обновите расчёт|Recalculate|请重新计算')
   const shape=$('#pshape').selectedIndex
   $('#pshell').parentElement.hidden=shape!==0
@@ -106,7 +111,7 @@ function transportUI(){
    $('#track').max=p.order
    $('#track').value=p.order
    $('#status3').textContent=p.count+' × '+p.E+' keV · θ '+p.theta+'°'
-   $('#save3').disabled=$('#paths3').disabled=false
+   project.disabled=$('#save3').disabled=$('#paths3').disabled=false
    scene();spectrum()
   }catch(e){$('#status3').textContent=e.message}
  }
@@ -120,12 +125,20 @@ function transportUI(){
  referenceInput.onchange=async()=>{
   const file=referenceInput.files[0]
   if(!file)return
+  const id=++referenceTicket
   try{
-   reference=Ion.parse((await file.text()).replace(/^\uFEFF?\s*(?:keV|energy)[^\r\n]*\r?\n/i,''))
-   if(referenceInput.isConnected&&data)spectrum()
-  }catch(e){if(referenceInput.isConnected){reference=null;if(data)spectrum();match.textContent=e.message}}
+   const text=(await file.text()).replace(/^\uFEFF?\s*(?:keV|energy)[^\r\n]*\r?\n/i,'')
+   if(id!==referenceTicket||!referenceInput.isConnected)return
+   reference=Ion.parse(text);referenceText=text;referenceFile=file
+   if(data)spectrum()
+  }catch(e){
+   if(id!==referenceTicket||!referenceInput.isConnected)return
+   reference=referenceFile=referenceText=null
+   if(data)spectrum()
+   match.textContent=e.message
+  }
  }
- $('#clear3').onclick=()=>{referenceInput.value='';reference=null;match.textContent='';if(data)spectrum()}
+ $('#clear3').onclick=()=>{referenceTicket++;referenceInput.value='';reference=referenceFile=referenceText=null;match.textContent='';if(data)spectrum()}
  $('#run3').onclick=calculate;$('#reset3').onclick=transportUI;$('#backRBS').onclick=rbsUI
  calculate()
 }

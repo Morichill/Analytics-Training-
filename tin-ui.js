@@ -46,7 +46,8 @@ function tinUI(){
   discordant:'Интервалы не пересекаются. Проверьте индексирование, деформацию и состав.|The intervals do not overlap. Check indexing, strain and composition.|区间不重叠。请检查指标化、应变和成分。',
   invalid:'Проверьте атомные доли, длину волны и допуски.|Check atomic percentages, wavelength and allowances.|请检查原子百分比、波长和容差。'
  }
- let csv='',origin='entered'
+ let csv='',origin='entered',snapshot
+ const project=projectCapture(download.parentElement,'tinProject',()=>snapshot)
  function report(){
   const input={ti:value('tinTi'),n:value('tinN'),o:value('tinO'),u:value('tinU')}
   const wave=value('tinWave'),tol=value('tinTol')
@@ -77,7 +78,9 @@ function tinUI(){
   const header='status,ti_at_percent,n_at_percent,o_at_percent,eds_allowance_points,eds_ratio,eds_min,eds_max,wavelength_angstrom,angle_allowance_deg,hkl,angle_deg,a_angstrom,a_min,a_max,xrd_x_min,xrd_x_max,overlap_min,overlap_max,origin'
   csv=[header,...x.rows.map(p=>[r.status,input.ti,input.n,input.o,input.u,e?.x,...(e?.range||['','']),wave,tol,p.hkl,
    p.measured,p.a,...p.range,...(x.range||['','']),...(r.range||['','']),origin].join(','))].join('\n')+'\n'
-  download.disabled=!e||!x.rows.length||x.status==='invalid'
+  project.disabled=download.disabled=!e||!x.rows.length||x.status==='invalid'
+  const params={input,wave,tol,peaks,origin}
+  snapshot=project.disabled?null:ProjectAnalysis.capture('tin','TiNₓ · '+origin,params,ProjectAnalysis.tin(params,e,x,r))
  }
  function load(){
   origin=preset.value

@@ -43,6 +43,7 @@ function blindUI(){
   '<p>'+T('Геометрия одной зоны может совпадать у разных фаз. Сверьте альтернативы по второй зоне, данным EDS или XRD.|Different phases can share one zone geometry. Check alternatives with another zone, EDS or XRD.|不同物相可能具有相同的单晶带几何。可用另一晶带、EDS 或 XRD 核对候选物相。')+'</p>'
  const el=id=>$('#blind'+id),val=id=>el(id).valueAsNumber
  const canvas=el('Plot'),ctx=canvas.getContext('2d')
+ let originalFile,profileFile,replayParams,referenceMatch
  let sample,source,starReference,size,originalSource,originalReference,appliedProfile,azimuthFit,profileTicket=0,points=[],result,parameters,chosen,ticket=0,markerSource='reference',reserve=[],weak=[],cyclic,penta
  const states={
   ready:'Проверьте центр и масштаб, затем запустите поиск.|Check the center and scale, then index the pattern.|核对中心及标尺后开始标定。',
@@ -53,6 +54,21 @@ function blindUI(){
   leading:'Найден ведущий кандидат в каталоге.|One catalogue candidate leads.|找到一个优先的库内候选物相。',
   imageError:'Не удалось открыть снимок.|Could not open the image.|无法打开图像。'
  }
+ const project=projectCapture(el('Csv').parentElement,'blindProject',async()=>{
+  if(!replayParams)return null
+  const caption=el('Source').textContent||'TEM'
+  if(!penta)return ProjectAnalysis.capture('blind',caption,replayParams,ProjectAnalysis.blind(replayParams,result),profileFile)
+  const params=structuredClone(replayParams),output=ProjectAnalysis.penta(params,penta,referenceMatch)
+  const input=source===originalSource?originalFile:null
+  if(input)return ProjectAnalysis.capture('penta',caption,params,output,input)
+  if(!source)return null
+  const raster=document.createElement('canvas')
+  raster.width=size[0];raster.height=size[1]
+  raster.getContext('2d').drawImage(source,0,0)
+  const blob=await new Promise(resolve=>raster.toBlob(resolve))
+  if(!blob)throw Error('image')
+  return ProjectAnalysis.capture('penta',caption,params,output,new File([blob],'TEM-indexing.png',{type:'image/png'}))
+ },()=>originalFile)
  function status(key){
   el('Status').dataset.state=key
   delete el('Status').dataset.verification
@@ -118,10 +134,10 @@ function blindUI(){
   el('Points').value=markers.map(p=>p.map(x=>+x.toFixed(5)).join(' ')).join('\n')
  }
  function invalidate(){
-  result=chosen=penta=null
+  result=chosen=penta=null;replayParams=referenceMatch=null
   const markers=readPoints()
   points=markers.filter(p=>p.length===2&&p.every(Number.isFinite))
-  el('Candidates').replaceChildren();el('Rows').replaceChildren();el('Csv').disabled=true
+  el('Candidates').replaceChildren();el('Rows').replaceChildren();el('Csv').disabled=project.disabled=true
   status('ready');paint()
  }
  function show(hit){
@@ -161,7 +177,8 @@ function blindUI(){
   penta=null
   points=readPoints()
   parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc'),automatic:markerSource==='automatic',reserve:markerSource==='automatic'?reserve:[],weak:markerSource==='automatic'?weak:[]}
-  result=B.search(points,{...parameters,phase:el('Phase').value||null})
+  replayParams={...parameters,points,phase:el('Phase').value,marker:markerSource}
+  result=B.search(points,replayParams)
   status(result.status)
   el('Candidates').replaceChildren()
   el('Rows').replaceChildren()
@@ -182,20 +199,25 @@ function blindUI(){
    weaker.open=!result.plausible.length
    el('Candidates').append(weaker)
   }
-  el('Csv').disabled=!result.candidates.length
+  project.disabled=el('Csv').disabled=!result.candidates.length
   if(result.status==='invalid')points=points.filter(p=>p.length===2&&p.every(Number.isFinite))
   show(result.candidates[0])
  }
  function runPenta(verifyWeak=false){
   points=readPoints().filter(p=>p.length===2&&p.every(Number.isFinite))
   parameters={kv:val('U'),L:val('L'),scale:val('Scale'),tolerance:val('Tolerance'),uncertainty:val('Unc')}
-  const extra=markerSource==='automatic'?{reserve,weak,cyclic}:{}
+  const automatic=markerSource==='automatic',disks=el('Shape').value==='disk'
+  replayParams={...parameters,points,automatic,verifyWeak,marker:markerSource,reserve:automatic?reserve:[],weak:automatic?weak:[],
+   diskRadius:disks?val('DiskRadius'):null,reference:verifyWeak&&automatic&&!!starReference}
+  const extra=automatic?{reserve,weak,cyclic}:{}
   penta=AuPenta.index(points,{...parameters,...extra,verifyWeak})
   chosen=result=null
   el('Candidates').replaceChildren()
   const match=verifyWeak&&penta.status==='unresolved'&&markerSource==='automatic'&&
    AuStarReference.compare(source,starReference,parameters)
+  referenceMatch=match||null
   if(match){
+   project.disabled=false
    el('Status').dataset.state='reference_match'
    el('Status').dataset.verification='reference_match'
    el('Status').dataset.detector='reference'
@@ -224,7 +246,7 @@ function blindUI(){
    T('Пять доменов Au подтверждены слабой внешней серией.|The faint outer series confirms five Au domains.|弱外环反射支持五个 Au 晶畴。'):
    verifyWeak&&penta.status!=='insufficient'?T('У слабых пятен недостаточно независимой опоры.|The faint spots lack independent support.|弱斑点缺少独立证据。'):T(messages[penta.status])
   const visible=penta.status==='indexed'||penta.status==='radial'
-  el('Csv').disabled=!visible
+  project.disabled=el('Csv').disabled=!visible
   const group=T('Группа|Domain|晶畴'),common=T(kindLabels.shared)
   const verified=reverse||penta.verification==='held_out'
   const proof=reverse?'<p id="blindPentaProof">'+
@@ -249,6 +271,7 @@ function blindUI(){
   paint()
  }
  function clearProfile(){
+  profileFile=null
   ++profileTicket
   appliedProfile=azimuthFit=null
   el('Profile').value=''
@@ -262,7 +285,7 @@ function blindUI(){
   clearProfile();detect()
  }
  function load(){
-  ++ticket;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=starReference=null
+  ++ticket;originalFile=null;markerSource='reference';el('Background').checked=true;sample=BlindData[el('Example').value];size=sample.size;source=starReference=null
   originalSource=originalReference=null;clearProfile();el('Profile').disabled=true
   el('Shape').value='spot';el('Phase').value='';el('DiskRadius').parentElement.hidden=true
   el('File').value='';el('Detect').disabled=true;el('Reveal').disabled=false
@@ -292,7 +315,7 @@ function blindUI(){
    const dimensions=[image.naturalWidth,image.naturalHeight]
    const reference=AuStarReference.eligible(...dimensions)?await AuStarReference.load():null
    if(id!==ticket||!canvas.isConnected)return false
-   sample=null;source=image;starReference=reference;el('Background').checked=true;size=dimensions
+   originalFile=null;sample=null;source=image;starReference=reference;el('Background').checked=true;size=dimensions
    originalSource=calibration?null:image;originalReference=originalSource?reference:null
    if(calibration){el('Shape').value='spot';el('DiskRadius').parentElement.hidden=true}
    clearProfile();el('Profile').disabled=!originalSource
@@ -307,7 +330,7 @@ function blindUI(){
   const file=e.target.files[0]
   if(!file)return
   const url=URL.createObjectURL(file)
-  try{await openImage(url,file.name)}finally{URL.revokeObjectURL(url)}
+  try{if(await openImage(url,file.name))originalFile=file}finally{URL.revokeObjectURL(url)}
  }
  el('Profile').onchange=async e=>{
   const file=e.target.files[0],id=++profileTicket,raw=originalSource
@@ -324,7 +347,7 @@ function blindUI(){
    return
   }
   source=TEMAzimuth.correctedCanvas(raw,fit)
-  starReference=null;appliedProfile=value;azimuthFit=fit
+  starReference=null;appliedProfile=value;profileFile=file;azimuthFit=fit
   el('RemoveProfile').disabled=false
   el('ProfileStatus').dataset.state='corrected'
   el('ProfileStatus').textContent=T('Пятна размечены в исправленной геометрии.|Spot coordinates use the corrected geometry.|斑点坐标采用校正后的几何。')

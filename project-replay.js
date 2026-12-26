@@ -1,4 +1,5 @@
 const ProjectReplay=(()=>{
+ const analysis=typeof module==='undefined'?ProjectAnalysis:require('./project-methods')
  const finite=(...values)=>values.every(Number.isFinite)
  const text=(value,n)=>typeof value==='string'&&value.length<=n
  const cameraColumns='line,angle_deg,tem_radius,radius_unit,radius_mm,d_A,pair_length_mm,delta_pct,agrees,voltage_kV,xrd_wavelength_A,mm_per_input_unit,nominal_length_mm,tolerance_pct,estimated_length_mm,xrd_input,hkl'.split(',')
@@ -9,6 +10,11 @@ const ProjectReplay=(()=>{
   if(recipe===undefined)return true
   if(recipe?.version!==1||!recipe.params||typeof recipe.params!=='object')return false
   const p=recipe.params
+  if(analysis.methods.includes(entry.method)){
+   const linked=analysis.usesFile(entry.method)?entry.files.some(file=>file.hash===recipe.hash):recipe.hash===undefined
+   const expected=entry.method==='ion'?entry.files.some(file=>file.hash===recipe.expectedHash):recipe.expectedHash===undefined
+   return linked&&expected&&analysis.valid(entry.method,p)
+  }
   if(entry.method==='camera'){
    return recipe.hash===undefined&&['spacing','angle'].includes(p.input)&&['mm','px'].includes(p.unit)&&
     finite(p.kv,p.scale,p.nominal,p.tolerance)&&(p.input==='spacing'?p.lambda===null:Number.isFinite(p.lambda))&&
@@ -80,6 +86,18 @@ const ProjectReplay=(()=>{
  async function run(entry,readFile){
   if(!entry.recipe||!valid(entry))throw Error('invalid recipe')
   const {params:p,hash}=entry.recipe
+  if(analysis.methods.includes(entry.method)){
+   const file=hash?await readFile(hash):null
+   if(hash&&!file)throw Error('missing original')
+   const result=await analysis.run(entry.method,p,file)
+   if(entry.method==='ion'){
+    const expected=await readFile(entry.recipe.expectedHash)
+    if(!expected||expected.size>8+8*4096+100*(4096+1)*8)throw Error('missing reference map')
+    const map=await expected.arrayBuffer()
+    result.extra=compareMap(map,result.map)
+   }
+   return result
+  }
   if(entry.method==='camera'){
    const pairs=p.pairs.map(({line,reference,radius})=>({line,[p.input==='spacing'?'d':'angle']:reference,radius}))
    const result=crystalGeometry.calibrateCamera(pairs,p)
@@ -101,8 +119,26 @@ const ProjectReplay=(()=>{
    return ringTable(result,scale)
   }finally{URL.revokeObjectURL(url)}
  }
+ const similar=(a,b)=>Math.abs(a-b)<=1e-8+1e-9*Math.max(Math.abs(a),Math.abs(b))
+ function compareMap(saved,computed){
+  if(saved.byteLength!==computed.byteLength||saved.byteLength<8)return {shape:true}
+  const a=new DataView(saved),b=new DataView(computed),bins=b.getUint32(0,true),angles=b.getUint32(4,true)
+  if(a.getUint32(0,true)!==bins||a.getUint32(4,true)!==angles)return {shape:true}
+  let differences=0,maxDelta=0,first
+  for(let offset=8;offset<b.byteLength;offset+=8){
+   const value=a.getFloat64(offset,true),next=b.getFloat64(offset,true)
+   if(!finite(value,next))throw Error('invalid map value')
+   maxDelta=Math.max(maxDelta,Math.abs(value-next))
+   if(similar(value,next))continue
+   differences++
+   const index=(offset-8)/8-bins
+   first??={line:index<0?index+bins+1:Math.floor(index/(bins+1))+1,
+    column:index<0?'E (keV)':index%(bins+1)===0?'θ (°)':'counts ['+index%(bins+1)+']',saved:value,computed:next}
+  }
+  return {differences,maxDelta,first,cells:angles*bins}
+ }
  function compare(saved,computed){
-  if(saved.rows.length!==computed.rows.length||saved.columns.length!==computed.columns.length||
+  if(computed.extra?.shape||saved.rows.length!==computed.rows.length||saved.columns.length!==computed.columns.length||
    saved.columns.some((col,i)=>col!==computed.columns[i]))return {state:'shape',rows:computed.rows.length}
   let differences=0,maxDelta=0,first
   for(const [i,row] of saved.rows.entries())for(const [j,value] of row.entries()){
@@ -110,12 +146,18 @@ const ProjectReplay=(()=>{
    if(typeof value==='number'&&typeof next==='number'){
     const delta=Math.abs(next-value)
     maxDelta=Math.max(maxDelta,delta)
-    if(delta<=1e-8+1e-9*Math.max(Math.abs(next),Math.abs(value)))continue
+    if(similar(value,next))continue
    }else if(value===next)continue
    differences++
    first??={line:i+1,column:saved.columns[j],saved:value,computed:next}
   }
-  return {state:differences?'different':'match',rows:computed.rows.length,differences,maxDelta,first}
+  const extra=computed.extra
+  if(extra){
+   differences+=extra.differences
+   maxDelta=Math.max(maxDelta,extra.maxDelta)
+   first??=extra.first
+  }
+  return {state:differences?'different':'match',rows:computed.rows.length,differences,maxDelta,first,cells:extra?.cells}
  }
  return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare}
 })()

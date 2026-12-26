@@ -21,7 +21,14 @@ function ionUI(){
  right.innerHTML='<h2>'+T('От поверхности вглубь|Surface to bulk|从表面到内部')+'</h2><div id="layers"></div>'+btn('addLayer','＋ Слой|＋ Layer|＋ 添加层')+
  '<details><summary>'+T('Эксперимент · CSV|Experiment · CSV|实验数据 · CSV')+'</summary><p>'+T('Два столбца без заголовка. Энергия в кэВ по возрастанию и отсчёты. Разделитель — запятая, десятичная точка.|Two columns without headers. Increasing energy in keV and counts. Use comma separators and decimal points.|两列无表头数据。能量按升序排列（keV），第二列为计数。逗号分列，小数点用点。')+'</p><input type="file" id="expFile" accept=".csv,.txt"><textarea id="exp" rows="4" placeholder="100,12&#10;110,24"></textarea>'+btn('clearExp','Очистить|Clear|清除')+num('dmin','d min (nm)',20)+num('dmax','d max (nm)',140)+btn('fitDepth','Подобрать толщину плёнки|Fit film thickness|拟合膜厚')+'<p id="fitResult"></p></details><h3>'+T('Проект|Project|项目')+'</h3>'+btn('save','↓ JSON')+'<input type="file" id="load" accept=".json"><p>'+T('α от нормали, β = 180° − θ − α. Δθ — полный диапазон. Ω относится к каждой строке карты. ρ в атомах/нм³. S в кэВ/нм. Параметры демонстрационные. Однократное рассеяние. Для экранирования выберите L’Ecuyer или Мольера. ASTAR задаёт S(E) для He на Au и Si.|α from normal, β = 180° − θ − α. Δθ is full span. Ω per map row. ρ in atoms/nm³, S in keV/nm. Illustrative defaults. Single scattering with L’Ecuyer or Molière screening. ASTAR supplies S(E) for He in Au and Si.|α 相对法线，β = 180° − θ − α。Δθ 为总角宽，Ω 为每行立体角。ρ 单位为原子/nm³，S 为 keV/nm。默认值仅供演示。单次散射，可选 L’Ecuyer 或 Molière 屏蔽。ASTAR 提供 He 在 Au 和 Si 中的 S(E)。')+'</p>'
  const $id=k=>document.getElementById(k),layers=$('#layers')
- let result=null,selected=0,experiment=null
+ let result=null,selected=0,experiment=null,replayConfig,fitParams=null,fitResult=null,referenceFile,configFile
+ const project=projectCapture($('#exportMap').parentElement,'ionProject',()=>{
+  if(!result)return null
+  const p={config:replayConfig,selected,experimental:$('#exp').value.trim()||null,fit:fitParams}
+  const {map,...table}=ProjectAnalysis.ion(p,result,fitResult)
+  const captured=ProjectAnalysis.capture('ion',p.config.layers.map(l=>l.name).join(' → '),p,table,configFile)
+  return {...captured,evidenceFile:new File([map],'RBS-energy-angle.f64le',{type:'application/octet-stream'})}
+ },()=>referenceFile)
  const fields=Object.keys(basic).filter(k=>!['layers','beam','screening','astar','natural','bohr','method','detector'].includes(k))
  function config(){
   return {...Object.fromEntries(fields.map(k=>[k,+$id(k).value])),beam:$('#beam').selectedIndex?1:4,method:$('#method').value,detector:$('#detector').value,screening:$('#screening').value,astar:$('#astar').checked,natural:$('#natural').checked,bohr:$('#bohr').checked,
@@ -53,7 +60,7 @@ function ionUI(){
   }
  }
  function dirty(){
-  $('#fitResult').textContent='';result=null;$('#exportMap').disabled=true;$('#bounds').replaceChildren();$('#readout').textContent=''
+  $('#fitResult').textContent='';fitParams=fitResult=null;result=null;project.disabled=$('#exportMap').disabled=true;$('#bounds').replaceChildren();$('#readout').textContent=''
   for(const c of view.querySelectorAll('canvas'))c.getContext('2d').clearRect(0,0,c.width,c.height)
   $('#message').textContent=T('Параметры изменены. Нажмите «Рассчитать».|Parameters changed. Press Run.|参数已更改，请点击计算。')
   update()
@@ -102,11 +109,11 @@ function ionUI(){
   dirty()
   try{
    experiment=$('#exp').value.trim()?Ion.parse($('#exp').value):null
-   result=Ion.simulate(config());selected=Math.floor(result.map.length/2)
+   replayConfig=config();result=Ion.simulate(replayConfig);selected=Math.floor(result.map.length/2)
    paint()
    // Boundaries are updated with the selected map row.
 
-   $('#exportMap').disabled=false
+   project.disabled=$('#exportMap').disabled=false
   }catch(e){result=null;$('#message').textContent=e.message}
  }
  function save(name,text){
@@ -119,7 +126,7 @@ function ionUI(){
   layers.replaceChildren();p.layers.forEach(layer);run()
  }
  for(const [id,preset] of [['preset80',IonBenchmarks.au80],['preset1500',IonBenchmarks.niAu1500]])$id(id).onclick=()=>{
-  $('#exp').value=''
+  $('#exp').value='';referenceFile=configFile=null
   restore(preset)
  }
  $('#go').onclick=run;$('#simple').onclick=()=>{left.oninput=right.oninput=null;rbsUI()}
@@ -137,8 +144,9 @@ function ionUI(){
   try{
    if(file.size>2e6)throw Error('> 2 MB')
    const text=await file.text()
-   if(id==='load')restore(JSON.parse(text))
-   else{$('#exp').value=text;run()}
+   if(!layers.isConnected)return
+   if(id==='load'){const p=JSON.parse(text);restore(p);configFile=file}
+   else{$('#exp').value=text;referenceFile=file;run()}
   }catch(err){$('#message').textContent=err.message}
   e.target.value=''
  }
@@ -149,10 +157,14 @@ function ionUI(){
    const best=Ion.fitDepth(p,data,+$('#dmin').value,+$('#dmax').value)
    layers.querySelector('[data-field=depth]').value=best.depth
    run()
+   fitParams={before:p.layers[0].depth,min:+$('#dmin').value,max:+$('#dmax').value};fitResult=best
    $('#fitResult').textContent='d₁ = '+best.depth.toFixed(3)+' nm · ΔL₂ = '+(best.relative*100).toFixed(2)+' % · θ = '+p.angle+'°'
   }catch(e){$('#fitResult').textContent=e.message}
  }
- $('#clearExp').onclick=()=>{$('#exp').value='';run()}
- for(const root of [left,right])root.oninput=e=>{if(e.target.type!=='file'&&layers.isConnected)dirty()}
+ $('#clearExp').onclick=()=>{$('#exp').value='';referenceFile=null;run()}
+ for(const root of [left,right])root.oninput=e=>{if(e.target.type!=='file'&&layers.isConnected){
+  if(e.target.id==='exp')referenceFile=null
+  dirty()
+ }}
  restore(basic)
 }

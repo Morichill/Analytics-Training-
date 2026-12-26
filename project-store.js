@@ -40,7 +40,13 @@ const ProjectStore=(()=>{
     try{
      const current=request.result||SampleProject.legacy(localStorage)
      const updated=SampleProject.validateState(operation(current))
-     if(JSON.stringify(updated).length>1200000)throw Error('size')
+     let total=0
+     for(const project of updated.projects){
+      const size=JSON.stringify(project).length
+      if(size>SampleProject.manifestLimit)throw Error('size')
+      total+=size
+     }
+     if(total>SampleProject.maxCollection)throw Error('size')
      for(const {meta,blob} of files)storage.put(blob,meta.hash)
      state.put(updated,'collection')
     }catch(error){failure=error;tx.abort()}

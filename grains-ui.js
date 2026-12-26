@@ -50,7 +50,10 @@ function grainsUI(){
  const source=document.createElement('canvas'),src=source.getContext('2d',{willReadFrequently:true})
  const status=$('#grainStatus'),file=$('#grainFile'),csv=$('#grainCsv')
  const val=id=>Number($('#'+id).value)
- let points=[],result=null,sourceScale=1,loadId=0,centerOverride=null
+ let points=[],result=null,sourceScale=1,loadId=0,centerOverride=null,replayParams,originalFile
+ const project=projectCapture(csv.parentElement,'grainProject',()=>{
+  return result?.rows?ProjectAnalysis.capture('grains',$('#grainSource').textContent,replayParams,ProjectAnalysis.grains(replayParams,result)):null
+ },()=>originalFile)
 
  function show(){
   canvas.width=source.width;canvas.height=source.height
@@ -103,12 +106,14 @@ function grainsUI(){
     '</td><td>'+(row.double?'—':row.d.toFixed(4))+'</td><td>'+(row.a?.hkl||'—')+'</td><td>'+(row.b?.hkl||'—')+'</td>'+
     (showSum?'<td>'+(row.double?'#'+row.double.a.spot+' + #'+row.double.b.spot+' · '+(100*row.double.fittedError).toFixed(2)+' %':'—')+'</td>':'')+'</tr>').join('')+
     '</tbody></table>':''
-  csv.disabled=!result?.rows
+  project.disabled=csv.disabled=!result?.rows
   show()
  }
  function fit(){
-  result=G.index(points,{kv:val('grainKv'),camera:val('grainCamera'),scale:val('grainScale')*sourceScale,
-   tolerance:val('grainTolerance'),phaseA:$('#grainPhaseA').value,phaseB:$('#grainPhaseB').value,twin:$('#grainTwin').checked,double:$('#grainDouble').checked})
+  const options={kv:val('grainKv'),camera:val('grainCamera'),scale:val('grainScale')*sourceScale,
+   tolerance:val('grainTolerance'),phaseA:$('#grainPhaseA').value,phaseB:$('#grainPhaseB').value,twin:$('#grainTwin').checked,double:$('#grainDouble').checked}
+  replayParams={points,options}
+  result=G.index(points,options)
   report()
  }
  function detect(){
@@ -153,7 +158,7 @@ function grainsUI(){
   fit()
  }
  function example(){
-  const id=++loadId;file.value=''
+  const id=++loadId;file.value='';originalFile=null
   const mode=$('#grainExample').value
   if(mode==='si-wire'||mode==='si-film-dd'){published(id,mode==='si-film-dd');return}
   canvas.classList.remove('grainPublished')
@@ -178,6 +183,7 @@ function grainsUI(){
    await image.decode()
    if(id!==loadId||!canvas.isConnected)return
    canvas.classList.remove('grainPublished')
+   originalFile=selected
    const down=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight))
    source.width=Math.max(1,Math.round(image.naturalWidth*down))
    source.height=Math.max(1,Math.round(image.naturalHeight*down))

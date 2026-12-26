@@ -32,10 +32,14 @@ function spotsUI(){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
  const canvas=$('#spotmap'),ctx=canvas.getContext('2d')
- let source,points=[],solutions=[],center=false,example='',uploaded=false
+ let source,points=[],solutions=[],center=false,example='',uploaded=false,originalFile,replayParams
+ const project=projectCapture(view,'spotsProject',()=>{
+  const params={...replayParams,uncertainty:+$('#uncertainty').value,selected:active?solutions.indexOf(active):0}
+  return ProjectAnalysis.capture('spots',example,params,ProjectAnalysis.spots(params,active??null))
+ },()=>originalFile)
  function show(hit){
   canvas.dataset.origin=JSON.stringify(points[0]||null)
-  active=hit;$('#report').disabled=!points.length
+  active=hit;project.disabled=!points.length||solutions.indexOf(hit)>9;$('#report').disabled=!points.length
   $('#hexaxis').textContent=hit&&phases[hit.name][1]==='H'?'[uvw] → [UVTW] · ['+Crystal.millerBravais(hit.axis).join(' ')+']':''
   const row=hit?.rows[0],range=row&&Crystal.bounds(row.d,+$('#voltage').value,+$('#uncertainty').value)
   $('#spread').textContent=!hit?'':range?'('+row.hkl+') · d = '+range.map(x=>x.toFixed(4)).join(' … ')+' Å · '+T('только вклад масштаба|scale contribution only|仅考虑标尺误差'):'0 ≤ Δ < 100 %'
@@ -67,8 +71,8 @@ function spotsUI(){
   center=false
   $('#stateText').textContent=example+' · '+T('Рефлексы|Spots|斑点')+' '+Math.max(0,points.length-1)
   const [kv,L,scale,tolerance,phase]=acquisition()
-  solutions=uploaded&&!phase?BlindTEM.search(points,{kv,L,scale,tolerance,uncertainty:+$('#uncertainty').value,automatic:true}).candidates:
-   Crystal.index(points,kv,L,scale,tolerance,phase,robust)
+  replayParams={points,kv,L,scale,tolerance,phase,robust,uploaded,uncertainty:+$('#uncertainty').value}
+  solutions=ProjectAnalysis.solveSpots(replayParams)
   $('#results').innerHTML=solutions.slice(0,10).map(h=>'<button>'+h.name+' ['+h.axis.join(' ')+'] · '+h.count+'/'+(points.length-1)+' · '+h.error.toFixed(2)+'%</button>').join('')
   $('#results').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(solutions[i]))
   show(solutions[0])
@@ -95,7 +99,7 @@ function spotsUI(){
   im.src='atlas/SAED-'+p.figure+'.jpg'
   await im.decode()
   if(ticket!==loadId)return
-  uploaded=false
+  uploaded=false;originalFile=null
   const [x,y,w,h]=p.crop,zoom=7
   source=document.createElement('canvas');source.width=w*zoom;source.height=h*zoom
   source.getContext('2d').drawImage(im,x,y,w,h,0,0,w*zoom,h*zoom)
@@ -114,7 +118,7 @@ function spotsUI(){
  $('#phase').after(film)
  film.onclick=()=>demo(false,$('#phase').value||'Si')
  function demo(hex,material=hex?'w-GaN':'Si'){
-  ++loadId;uploaded=false;$('#paperInfo').textContent=''
+  ++loadId;uploaded=false;originalFile=null;$('#paperInfo').textContent=''
   source=document.createElement('canvas');source.width=960;source.height=650
   let c=source.getContext('2d')
   c.fillStyle='#091627';c.fillRect(0,0,960,650)
@@ -135,7 +139,7 @@ function spotsUI(){
  $('#spotfile').onchange=async e=>{
   let file=e.target.files[0];if(!file)return
   let img=new Image(),url=URL.createObjectURL(file)
-  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId)return;$('#paperInfo').textContent='';source=img;uploaded=true;example=file.name;$('#phase').value='';detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
+  const ticket=++loadId;try{img.src=url;await img.decode();if(ticket!==loadId||!canvas.isConnected)return;originalFile=file;$('#paperInfo').textContent='';source=img;uploaded=true;example=file.name;$('#phase').value='';detect()}catch{$('#stateText').textContent=T('Ошибка чтения|Cannot read image|无法读取图像')}finally{URL.revokeObjectURL(url)}
  }
  canvas.onclick=e=>{
   resetChoices()

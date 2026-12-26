@@ -1,11 +1,12 @@
 const SampleProject=(()=>{
  const replay=typeof module==='undefined'?ProjectReplay:require('./project-replay')
  const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=2
- const limit=1200000, maxFile=64*1024*1024,maxPayload=256*1024*1024
+ const limit=4_000_000,maxCollection=32_000_000,maxFile=64*1024*1024,maxPayload=256*1024*1024
  const magic=new Uint8Array([65,83,80,82,79,74,50,10]) // ASPROJ2 LF
  const prefix=magic.length+4
  const maximumBundle=prefix+limit*3+maxPayload
- const methods=['camera','xrd','rings']
+ const analysis=typeof module==='undefined'?ProjectAnalysis:require('./project-methods')
+ const methods=['camera','xrd','rings',...analysis.methods]
  const clean=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max
  const id=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(value)
  const time=value=>typeof value==='string'&&value.length===24&&Number.isFinite(Date.parse(value))
@@ -124,6 +125,6 @@ const SampleProject=(()=>{
   if(offset!==file.size)throw Error('unexpected bytes')
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,maxFile}
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,maxFile,manifestLimit:limit,maxCollection}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject

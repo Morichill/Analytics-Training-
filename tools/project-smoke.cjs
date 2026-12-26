@@ -8,6 +8,7 @@ const SampleProject=require('../project')
 
 const pairs=Buffer.from('Эпидот\n[1 1 1] · контроль\n')
 const peaks=Buffer.from('25.281 37.800 48.049 53.891 55.060 62.688\r\n')
+const methods=['camera','xrd','rings','powder','pattern','spots','grains','blind','penta','gan','sic','tin','measure','petro','rbs','ion','transport','scan','lab']
 const hash=buffer=>createHash('sha256').update(buffer).digest('hex')
 const items=page=>page.locator('#projectResults details')
 const orig=(page,method)=>page.locator('#projectResults details[data-method='+method+']')
@@ -29,7 +30,7 @@ async function verifyBundle(archive){
  const {project,files}=await unpack(archive)
  assert.equal(project.version,2)
  assert.equal(project.name,'Контрольный образец № 1')
- assert.deepEqual(project.results.map(row=>row.method),['camera','xrd','rings'])
+ assert.deepEqual(project.results.map(row=>row.method),methods)
  const [camera,xrd,rings]=project.results
  assert.equal(camera.rows.length,12)
  assert(Math.abs(camera.rows[0][camera.columns.indexOf('estimated_length_mm')]-342.73)<.01)
@@ -38,7 +39,13 @@ async function verifyBundle(archive){
  assert.deepEqual(camera.files.map(link=>[link.name,link.hash]),[['исходные пары.txt',hash(pairs)]])
  assert.deepEqual(xrd.files.map(link=>[link.name,link.hash]),[['контроль.xy',hash(peaks)],['повтор.txt',hash(pairs)]])
  assert.equal(rings.files[0].name,'oxide.png')
- assert.equal(files.length,3)
+ assert.equal(files.length,6)
+ assert.equal(project.results.find(r=>r.method==='penta').rows[0][1],5)
+ assert(project.results.find(r=>r.method==='measure').rows.some(r=>r[0]==='particle'))
+ assert(project.results.find(r=>r.method==='measure').rows.some(r=>r[0]==='roi'))
+ assert(project.results.find(r=>r.method==='transport').rows.some(r=>r[0]==='track'))
+ assert(project.results.find(r=>r.method==='grains').rows.some(r=>r[4]==='double'))
+ assert(project.results.find(r=>r.method==='tin').rows.some(r=>r[0]==='conditional'||r[0]==='compatible'))
  for(const {meta,blob} of files)assert.equal(hash(Buffer.from(await blob.arrayBuffer())),meta.hash)
  return project
 }
@@ -74,11 +81,71 @@ async function verifyReplays(page,project){
   },result.method)
   assert.equal(await note.getAttribute('data-state'),'match',result.method+' '+await note.textContent())
   assert.equal(Number(await note.getAttribute('data-rows')),result.rows.length)
-  checks.push({method:result.method,rows:result.rows.length,maxDelta:Number(await note.getAttribute('data-delta'))})
+  const checked={method:result.method,rows:result.rows.length,maxDelta:Number(await note.getAttribute('data-delta'))}
+  if(result.method==='ion'){
+   checked.channels=Number(await note.getAttribute('data-cells'))
+   assert.equal(checked.channels,result.recipe.params.config.angles*result.recipe.params.config.bins)
+  }
+  checks.push(checked)
  }
  return checks
 }
 
+async function save(page,id){
+ const button=page.locator('#'+id)
+ await button.press('Enter')
+ await page.waitForFunction(id=>document.getElementById(id).nextElementSibling.textContent.includes('Контрольный образец'),id)
+}
+async function addOtherResults(page){
+ await page.locator('nav button').nth(2).click()
+ await page.locator('#material').selectOption('Au')
+ await save(page,'diffractionProject')
+ await page.locator('nav button').nth(3).click()
+ await page.locator('#demo').click()
+ await save(page,'diffractionProject')
+ await page.locator('nav button').nth(4).click()
+ await page.locator('#hex').click()
+ await save(page,'spotsProject')
+ await page.locator('#grainsNav').click()
+ await page.locator('#grainExample').selectOption('si-film-dd')
+ await page.waitForFunction(()=>!document.querySelector('#grainProject').disabled)
+ await save(page,'grainProject')
+ await page.locator('#blindNav').click()
+ await page.locator('#blindRun').click()
+ await save(page,'blindProject')
+ await page.locator('#blindStarSmall').click()
+ await page.waitForFunction(()=>!document.querySelector('#blindProject').disabled)
+ await save(page,'blindProject')
+ await page.locator('#ganNav').click()
+ await page.locator('#ganExample').selectOption('beo')
+ await save(page,'ganProject')
+ await page.locator('#sicNav').click()
+ await page.locator('#sic4Example').click()
+ await save(page,'sicProject')
+ await page.locator('#tinNav').click()
+ await save(page,'tinProject')
+ await page.locator('#measurementsNav').click()
+ await page.locator('#imAdd').click()
+ await page.locator('#imZ').fill('3')
+ await page.locator('#imAnalyze').click()
+ await save(page,'imProject')
+ await page.locator('#petroNav').click()
+ await save(page,'ptProject')
+ await page.locator('nav button').nth(5).click()
+ await save(page,'rbsProject')
+ await page.locator('#advanced').click()
+ await page.locator('#preset1500').click()
+ await save(page,'ionProject')
+ await page.locator('#simple').click()
+ await page.locator('#transport').click()
+ await save(page,'transportProject')
+ await page.locator('nav button').nth(0).click()
+ await page.locator('[data-key=XRD]').click()
+ await page.locator('#sample').selectOption({label:'Si'})
+ await save(page,'scanProject')
+ await page.locator('[data-key=APT]').click()
+ await save(page,'labProject')
+}
 async function checkProject(page,report,app){
  await page.evaluate(()=>localStorage.setItem('analytics-studio-projects-v1',JSON.stringify({
   active:'legacy-test',projects:[{format:'analytics-studio-sample',version:1,id:'legacy-test',name:'v1',
@@ -108,10 +175,11 @@ async function checkProject(page,report,app){
  await page.waitForFunction(()=>document.querySelector('#ringSource').textContent==='oxide.png'&&document.querySelector('#ringStatus').dataset.state==='fit')
  await page.locator('#ringProject').press('Enter')
  await page.waitForFunction(()=>document.querySelector('#ringProject + span').textContent.includes('Контрольный образец'))
+ await addOtherResults(page)
  await page.reload()
  await page.locator('#projectNav').click()
  await page.waitForFunction(id=>document.querySelector('#projectSelect').value===id,original)
- assert.equal(await items(page).count(),3)
+ assert.equal(await items(page).count(),methods.length)
  for(const [method,title] of [['camera','исходные пары.txt'],['xrd','повтор.txt']]){
   const detail=orig(page,method)
   await detail.locator('summary').press('Enter')
@@ -136,7 +204,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'sample.asproj'),archive)
   await fs.writeFile(path.join(report,'recalculation.json'),JSON.stringify(checks,null,2)+'\n')
   await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,
-   'Project replay offline: all three methods reproduced from saved inputs; original files and archive integrity passed.'].join('\n')+'\n')
+   'Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.'].join('\n')+'\n')
   await page.screenshot({path:path.join(report,'sample-project.png'),fullPage:true})
  }
  const {project:changed,files:originals}=await unpack(archive)
@@ -148,7 +216,7 @@ async function checkProject(page,report,app){
  await discrepant.locator('.project-replay').press('Enter')
  await page.waitForFunction(()=>document.querySelector('[data-method=camera] .project-replay-status')?.dataset.state==='different')
  assert.equal(Number(await discrepant.locator('.project-replay-status').getAttribute('data-delta')),1)
- console.log('Project replay offline: all three methods reproduced from saved inputs; original files and archive integrity passed.')
+ console.log('Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.')
 }
 
 module.exports=checkProject
@@ -159,9 +227,9 @@ module.exports.acceptTransfer=async(page,archive,app)=>{
  await importFile(page,bundleFile(archive),'saved')
  await page.reload()
  await page.locator('#projectNav').click()
- await page.waitForFunction(()=>document.querySelectorAll('#projectResults details').length===3)
+ await page.waitForFunction(count=>document.querySelectorAll('#projectResults details').length===count,methods.length)
  await verifyDownloads(page,project,app)
  const checks=await verifyReplays(page,project)
- console.log('Cross-host project replay: Windows x64 to Linux ARM64; all three saved results reproduced. '+JSON.stringify(checks))
+ console.log('Cross-host project replay: Windows x64 to Linux ARM64; all saved results reproduced. '+JSON.stringify(checks))
  return checks
 }

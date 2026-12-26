@@ -33,7 +33,15 @@ function measureUI(){
  const message=$('#imMessage'),slider=$('#imZ'),list=$('#imRegions')
  const fields=['x1','y1','x2','y2'].map(k=>$('#im'+k))
  let stack=[],z=0,w=0,h=0,frame,gray,paths=[],scale={factor:1,units:'px'},result=null
- let coords=[0,0,0,0],nextPoint=0,loading=0,roiLoading=0
+ let coords=[0,0,0,0],nextPoint=0,loading=0,roiLoading=0,particleParams=null
+ const project=projectCapture($('#imExport').parentElement,'imProject',()=>{
+  const frames=[...new Set([z,...paths.map(r=>r.z)])]
+  const grays=new Map(frames.map(i=>[i,i===z?gray:M.gray(stack[i].data.data)]))
+  const params={w,h,slice:z,name:stack[z].name.slice(0,240),coords,scale,frames,rois:paths,particles:particleParams}
+  const input=new File([...grays.values()],'measurement-grayscale.u8',{type:'application/octet-stream'})
+  return ProjectAnalysis.capture('measure',params.name,params,ProjectAnalysis.measure(params,grays,result),input)
+ },()=>stack[z]?.file)
+ project.disabled=false
  const status=s=>{message.textContent=s}
  const errors={
   load:'Выберите PNG, JPEG, WebP или BMP одинакового размера. Лимит 8 Мп на кадр и 32 Мп на стек.|Use equal-size PNG, JPEG, WebP or BMP images. Limit 8 MP per frame and 32 MP per stack.|请选择尺寸相同的 PNG、JPEG、WebP 或 BMP。单帧上限 800 万像素，图像栈上限 3200 万像素。',
@@ -50,7 +58,7 @@ function measureUI(){
  function showSlice(){
   frame=stack[z].data
   gray=M.gray(frame.data)
-  result=null
+  result=null;particleParams=null
   slider.value=z+1
   $('#imZLabel').value=(z+1)+' / '+stack.length+' · '+stack[z].name
   status('')
@@ -154,7 +162,7 @@ function measureUI(){
      const c=scratch.getContext('2d',{willReadFrequently:true})
      c.fillStyle='#000';c.fillRect(0,0,bitmap.width,bitmap.height)
      c.drawImage(bitmap,0,0)
-     images.push({name:file.name,data:c.getImageData(0,0,bitmap.width,bitmap.height)})
+     images.push({name:file.name,file,data:c.getImageData(0,0,bitmap.width,bitmap.height)})
     }finally{bitmap.close()}
    }
    if(token===loading&&canvas.isConnected){roiLoading++;loadStack(images)}
@@ -181,10 +189,11 @@ function measureUI(){
  $('#imAnalyze').onclick=()=>{
   const threshold=+$('#imThreshold').value,min=+$('#imMin').value
   if($('#imThreshold').value===''||!Number.isInteger(threshold)||threshold<0||threshold>255||!Number.isInteger(min)||min<1)return status(uploadText('threshold'))
-  result=M.particles(gray,w,h,threshold,min,$('#imDark').checked)
+  particleParams={threshold,min,dark:$('#imDark').checked}
+  result=M.particles(gray,w,h,threshold,min,particleParams.dark)
   status('');redraw()
  }
- $('#imClearMask').onclick=()=>{result=null;redraw()}
+ $('#imClearMask').onclick=()=>{result=null;particleParams=null;redraw()}
  $('#imAdd').onclick=()=>{
   if(paths.length>=500)return status('ROI ≤ 500')
   const name=$('#imName').value.trim()||'ROI '+(paths.length+1)

@@ -32,7 +32,12 @@ function sicUI(){
  const canvas=$('#sicChart'),c=canvas.getContext('2d')
  const mode=$('#sicMode'),wave=$('#sicWave'),viewDirection=$('#sicDirection'),phase=$('#sicPhase')
  const status=$('#sicStatus')
- let data={},observed=[]
+ let data={},observed=[],matchedTolerance=.18
+ const params=()=>({mode:mode.value,wave:+wave.value,direction:viewDirection.value,observed,tolerance:matchedTolerance})
+ const project=projectCapture($('#sicExport').parentElement,'sicProject',()=>{
+  const p=params()
+  return ProjectAnalysis.capture('sic','SiC · '+p.mode.toUpperCase(),p,ProjectAnalysis.sic(p,data))
+ })
  const numeric=(n,d=3)=>n.toFixed(d)
  const hkl=row=>row.indices.map(x=>'('+x.join(' ')+')').join(' ')
  function axes(){
@@ -84,7 +89,8 @@ function sicUI(){
  function update(){
   const isXrd=mode.value==='xrd'
   $('#sicRadiation').hidden=!isXrd;$('#sicZone').hidden=isXrd;$('#sicFocusLabel').hidden=!isXrd
-  data=Object.fromEntries(names.map(name=>[name,isXrd?S.powder(name,+wave.value,min,max):S.pattern(name,viewDirection.value)]))
+  data=ProjectAnalysis.sicData(params(),names)
+  project.disabled=!names.some(name=>data[name].length)
   canvas.setAttribute('aria-label',isXrd?T('Сравнительная диаграмма XRD|XRD comparison chart|XRD 对比图'):T('Сравнение электронограмм TEM|TEM diffraction comparison|TEM 电子衍射对比'))
   axes()
   if(isXrd)xrd()
@@ -109,9 +115,8 @@ function sicUI(){
    observed=[];$('#sicMatches').replaceChildren();update()
    status.textContent=T('Укажите 1–30 разных пиков в пределах 20–90° и допуск от 0,01 до 1°.|Enter 1–30 distinct peaks in 20–90° and a tolerance from 0.01 to 1°.|请输入 20–90° 内的 1–30 个不同峰位，容差为 0.01–1°。');return
   }
-  observed=parsed;mode.value='xrd';update()
-  const scored=names.map(name=>({name,...S.match(observed,data[name].filter(r=>r.relative>=.3),tolerance)}))
-  scored.sort((a,b)=>b.count-a.count||(a.rms??Infinity)-(b.rms??Infinity))
+  observed=parsed;matchedTolerance=tolerance;mode.value='xrd';update()
+  const scored=ProjectAnalysis.sicScores(params(),data)
   const winners=scored.filter(r=>r.count===observed.length)
   status.textContent=winners.length===1?
    T('Все введённые пики совместимы с одним из трёх расчётных спектров.|All entered peaks fit one of the three calculated patterns.|所有输入峰位与三种计算图谱中的一种相符。'):

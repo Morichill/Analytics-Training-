@@ -36,6 +36,11 @@ function petroUI(){
  const savedKey='studio.petro.UTSC27.1'
  const original=()=>({A:[2000,2500],B:[3000,2500]})
  let props=original(),frames=null,index=0,pending=0,marks=[]
+ const project=projectCapture($('#ptExport').parentElement,'ptProject',()=>{
+  const params={a:props.A,b:props.B,frame:index,marks}
+  return ProjectAnalysis.capture('petro','UTSC27 / 1',params,ProjectAnalysis.petro(params))
+ })
+ project.disabled=false
  try{marks=P.readMarks(JSON.parse(localStorage.getItem(savedKey)))}catch{}
  const camera=()=>({x:+$('#ptX').value,y:+$('#ptY').value,zoom:+$('#ptZoom').value})
  function fields(){

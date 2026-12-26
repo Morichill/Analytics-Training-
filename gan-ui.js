@@ -26,6 +26,11 @@ function ganUI(){
  const canvas=$('#ganPlot'),ctx=canvas.getContext('2d')
  canvas.setAttribute('aria-label',T('Оцифрованные пятна GaN|Digitized GaN reflections|GaN 数字化反射'))
  let sample,fit,exampleId
+ const project=projectCapture($('#ganCsv').parentElement,'ganProject',()=>{
+  const params={example:exampleId,fields:inputIds.map(fieldValue)}
+  return ProjectAnalysis.capture('gan',sample.source,params,ProjectAnalysis.gan(params,fit))
+ })
+ const inputIds=['ganDirection','ganCompare','ganPlaneA','ganPlaneB']
  const fieldValue=id=>$('#'+id).value
  const code={
   format:T('Введите целые индексы по указанному формату.|Enter integer indices in the indicated format.|请按所示格式输入整数指数。'),
@@ -50,6 +55,7 @@ function ganUI(){
   ctx.strokeStyle='#46617b';ctx.strokeRect(320+(cx-w/2)*scale-10,205+(cy-h/2)*scale-10,20,20)
  }
  function update(){
+  project.disabled=inputIds.some(id=>fieldValue(id).length>256)
   const axis=G.parse(fieldValue('ganDirection')),other=G.parse(fieldValue('ganCompare'))
   const check=axis.error||other.error?null:G.compare(axis.three,other.three)
   const badges=[axis,other].map(a=>a.error?'<p>'+code[a.error]+'</p>':'<p><strong>'+

@@ -20,6 +20,6 @@ const {acceptTransfer}=require('./project-smoke.cjs')
   await fs.writeFile('project-transfer/recalculation.json',JSON.stringify(checks,null,2)+'\n')
   await page.screenshot({path:'project-transfer/received-project.png',fullPage:true})
   await fs.writeFile('project-transfer/result.txt','Windows x64 → Linux ARM64 · '+await page.locator('header .version').textContent()+
-   '\nOffline import in a new Electron profile. Source bytes, SHA-256, result links and all three recalculations verified.\n')
+   '\nOffline import in a new Electron profile. Source bytes, SHA-256, result links and all recalculations verified.\n')
  }finally{await app.close()}
 })().catch(error=>{console.error(error);process.exit(1)})

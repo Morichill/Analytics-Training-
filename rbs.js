@@ -60,16 +60,19 @@ function rbsUI(){
  right.innerHTML='<h2>'+t('Как читать спектр|Reading the spectrum|读谱')+'</h2><p>'+t('При упругом столкновении ион сохраняет долю K энергии. Чем тяжелее ядро, тем выше энергия поверхностного края при одинаковом угле. Потери на пути внутрь и обратно сдвигают сигнал глубинных атомов влево.|An elastic collision retains a fraction K of the ion energy. A heavier nucleus gives a higher surface edge at the same angle. Energy lost on the inward and return paths shifts deeper signals left.|弹性碰撞后离子保留能量的比例为 K。散射角相同时，较重原子核对应较高的表面边能量。入射和出射路径上的能量损失使深层信号向左移动。')+'</p><h3>E = K E₀ − (K + sec β) Σ Sᵢdᵢ</h3><p>β = 180° − θ</p><p>'+t('Модель учебная. Нормальное падение, однократное рассеяние, массы приближены массовыми числами. Задайте постоянное торможение S для каждого слоя. Значения по умолчанию условные. Вес пропорционален атомной доле и Z² при равной атомной плотности. Ширина детектора задана на полувысоте.|Teaching model. Normal incidence, single scattering and approximate mass numbers. Supply constant stopping S for each layer. Defaults are illustrative. Weights scale with atomic fraction and Z² at equal atomic density. FWHM sets detector broadening.|教学模型采用法向入射、单次散射及近似质量数。请为各层指定恒定阻止本领 S，默认值仅供演示。假设原子密度相同，权重与原子分数和 Z² 成正比。半高全宽表示探测器展宽。')+'</p><h3>'+t('Задание|Exercise|练习')+'</h3><p>'+t('Удвойте толщину GaN. Сравните сдвиг края Si и положение края Ga. Затем поменяйте слои местами.|Double the GaN thickness. Compare the Si edge shift with the Ga edge. Then swap layers.|将 GaN 厚度加倍。比较 Si 和 Ga 边的移动，然后交换层序。')+'</p>'
  view.innerHTML='<h2>'+t('Резерфордовское обратное рассеяние|Rutherford backscattering|卢瑟福背散射')+'</h2><p id="stack"></p><canvas width="900" height="490"></canvas><div class="row"><strong>E (keV)</strong><span id="probe"></span><button id="csv">↓ CSV</button></div><div id="edges"></div><p>'+t('Вертикальная ось — относительный выход от 0 до 100. Энергии границ даны до уширения. Не используйте для количественного анализа.|Vertical axis shows relative yield from 0 to 100. Edges precede broadening. Not for quantitative analysis.|纵轴为相对产额（0 至 100）。表中能量未展宽。请勿用于定量分析。')+'</p><p>RBS · PowerMEIS / UFRGS · tars.if.ufrgs.br</p>'
  const val=id=>+$('#'+id).value
- let result
+ let result,params
+ const project=projectCapture($('#csv').parentElement,'rbsProject',()=>result&&
+  ProjectAnalysis.capture('rbs',$('#stack').textContent,params,ProjectAnalysis.rbs(params,result)))
  function draw(){
   const layers=[0,1].map(i=>{
    const name=$('#layer'+i).value
    $('#ratio'+i).parentElement.style.display=name.endsWith('x')?'':'none'
    return {name,x:val('ratio'+i),depth:val('depth'+i),stop:val('stop'+i)}
   })
-  result=RBS.spectrum({layers,E:val('energy'),angle:val('angle'),fwhm:val('width'),beam:$('#ion').selectedIndex?1:4})
+  params={layers,E:val('energy'),angle:val('angle'),fwhm:val('width'),beam:$('#ion').selectedIndex?1:4}
+  result=RBS.spectrum(params)
   $('#stack').textContent=layers.map(l=>l.name.replace('x',l.x)+' · '+l.depth+' nm').join(' → ')
-  $('#probe').textContent='';$('#csv').disabled=!result
+  $('#probe').textContent='';project.disabled=$('#csv').disabled=!result
   plot(result?.points||[],0,result?val('energy'):0,true)
   if(!result){$('#edges').textContent=t('Проверьте параметры. E₀ 100–10000, θ 100–180°, FWHM 1–200, d 0–5000, 0 < S ≤ 10, 0 < x ≤ 2. При больших потерях уменьшите толщину.|Check E₀ 100–10000, θ 100–180°, FWHM 1–200, d 0–5000, 0 < S ≤ 10, 0 < x ≤ 2. For excessive loss reduce thickness.|检查 E₀ 100–10000、θ 100–180°、FWHM 1–200、d 0–5000、0 < S ≤ 10、0 < x ≤ 2。能损过大时请降低厚度。');return}
   const ctx=$('canvas').getContext('2d')

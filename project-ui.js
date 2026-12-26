@@ -1,7 +1,23 @@
 const projectMethods={
  camera:'Калибровка XRD–TEM|XRD–TEM calibration|XRD–TEM 标定',
  xrd:'Фазы TiOₓ · XRD|TiOₓ phases · XRD|TiOₓ 物相 · XRD',
- rings:'Кольца TEM|TEM rings|TEM 衍射环'
+ rings:'Кольца TEM|TEM rings|TEM 衍射环',
+ powder:'Расчёт линий XRD и TEM|XRD and TEM line calculation|XRD 和 TEM 衍射线计算',
+ pattern:'Поиск фазы по линиям|Phase search by lines|按衍射线检索物相',
+ spots:'Монокристалл TEM|Single-crystal TEM|单晶 TEM',
+ grains:'Два зерна TEM|Two TEM grains|TEM 双晶粒',
+ blind:'Неизвестная фаза TEM|Unknown TEM phase|TEM 未知物相',
+ penta:'Пять доменов Au Σ3|Five Au Σ3 domains|Au Σ3 五晶畴',
+ gan:'Оси зоны GaN|GaN zone axes|GaN 晶带轴',
+ sic:'Политипы SiC|SiC polytypes|SiC 多型',
+ tin:'EDS и XRD · TiNₓ|EDS and XRD · TiNₓ|EDS 和 XRD · TiNₓ',
+ measure:'Измерения изображений|Image measurements|图像测量',
+ petro:'Петрография|Petrography|岩相学',
+ rbs:'RBS · Два слоя|RBS · Two layers|RBS · 双层',
+ ion:'RBS · Многослойная мишень|RBS · Multilayer target|RBS · 多层靶',
+ transport:'RBS · Связанные траектории|RBS · Connected trajectories|RBS · 关联轨迹',
+ scan:'Сканирование XRD|XRD scan|XRD 扫描',
+ lab:'Учебный расчёт|Teaching calculation|教学计算'
 }
 function projectId(){return globalThis.crypto.randomUUID()}
 function projectReplace(state,project){
@@ -23,19 +39,26 @@ function projectCapture(container,id,capture,original=()=>null){
  let saving=false
  button.onclick=async()=>{
   if(saving)return
-  const captured=capture()
-  if(!captured)return
-  const {inputFile,...snapshot}=captured
-  const input=original()
   saving=true;button.setAttribute('aria-busy','true')
   try{
+   const input=original(),capturePending=capture(),statePending=ProjectStore.read()
+   const [captured,state]=await Promise.all([capturePending,statePending])
+   if(!captured)return
+   const {inputFile,evidenceFile,...entry}=captured
+   const snapshot=structuredClone(entry)
    const now=new Date().toISOString(),appVersion=$('.version').textContent
-   const target=(await ProjectStore.read()).active
+   const target=state.active
    const files=input?[await SampleProject.prepare(input)]:[]
    if(inputFile){
     const prepared=inputFile===input?files[0]:await SampleProject.prepare(inputFile)
     if(inputFile!==input)files.push(prepared)
-    snapshot.recipe={...snapshot.recipe,hash:prepared.meta.hash}
+    if(ProjectAnalysis.usesFile(snapshot.method)||['rings','xrd'].includes(snapshot.method))
+     snapshot.recipe={...snapshot.recipe,hash:prepared.meta.hash}
+   }
+   if(evidenceFile){
+    const prepared=await SampleProject.prepare(evidenceFile)
+    files.push(prepared)
+    snapshot.recipe.expectedHash=prepared.meta.hash
    }
    let projectName
    await ProjectStore.change(state=>{
@@ -77,8 +100,9 @@ function appendReplay(container,entry){
    note.dataset.state=result.state
    note.dataset.rows=result.rows
    note.dataset.delta=result.maxDelta??''
+   note.dataset.cells=result.cells??''
    if(result.state==='match')note.textContent=t('Результат совпал. Проверено строк|Result matched. Rows checked|结果一致。核对行数')+' · '+result.rows+
-    ' · Δmax '+result.maxDelta.toExponential(2)
+    (result.cells?' · '+t('Каналы карты|Map channels|能量角度图通道')+' '+result.cells:'')+' · Δmax '+result.maxDelta.toExponential(2)
    else if(result.state==='shape')note.textContent=t('Число строк или столбцы изменились.|The row count or columns changed.|行数或列已更改。')+' '+entry.rows.length+' → '+result.rows
    else{
     const {line,column,saved,computed}=result.first
@@ -102,7 +126,7 @@ function projectUI(){
    '<input id="projectImport" type="file" accept=".asproj,.json,application/json,application/octet-stream"></label>'+
   '<button id="projectExport">'+t('Экспорт проекта|Export project|导出项目')+'</button>'+
   '<p id="projectStatus" role="status"></p>'
- right.innerHTML='<p>'+t('Добавляйте измерения из калибровки XRD–TEM, фаз TiOₓ и колец TEM. Прикрепите исходные файлы к результатам, чтобы перенести их вместе с проектом.|Add measurements from XRD–TEM calibration, TiOₓ phases and TEM rings. Attach original files to results to transfer them with the project.|可从 XRD–TEM 标定、TiOₓ 物相和 TEM 衍射环添加测量。将原始文件附加到结果可随项目传输。')+'</p>'
+ right.innerHTML='<p>'+t('Сохраняйте результаты из инструментов анализа, затем экспортируйте проект вместе с исходниками и параметрами расчёта.|Save results from the analysis tools, then export the project with its inputs and calculation settings.|保存分析工具中的结果，再将项目连同原始数据和计算参数一并导出。')+'</p>'
  view.innerHTML='<h2 id="projectTitle"></h2><div id="projectResults"></div>'
  const select=$('#projectSelect'),name=$('#projectName'),message=$('#projectStatus'),items=$('#projectResults')
  const rename=$('#projectRename'),download=$('#projectExport'),picker=$('#projectImport')

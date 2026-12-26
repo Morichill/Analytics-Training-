@@ -71,6 +71,8 @@ function scan(){
  const base=samples.length
  samples.push(...films.map(k=>t('Модель|Model|模型')+' · '+(k==='TiN'?'TiNₓ (x ≈ 1)':k)))
  view.innerHTML='<h2>MyScope · XRD</h2><select id="sample">'+options(samples,'Si')+'</select><canvas width="900" height="490"></canvas>'+number('lo','2θ min (°)',5)+number('hi','2θ max (°)',80)
+ let snapshot
+ const project=projectCapture(view,'scanProject',()=>snapshot)
  function update(){
  let low=+$('#lo').value,high=+$('#hi').value
  let selected=films[$('#sample').selectedIndex-base]
@@ -78,12 +80,10 @@ function scan(){
  host.hidden=!selected
  if(selected){
   if(current!==selected){fault=false;current=selected;$('#strain').value=0;$('#mismatch').checked=false;$('#answer').textContent=''}
-  const strain=+$('#strain').value/100
-  const factor=1+strain
-  let lines=reflections(selected,1.5406,200,500).map(r=>{
-   const d=r.d*factor
-   return {...r,d,angle:360/Math.PI*Math.asin(1.5406/(2*d)),radius:500*Math.tan(2*Math.asin(wavelength(200)/(2*d)))}
-  }).filter(r=>r.angle>=low&&r.angle<=high)
+  const params={material:selected,sample:null,strain:+$('#strain').value,fault,low,high}
+  const lines=ProjectAnalysis.scanLines(params)
+  snapshot=ProjectAnalysis.capture('scan',selected,params,ProjectAnalysis.scan(params))
+  project.disabled=!snapshot
   plot(lines.map(r=>[r.angle,1,r.hkl]),low,high,false)
   $('#strainout').textContent=$('#strain').value+' %'
   $('#pairedRows').innerHTML='<tr><th>h k l</th><th>2θ (°)</th><th>R (mm)</th></tr>'+lines.map(r=>'<tr><td>'+r.hkl+'</td><td>'+r.angle.toFixed(3)+'</td><td>'+(r.radius*(fault?1.05:1)).toFixed(4)+'</td></tr>').join('')
@@ -97,8 +97,12 @@ function scan(){
   return
  }
  current=null
- let data=x_data.map((x,i)=>[x,y_data[$('#sample').selectedIndex][i]?.[0]]).filter(([x,y])=>x>=low&&x<=high&&isFinite(y))
- plot(data,low,high,true)
+ const sample=$('#sample').selectedIndex
+ const params={material:null,sample,strain:0,fault:false,low,high}
+ const data=ProjectAnalysis.scan(params)
+ snapshot=ProjectAnalysis.capture('scan',samples[sample],params,data)
+ project.disabled=!snapshot
+ plot(data.rows,low,high,true)
  }
  let current=null,fault=false
  view.insertAdjacentHTML('beforeend','<div id="paired" hidden><h3>'+t('Один образец · два прибора|One sample · two instruments|同一样品 · 两台仪器')+'</h3><p>'+t('Расчётные положения линий без интенсивностей. Cu Kα 1,5406 Å. Проверьте согласованность XRD и TEM при 200 кВ и L = 500 мм. Новое задание может содержать ошибку длины камеры. Ползунок меняет решётку изотропно, состав x не определяется.|Calculated positions only. Cu Kα 1.5406 Å. Check XRD against TEM at 200 kV and L = 500 mm. A new task may have a camera length error. Isotropic strain does not determine composition x.|仅模拟谱线位置。Cu Kα 1.5406 Å。检查 XRD 与 200 kV、L = 500 mm 下的 TEM 是否一致。新题可能含相机长度误差。各向同性应变不能确定组分 x。')+'</p><label>Δa/a<input type="range" min="-2" max="2" step="0.05" value="0" id="strain"><output id="strainout"></output></label><button id="randomize">'+t('Новое задание|New challenge|新题')+'</button><label><input id="mismatch" type="checkbox">'+t('Длина камеры неверна|Camera length is wrong|相机长度有误')+'</label><button id="reveal">'+t('Проверить|Check|检查')+'</button><strong id="answer"></strong><table id="pairedRows"></table></div>')
@@ -149,7 +153,8 @@ function diffraction(){
   details.scrollIntoView({block:'start'})
   details.querySelector('summary').focus()
  }
- let canvas=$('canvas'),img,marks=[],originalPattern,correctedPattern,uploadId=0
+ let canvas=$('canvas'),img,marks=[],originalPattern,correctedPattern,uploadId=0,originalFile,snapshot
+ const project=projectCapture(view,'diffractionProject',()=>snapshot,()=>originalFile)
  function measure(){
  if(!img)return
  let ctx=canvas.getContext('2d')
@@ -177,11 +182,17 @@ function diffraction(){
  let ok=p.every(x=>x>0&&Number.isFinite(x))
  if(page===2){
  let rows=ok?reflections(mat,...p).filter(r=>isFinite(r[mode])):[]
+ const params={material:mat,mode,lambda:p[0],kv:p[1],L:p[2]}
+ snapshot=ProjectAnalysis.capture('powder',mat+' · '+(xrd?'XRD':'TEM'),params,ProjectAnalysis.powder(params,rows))
+ project.disabled=!snapshot
  plot(rows.map(r=>[r[mode],1,r.hkl]),0,xrd?180:Math.max(...rows.map(r=>r.radius))*1.05,false)
  $('#table').innerHTML='<table><tr><th>h k l</th><th>d (Å)</th><th>'+unit+'</th></tr>'+rows.map(r=>'<tr><td>'+r.hkl+'</td><td>'+r.d.toFixed(4)+'</td><td>'+r[mode].toFixed(3)+'</td></tr>').join('')+'</table>'
  }else{
  let points=$('#manual').value.trim().split(/[;\s]+/).map(x=>Number(x.replace(',','.'))).filter(x=>x>0)
- let hits=ok?rank(points,mode,p,+$('#tol').value):[]
+ const params={observed:points.filter(Number.isFinite),mode,lambda:p[0],kv:p[1],L:p[2],tolerance:+$('#tol').value}
+ let hits=ok?rank(params.observed,mode,p,params.tolerance):[]
+ snapshot=ProjectAnalysis.capture('pattern',originalFile?.name||(xrd?'XRD':'TEM'),params,ProjectAnalysis.pattern(params,hits))
+ project.disabled=!snapshot
  $('#results').innerHTML=hits.slice(0,8).map(x=>'<button data-m="'+x.name+'">'+x.name+' · '+x.count+'/'+points.length+' · '+x.error.toFixed(2)+'%</button>').join('')||'—'
  $('#results').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#material').value=b.dataset.m;mat=b.dataset.m;update()})
  }
@@ -204,6 +215,7 @@ function diffraction(){
  $('#threshold').onchange=analyze
  $('#demo').onclick=()=>{
   ++uploadId
+  originalFile=null
   if(!xrd)setAzimuth(null)
   let src=document.createElement('canvas'),c=src.getContext('2d')
   src.width=1080;src.height=650
@@ -244,7 +256,7 @@ function diffraction(){
   try{
    await im.decode()
    if(id!==uploadId||!canvas.isConnected)return
-   originalPattern=im
+   originalPattern=im;originalFile=file
    if(!xrd)setAzimuth(TEMAzimuth.fromImage(im))
    img=xrd?im:correctedPattern||im
    canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;canvas.hidden=false;analyze()
@@ -277,34 +289,36 @@ function experiment(){
  let block=document.createElement('div')
  block.innerHTML='<h3>'+t('Учебная модель|Teaching model|教学模型')+'</h3><canvas width="500" height="270"></canvas>'+[0,4].map(i=>'<label>'+units[i]+'<input type="range" min="'+units[i+1]+'" max="'+units[i+2]+'" step="'+(units[i]==='NA'?.01:1)+'" value="'+units[i+3]+'"><output></output></label>').join('')+'<p></p>'
  right.append(block)
- let ctx=block.querySelector('canvas').getContext('2d'),inputs=[...block.querySelectorAll('input')]
+ let ctx=block.querySelector('canvas').getContext('2d'),inputs=[...block.querySelectorAll('input')],snapshot
+ const project=projectCapture(block,'labProject',()=>snapshot)
  function draw(){
  let [u,l]=inputs.map(i=>+i.value)
+ const params={method,u,l},result=ProjectAnalysis.lab(params),rows=result.rows
+ snapshot=ProjectAnalysis.capture('lab',method,params,result)
+ project.disabled=!snapshot
  inputs.forEach(i=>i.nextSibling.value=i.value)
  ctx.fillStyle='#0b1c38';ctx.fillRect(0,0,500,270)
  ctx.strokeStyle='#50e6db';ctx.fillStyle='#50e6db';ctx.lineWidth=3;ctx.font='20px Segoe UI'
  let note=''
  if(method==='TEM'){
- let lines=reflections('Si',1.5406,u,l)
- for(let {radius} of lines){
+ for(const [,radius] of rows){
  ctx.beginPath();ctx.arc(250,135,radius*10,0,2*Math.PI);ctx.stroke()
  }
- note='Si · 10 px/mm · R₁₁₁ = '+lines[0].radius.toFixed(2)+' mm'
+ note='Si · 10 px/mm · R₁₁₁ = '+rows[0][1].toFixed(2)+' mm'
  }else if(method==='APT'){
- for(let [i,m] of [12,16,27,28,56].entries()){
- let ns=l*1e6*Math.sqrt(m*1.66054e-27/(2*1.60218e-19*u*1000))
+ for(const [i,[m,ns]] of rows.entries()){
  let x=25+ns*.18
  ctx.fillRect(x,50+i*25,3,185-i*25);ctx.fillText(m,x-9,43+i*25)
- if(m===56)note='⁵⁶Fe⁺ · t = L√(m/2eU) = '+ns.toFixed(1)+' ns'
+ if(m==='56')note='⁵⁶Fe⁺ · t = L√(m/2eU) = '+ns.toFixed(1)+' ns'
  }
  ctx.fillText('m/z (u/e) · 1 px ≈ 5.56 ns',15,260)
  }else if(method==='FIB'){
- let ions=u*l*1e-12/1.60218e-19,depth=ions*2/5e10
+ const depth=rows[0][1]
  ctx.fillStyle='#6383ac';ctx.fillRect(0,55,500,215);ctx.fillStyle='#0b1c38';ctx.fillRect(150,55,200,Math.min(215,depth*5))
  ctx.fillStyle='#50e6db';ctx.fillRect(246,0,8,Math.min(270,55+depth*5))
  note=t('Si, площадь 1 мкм², условный выход 2 атома/ион. Глубина|Si, area 1 µm², assumed yield 2 atoms/ion. Depth|硅，面积 1 µm²，假设产额为每离子 2 个原子。深度')+' ≈ '+depth.toFixed(3)+' µm · 5 px/µm'
  }else{
- let d=.61*l/u
+ const d=rows[0][1]
  for(let x of [190,310]){
  let g=ctx.createRadialGradient(x,135,0,x,135,d*.32);g.addColorStop(0,'#83ffbd');g.addColorStop(1,'#10ed7700')
  ctx.fillStyle=g;ctx.fillRect(0,0,500,270)
