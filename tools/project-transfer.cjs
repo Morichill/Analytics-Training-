@@ -15,8 +15,10 @@ const {acceptTransfer}=require('./project-smoke.cjs')
   const page=await app.firstWindow()
   await page.context().setOffline(true)
   await page.reload()
-  const {batch,mixed,comparison,savedAutomatic,automatic}=await acceptTransfer(page,await fs.readFile(archive),await fs.readFile(mixedArchive),app)
   const sourceDir=path.dirname(archive)
+  const template=await fs.readFile(path.join(sourceDir,'tolerances.json'),'utf8')
+  const {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate}=await acceptTransfer(page,
+   await fs.readFile(archive),await fs.readFile(mixedArchive),app,template)
   for(const [received,name] of [[batch,'recalculation.json'],[mixed,'differences.json']]){
    const sent=JSON.parse(await fs.readFile(path.join(sourceDir,name),'utf8'))
    assert.deepEqual(received.summary,sent.summary)
@@ -33,8 +35,9 @@ const {acceptTransfer}=require('./project-smoke.cjs')
   await fs.writeFile('project-transfer/differences.json',JSON.stringify(mixed,null,2)+'\n')
   await fs.writeFile('project-transfer/history-comparison.json',JSON.stringify(comparison,null,2)+'\n')
   await fs.writeFile('project-transfer/reference-comparison.json',JSON.stringify(automatic,null,2)+'\n')
+  await fs.writeFile('project-transfer/tolerances.json',receivedTemplate)
   await page.screenshot({path:'project-transfer/received-project.png',fullPage:true})
   await fs.writeFile('project-transfer/result.txt','Windows x64 → Linux ARM64 · '+await page.locator('header .version').textContent()+
-   '\nOffline import in a new Electron profile. The pinned reference, asymmetric range tolerances, signed exceedances, saved snapshots and original checksums were verified.\n')
+   '\nOffline import in a new Electron profile. The imported tolerance template re-exported identically with both directional limits. The pinned reference, signed exceedances, saved snapshots and original checksums were verified.\n')
  }finally{await app.close()}
 })().catch(error=>{console.error(error);process.exit(1)})

@@ -90,6 +90,10 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined}
   })
  }
+ function setReferenceProfile(projectId,profile){
+  return updateProject(projectId,project=>({...project,version:SampleProject.currentVersion,
+   referenceTolerances:Object.keys(profile).length?profile:undefined}))
+ }
  function setReferenceTolerance(projectId,method,column,value){
   return updateTolerance(projectId,method,(previous,defaults)=>{
    if(!column)return {...previous,...(value??defaults)}
@@ -119,5 +123,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReference,setReferenceTolerance,setReferenceRanges}
+ return {read,change,file,appendRun,setReference,setReferenceProfile,setReferenceTolerance,setReferenceRanges}
 })()

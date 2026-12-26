@@ -210,6 +210,9 @@ function projectAudit(root,onSaved){
  const toleranceForm=byId('projectToleranceForm'),toleranceStatus=byId('projectToleranceStatus')
  const toleranceReset=byId('projectToleranceReset'),toleranceSave=byId('projectToleranceSave')
  const toleranceWrap=byId('projectReferenceToleranceReport')
+ const templateExport=byId('projectTemplateExport'),templateInput=byId('projectTemplateInput')
+ const templateApply=byId('projectTemplateApply'),templateStatus=byId('projectTemplateStatus')
+ let templateRead=0,pendingTemplate
  const rangePanel=byId('projectToleranceRanges'),rangeForm=byId('projectRangeForm')
  const rangePick=byId('projectRangePick'),rangeUnit=byId('projectRangeUnit'),rangeLimitUnit=byId('projectRangeLimitUnit')
  const rangeMin=byId('projectRangeMin'),rangeMax=byId('projectRangeMax')
@@ -264,7 +267,7 @@ function projectAudit(root,onSaved){
    }
   }
  }
- const showTolerance=(state='')=>{
+ const showTolerance=()=>{
   const methodKey=method.value,available=ProjectUnits.columns(methodKey),selectedColumn=column.value
   column.replaceChildren(new Option(t('Вся методика|Method default|方法默认值'),''),...available.map(spec=>
    new Option(spec.id+' ('+spec.unit+')',spec.id)))
@@ -280,6 +283,9 @@ function projectAudit(root,onSaved){
   inheritance.textContent=spec?(override?t('Собственный допуск столбца|Column override|列专用容差'):
    t('Применяется общий допуск методики|Inherits the method default|沿用方法默认容差')):''
   showRanges()
+  showToleranceStatus('')
+ }
+ function showToleranceStatus(state){
   toleranceStatus.dataset.state=state
   toleranceStatus.textContent=state==='saved'?t('Допуск сохранён.|Tolerance saved.|容差已保存。'):state==='error'?
    t('Допуск не сохранён.|Tolerance could not be saved.|无法保存容差。'):''
@@ -342,26 +348,22 @@ function projectAudit(root,onSaved){
   if(rangePick.value==='')rules.push(rule)
   else rules[+rangePick.value]=rule
   if(!ProjectReference.validColumnRanges(method.value,column.value,rules)){showRangeStatus('invalid');return}
-  saveTolerance(()=>ProjectStore.setReferenceRanges(project.id,method.value,column.value,rules),true)
+  saveTolerance(()=>ProjectStore.setReferenceRanges(project.id,method.value,column.value,rules),showRangeStatus)
  }
  rangeDelete.onclick=()=>{
   const rules=edits().filter((_,i)=>i!==+rangePick.value)
-  saveTolerance(()=>ProjectStore.setReferenceRanges(project.id,method.value,column.value,rules),true)
+  saveTolerance(()=>ProjectStore.setReferenceRanges(project.id,method.value,column.value,rules),showRangeStatus)
  }
- async function saveTolerance(change,isRange=false){
+ async function saveTolerance(change,showStatus=showToleranceStatus){
   if(!project||settingReference||run.hasAttribute('aria-busy'))return
   const ticket=generation
   settingReference=true;run.disabled=true;updateControls()
   try{
    const updated=await change()
    if(!root.isConnected||ticket!==generation)return
-   project=updated;onSaved(updated);showTolerance(isRange?'':'saved')
-   if(isRange)showRangeStatus('saved')
+   project=updated;onSaved(updated);showTolerance();showStatus('saved')
   }catch{
-   if(root.isConnected&&ticket===generation){
-    if(isRange)showRangeStatus('error')
-    else showTolerance('error')
-   }
+   if(root.isConnected&&ticket===generation)showStatus('error')
   }finally{
    if(root.isConnected&&ticket===generation){
     settingReference=false;run.disabled=!project?.results.length;updateControls()
@@ -383,9 +385,51 @@ function projectAudit(root,onSaved){
   if(ProjectReference.validTolerance(value))saveTolerance(()=>ProjectStore.setReferenceTolerance(project.id,method.value,column.value,value))
  }
  toleranceReset.onclick=()=>saveTolerance(()=>ProjectStore.setReferenceTolerance(project.id,method.value,column.value,null))
+ function showTemplateStatus(state='',name=''){
+  const messages={
+   ready:'Файл проверен. Применение заменит все допуски этого проекта.|File validated. Applying the template replaces all tolerances in this project.|文件已验证。应用模板将替换此项目的全部容差。',
+   saved:'Шаблон применён.|Template applied.|模板已应用。',
+   invalid:'Неверный шаблон допусков или неподдерживаемая версия.|Invalid tolerance template or unsupported version.|容差模板无效或版本不受支持。',
+   size:'Шаблон превышает допустимый размер.|The template exceeds the size limit.|模板超过大小限制。',
+   error:'Не удалось применить шаблон.|Could not apply the template.|无法应用模板。',
+   export_error:'Не удалось экспортировать шаблон.|Could not export the template.|无法导出模板。'
+  }
+  templateStatus.dataset.state=state
+  templateStatus.textContent=(name?name+' · ':'')+(messages[state]?t(messages[state]):'')
+ }
+ templateExport.onclick=()=>{
+  if(!project)return
+  try{
+   saveProjectFile(SampleProject.packToleranceTemplate(project.referenceTolerances),'analytics-studio-tolerances.json')
+  }catch(error){showTemplateStatus(error.message==='size'?'size':'export_error')}
+ }
+ templateInput.onchange=async()=>{
+  const file=templateInput.files[0],ticket=++templateRead
+  templateInput.value=''
+  pendingTemplate=undefined;showTemplateStatus();updateControls()
+  if(!file||!project)return
+  const current=()=>root.isConnected&&ticket===templateRead
+  try{
+   const profile=await SampleProject.unpackToleranceTemplate(file)
+   if(!current())return
+   pendingTemplate=profile;showTemplateStatus('ready',file.name);updateControls()
+  }catch(error){
+   if(current())showTemplateStatus(error.message==='size'?'size':'invalid')
+  }
+ }
+ templateApply.onclick=()=>{
+  if(!pendingTemplate||!project)return
+  const id=project.id,profile=pendingTemplate
+  return saveTolerance(()=>ProjectStore.setReferenceProfile(id,profile),state=>{
+   if(state==='saved')pendingTemplate=undefined
+   showTemplateStatus(state)
+  })
+ }
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
+  templateExport.disabled=templateInput.disabled=busy||!project
+  templateApply.disabled=templateInput.disabled||!pendingTemplate
   unit.disabled=busy||!project||!column.value
   for(const field of rangeForm.elements)field.disabled=unit.disabled
   rangeDelete.disabled=unit.disabled||rangePick.value===''
@@ -400,6 +444,7 @@ function projectAudit(root,onSaved){
  }
  function reset(project,openLatest=true){
   generation++;viewId++;settingReference=false
+  templateRead++;pendingTemplate=undefined;showTemplateStatus()
   run.removeAttribute('aria-busy');run.disabled=!project?.results.length
   panel.open=false;options(project)
   clearReport();clearComparison()
@@ -708,7 +753,13 @@ function projectUI(){
   '<select id="projectRangeLimitUnit"></select></label>'+rangeLimitFields('up')+rangeLimitFields('down')+
   '<button type="submit" id="projectRangeSave">'+t('Сохранить диапазон|Save range|保存范围')+'</button>'+
   '<button type="button" id="projectRangeDelete">'+t('Удалить диапазон|Delete range|删除范围')+'</button></form>'+
-  '<p id="projectRangeStatus" role="status"></p></details></details>'+
+  '<p id="projectRangeStatus" role="status"></p></details>'+
+  '<div class="row">'+
+  '<button type="button" id="projectTemplateExport">'+t('Экспорт шаблона JSON|Export template JSON|导出 JSON 模板')+'</button>'+
+  '<label class="stacked">'+t('Файл шаблона допусков|Tolerance template file|容差模板文件')+
+  '<input id="projectTemplateInput" type="file" accept=".json,application/json"></label>'+
+  '<button type="button" id="projectTemplateApply" disabled>'+t('Применить шаблон|Apply template|应用模板')+'</button></div>'+
+  '<p id="projectTemplateStatus" role="status"></p></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+

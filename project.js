@@ -3,6 +3,7 @@ const SampleProject=(()=>{
  const reference=typeof module==='undefined'?ProjectReference:require('./project-reference')
  const history=typeof module==='undefined'?ProjectHistory:require('./project-history')
  const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=4
+ const toleranceFormat='analytics-studio-tolerance-template',toleranceVersion=1
  const limit=4_000_000,maxCollection=32_000_000,maxFile=64*1024*1024,maxPayload=256*1024*1024
  const magic=new Uint8Array([65,83,80,82,79,74,52,10]) // ASPROJ4 LF
  const prefix=magic.length+4
@@ -103,6 +104,32 @@ const SampleProject=(()=>{
   const hash=await digest(file)
   return {meta:{hash,name,size:file.size},blob:file}
  }
+ function templateProfile(profile){
+  if(profile===undefined||!reference.validProfile(profile,methods))throw Error('invalid tolerance template')
+  const limits=({absolute,relativePercent})=>({absolute,relativePercent})
+  const map=(entries,project)=>Object.fromEntries(Object.entries(entries).map(([key,value])=>[key,project(value)]))
+  return map(profile,value=>{
+   const result=limits(value)
+   if(value.columns)result.columns=map(value.columns,rule=>({...limits(rule),unit:rule.unit}))
+   if(value.ranges)result.ranges=map(value.ranges,rules=>rules.map(rule=>({
+    min:rule.min,max:rule.max,rangeUnit:rule.rangeUnit,unit:rule.unit,
+    ...(rule.up?{up:limits(rule.up),down:limits(rule.down)}:limits(rule))
+   })))
+   return result
+  })
+ }
+ function packToleranceTemplate(profile={}){
+  const payload={format:toleranceFormat,version:toleranceVersion,profile:templateProfile(profile)}
+  const file=new Blob([JSON.stringify(payload,null,2)+'\n'],{type:'application/json'})
+  if(file.size>limit)throw Error('size')
+  return file
+ }
+ async function unpackToleranceTemplate(file){
+  if(file.size>limit)throw Error('size')
+  const value=JSON.parse(await file.text())
+  if(value?.format!==toleranceFormat||value.version!==toleranceVersion)throw Error('invalid tolerance template')
+  return templateProfile(value.profile)
+ }
  async function pack(project,readFile){
   const manifest=JSON.stringify({...validate(project),version})
   if(manifest.length>limit)throw Error('size')
@@ -153,6 +180,6 @@ const SampleProject=(()=>{
   }
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection}
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject

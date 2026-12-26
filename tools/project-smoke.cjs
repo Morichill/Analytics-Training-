@@ -106,6 +106,7 @@ async function verifyBatch(page,project,app){
 
 async function mixedFixture(archive){
  const {project,files}=await unpack(archive)
+ project.referenceTolerances={camera:{absolute:9,relativePercent:0}}
  const byMethod=Object.fromEntries(project.results.map(entry=>[entry.method,entry]))
  const {camera,xrd,rings,powder,ion,scan,lab,petro}=byMethod
  lab.recipe.params.l*=1.001
@@ -164,12 +165,15 @@ const profiles={
    {min:3000000,max:3010000,rangeUnit:'nm',unit:'mm',up:{absolute:.002,relativePercent:0},down:{absolute:.006,relativePercent:0}}
   ],
   distance_um:[{min:.999,max:1.001,rangeUnit:'mm',unit:'nm',up:{absolute:6000,relativePercent:0},down:{absolute:2000,relativePercent:0}}],
-  x_um:[{min:null,max:3,rangeUnit:'mm',unit:'µm',up:{absolute:12,relativePercent:0},down:{absolute:2,relativePercent:0}}]
+  x_um:[{min:null,max:3,rangeUnit:'mm',unit:'µm',up:{absolute:12,relativePercent:.05},down:{absolute:2,relativePercent:.1}}]
  }}
 }
-async function setTolerance(page,key,value=profiles[key],column=''){
+async function openTolerances(page){
  const details=page.locator('#projectReferenceTolerances')
  if(await details.getAttribute('open')===null)await details.locator(':scope > summary').press('Enter')
+}
+async function setTolerance(page,key,value=profiles[key],column=''){
+ await openTolerances(page)
  await page.locator('#projectToleranceMethod').selectOption(key)
  await page.locator('#projectToleranceColumn').selectOption(column)
  if(column)await page.locator('#projectToleranceUnit').selectOption(value.unit)
@@ -177,6 +181,50 @@ async function setTolerance(page,key,value=profiles[key],column=''){
  await page.locator('#projectToleranceRelative').fill(String(value.relativePercent))
  await page.locator('#projectToleranceSave').press('Enter')
  await page.waitForFunction(()=>document.querySelector('#projectToleranceStatus').dataset.state==='saved')
+}
+async function exportTemplate(page,app){
+ await openTolerances(page)
+ return captureDownload(page,'#projectTemplateExport',app)
+}
+async function chooseTemplate(page,text,state){
+ await openTolerances(page)
+ await page.locator('#projectTemplateInput').setInputFiles(file('tolerances.json','application/json',Buffer.from(text)))
+ await page.waitForFunction(state=>document.querySelector('#projectTemplateStatus').dataset.state===state,state)
+}
+async function applyTemplate(page,app,text,{checkInvalid=false}={}){
+ const before=JSON.parse(await exportTemplate(page,app))
+ assert.equal(before.profile.camera.absolute,9)
+ if(checkInvalid){
+  const invalid=JSON.parse(text)
+  delete invalid.profile.petro.ranges.end_x_um[1].down
+  await chooseTemplate(page,JSON.stringify(invalid),'invalid')
+  assert(await page.locator('#projectTemplateApply').isDisabled())
+  assert.deepEqual(JSON.parse(await exportTemplate(page,app)),before)
+ }
+ await chooseTemplate(page,text,'ready')
+ assert.deepEqual(JSON.parse(await exportTemplate(page,app)),before)
+ await page.locator('#projectTemplateApply').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectTemplateStatus').dataset.state==='saved')
+ assert(await page.locator('#projectTemplateApply').isDisabled())
+ assert.equal(await exportTemplate(page,app),text)
+ await selectRangeColumn(page,'x_um')
+ await page.locator('#projectRangePick').selectOption('0')
+ for(const [key,direction] of [['Up','up'],['Down','down']]){
+  const expected=profiles.petro.ranges.x_um[0][direction]
+  assert.equal(+(await page.locator('#projectRange'+key+'Absolute').inputValue()),expected.absolute)
+  assert.equal(+(await page.locator('#projectRange'+key+'Relative').inputValue()),expected.relativePercent)
+ }
+}
+async function testTemplateFormat(){
+ const legacy={petro:{absolute:0,relativePercent:0,ranges:{x_um:[
+  {min:0,max:null,rangeUnit:'nm',unit:'mm',absolute:1,relativePercent:2}
+ ]}}}
+ const exported=SampleProject.packToleranceTemplate(legacy)
+ assert.deepEqual(await SampleProject.unpackToleranceTemplate(exported),legacy)
+ assert.deepEqual(await SampleProject.unpackToleranceTemplate(SampleProject.packToleranceTemplate()),{})
+ const payload=JSON.parse(await exported.text())
+ await assert.rejects(SampleProject.unpackToleranceTemplate(new Blob([JSON.stringify({...payload,version:2})])),/invalid tolerance template/)
+ await assert.rejects(SampleProject.unpackToleranceTemplate(new Blob([' '.repeat(SampleProject.manifestLimit+1)])),/size/)
 }
 async function selectRangeColumn(page,column){
  await page.locator('#projectToleranceMethod').selectOption('petro')
@@ -422,6 +470,7 @@ async function addOtherResults(page){
 }
 async function checkProject(page,report,app){
  testToleranceBoundaries()
+ await testTemplateFormat()
  await page.evaluate(()=>localStorage.setItem('analytics-studio-projects-v1',JSON.stringify({
   active:'legacy-test',projects:[{format:'analytics-studio-sample',version:1,id:'legacy-test',name:'v1',
    createdAt:'2026-01-01T00:00:00.000Z',results:[]}]
@@ -515,8 +564,12 @@ async function checkProject(page,report,app){
    'Project replay offline: all analysis cards reproduced from saved inputs; original files and archive integrity passed.'].join('\n')+'\n')
   await page.screenshot({path:path.join(report,'sample-project.png'),fullPage:true})
  }
+ const template=await exportTemplate(page,app)
+ assert.deepEqual(JSON.parse(template),{format:'analytics-studio-tolerance-template',version:1,profile:profiles})
+ if(report)await fs.writeFile(path.join(report,'tolerances.json'),template)
  const fixture=await mixedFixture(savedArchive)
  await importFile(page,bundleFile(fixture.archive),'saved')
+ await applyTemplate(page,app,template,{checkInvalid:true})
  const {report:mixed,archive:mixedArchive}=await verifyMixed(page,fixture.project,app)
  const mixedHistory=await archiveHistory(mixedArchive)
  assert.equal(mixed.referenceRunId,reference)
@@ -576,7 +629,7 @@ async function checkProject(page,report,app){
 }
 
 module.exports=checkProject
-module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
+module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  const project=await verifyBundle(archive)
  const reference=project.referenceRunId
  const sourceClean=await archiveHistory(archive)
@@ -610,6 +663,8 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
+ await setTolerance(page,'camera',{absolute:9,relativePercent:0})
+ await applyTemplate(page,app,template)
  const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
  assert.equal(mixed.referenceRunId,reference)
  const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
@@ -620,10 +675,15 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  const receivedMixed=await archiveHistory(updated)
  assert.deepEqual(receivedMixed.slice(0,2),sourceMixed)
  assert.equal(receivedMixed.length,3)
- assert.equal((await unpack(updated)).project.referenceRunId,reference)
+ const receivedProject=(await unpack(updated)).project
+ assert.equal(receivedProject.referenceRunId,reference)
+ assert.deepEqual(receivedProject.referenceTolerances,JSON.parse(template).profile)
+ const receivedTemplate=await exportTemplate(page,app)
+ assert.equal(receivedTemplate,template)
+ console.log('Cross-host tolerance template: '+JSON.stringify(receivedProject.referenceTolerances.petro.ranges.x_um[0]))
  console.log('Cross-host directional ranges: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
- return {batch,mixed,comparison,savedAutomatic,automatic}
+ return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate}
 }
