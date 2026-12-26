@@ -1,4 +1,4 @@
-## Analytics Studio 0.47.0
+## Analytics Studio 0.47.1
 
 - Абсолютный и относительный допуски настраиваются для отдельных диапазонов внутри численного столбца.
 - Диапазон выбирается по эталонному значению. Границы и абсолютный допуск можно задать в разных совместимых единицах. Пересекающиеся диапазоны отклоняются.
@@ -6,4 +6,4 @@
 
 Для Windows и Linux доступны архивы x64 и ARM64 с SHA‑256.
 
-[Руководство](https://github.com/Morichill/Analytics-Training-/blob/v0.47.0/docs/sample-project.md)
+[Руководство](https://github.com/Morichill/Analytics-Training-/blob/v0.47.1/docs/sample-project.md)

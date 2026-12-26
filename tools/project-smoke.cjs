@@ -487,7 +487,6 @@ async function checkProject(page,report,app){
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=within][data-method=lab]').count(),1)
  assert.deepEqual(mixed.referenceTolerances,profiles)
  assert.equal(mixed.referenceColumnVersion,2)
- assert.equal(mixed.referenceColumnVersion,1)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
  await page.reload()
