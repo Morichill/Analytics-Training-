@@ -46,6 +46,7 @@ async function verifyDownloads(page,project,app){
   const detail=orig(page,result.method)
   const buttons=detail.locator('.project-original')
   if(await detail.getAttribute('open')===null)await detail.locator('summary').press('Enter')
+  if(result.files.length)await buttons.first().waitFor({state:'visible'})
   assert.equal(await buttons.count(),result.files.length)
   for(const [i,meta] of result.files.entries()){
    const button=buttons.nth(i),selector='#projectResults details[data-method='+result.method+'] .project-original:nth-of-type('+(i+1)+')'
