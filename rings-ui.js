@@ -32,9 +32,9 @@ function ringsUI(){
   if(!fit)return
   const {columns,rows}=snapshot()
   return {method:'rings',source:$('#ringSource').textContent.slice(0,256),columns:[...columns,'working_px_per_original_px'],rows:rows.map(row=>[...row,workingScale])}
- })
+ },()=>originalFile)
  const val=id=>$('#'+id).valueAsNumber
- let data=null,fit=null,holdout=[],automatic=null,loadId=0,original,workingScale=1
+ let data=null,fit=null,holdout=[],automatic=null,loadId=0,original,originalFile,workingScale=1
  function plot(){
   if(!data)return
   canvas.width=src.width;canvas.height=src.height
@@ -97,12 +97,12 @@ function ringsUI(){
   }
   render()
  }
- async function load(url,name,params){
+ async function load(url,name,params,file=null){
   const id=++loadId,im=new Image()
   try{
    im.src=url;await im.decode()
    if(id!==loadId||!canvas.isConnected)return
-   original=im
+   original=im;originalFile=file
    const down=workingScale=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight))
    src.width=Math.round(im.naturalWidth*down)||1;src.height=Math.round(im.naturalHeight*down)||1
    source.drawImage(im,0,0,im.naturalWidth*down,im.naturalHeight*down)
@@ -116,7 +116,7 @@ function ringsUI(){
    else analyzeAutomatically()
   }catch{
    if(id===loadId&&canvas.isConnected){
-    data=fit=automatic=original=null;holdout=[];render();ctx.clearRect(0,0,canvas.width,canvas.height)
+    data=fit=automatic=original=originalFile=null;holdout=[];render();ctx.clearRect(0,0,canvas.width,canvas.height)
     status.textContent=T('Изображение не прочитано.|Could not read the image.|无法读取图像。')
    }
   }
@@ -131,7 +131,7 @@ function ringsUI(){
   const file=$('#ringFile').files[0]
   if(!file)return
   const url=URL.createObjectURL(file)
-  try{await load(url,file.name)}finally{URL.revokeObjectURL(url)}
+  try{await load(url,file.name,null,file)}finally{URL.revokeObjectURL(url)}
  }
  for(const id of ['ringX','ringY','ringRadius','ringBand','ringCheck','ringDark','ringFixed'])$('#'+id).oninput=()=>{
   fit=automatic=null;holdout=[];corrected.checked=false;render()

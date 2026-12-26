@@ -1,0 +1,59 @@
+const ProjectStore=(()=>{
+ let pending
+ function open(){
+  if(!pending)pending=new Promise((resolve,reject)=>{
+   const request=indexedDB.open('analytics-studio-samples',1)
+   request.onupgradeneeded=()=>{
+    request.result.createObjectStore('state')
+    request.result.createObjectStore('files')
+   }
+   request.onsuccess=()=>{
+    const db=request.result
+    db.onversionchange=()=>{db.close();pending=null}
+    resolve(db)
+   }
+   request.onerror=()=>{pending=null;reject(request.error)}
+  })
+  return pending
+ }
+ async function read(){
+  const db=await open()
+  return new Promise((resolve,reject)=>{
+   const request=db.transaction('state').objectStore('state').get('collection')
+   request.onsuccess=()=>{
+    try{resolve(request.result?SampleProject.validateState(request.result):SampleProject.legacy(localStorage))}
+    catch(error){reject(error)}
+   }
+   request.onerror=()=>reject(request.error)
+  })
+ }
+ async function change(operation,files=[]){
+  const db=await open()
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction(['state','files'],'readwrite')
+   const state=tx.objectStore('state'),storage=tx.objectStore('files')
+   let failure
+   tx.oncomplete=()=>resolve()
+   tx.onabort=()=>reject(failure||tx.error||Error('transaction aborted'))
+   const request=state.get('collection')
+   request.onsuccess=()=>{
+    try{
+     const current=request.result||SampleProject.legacy(localStorage)
+     const updated=SampleProject.validateState(operation(current))
+     if(JSON.stringify(updated).length>1200000)throw Error('size')
+     for(const {meta,blob} of files)storage.put(blob,meta.hash)
+     state.put(updated,'collection')
+    }catch(error){failure=error;tx.abort()}
+   }
+  })
+ }
+ async function file(hash){
+  const db=await open()
+  return new Promise((resolve,reject)=>{
+   const request=db.transaction('files').objectStore('files').get(hash)
+   request.onsuccess=()=>resolve(request.result)
+   request.onerror=()=>reject(request.error)
+  })
+ }
+ return {read,change,file}
+})()

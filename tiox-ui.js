@@ -28,8 +28,8 @@ function tioxUI(){
   '<p>'+T('Для фазы нужны два независимых пика, один из них диагностический. Общие линии не добавляют независимых подтверждений. Положения пиков не дают доли фаз и состав аморфной части.|A phase needs two independent peaks, including one diagnostic line. Shared lines add no independent evidence. Peak positions do not give phase fractions or the composition of amorphous material.|识别物相需要两个独立的峰，其中至少一个为诊断峰。共有谱线不提供独立证据。峰位无法给出物相含量或非晶部分的组成。')+'</p>'
  const input=$('#tioxInput'),picker=$('#tioxFile'),mode=$('#tioxMode'),canvas=$('#tioxPlot'),ctx=canvas.getContext('2d')
  const status=$('#tioxStatus'),download=$('#tioxCsv'),origin=$('#tioxOrigin')
- const saveProject=projectCapture(download.parentElement,'tioxProject',()=>snapshot())
- let result=null,profile=null,request=0,source=''
+ const saveProject=projectCapture(download.parentElement,'tioxProject',()=>snapshot(),()=>originalFile)
+ let result=null,profile=null,request=0,source='',originalFile=null
  const read=id=>$('#'+id).valueAsNumber
  const messages={
   ready:'Нажмите «Сопоставить фазы».|Select Match phases.|请选择“匹配物相”。',
@@ -119,6 +119,7 @@ function tioxUI(){
  }
  function load(){
   request++
+  originalFile=null
   const item=D.samples[$('#tioxExample').value]
   source=$('#tioxExample').value
   picker.value=''
@@ -137,13 +138,14 @@ function tioxUI(){
    const text=await selected.text()
    if(id!==request||!input.isConnected)return
    input.value=text
+   originalFile=selected
    source='local_file';origin.textContent=selected.name
    if(M.parseProfile(text))mode.value='profile'
    else mode.value='peaks'
    updateFormat();analyze()
   }catch{
    if(id!==request||!input.isConnected)return
-   result={status:'invalid'};profile=null;render()
+   originalFile=null;result={status:'invalid'};profile=null;render()
   }
  }
  function invalidate(){result=null;profile=null;render()}

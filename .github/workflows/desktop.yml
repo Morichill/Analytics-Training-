@@ -195,9 +195,38 @@ jobs:
           path: camera-acceptance/
           if-no-files-found: error
 
+  transfer:
+    needs: smoke
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: acceptance-camera-win32-x64
+          path: incoming
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-linux-arm64
+          path: dist
+      - name: Verify Windows project on a fresh Linux ARM64 profile
+        run: |
+          npm install --no-save playwright-core@1.62.1
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6
+          tar xzf dist/Analytics-Studio-linux-arm64.tar.gz
+          xvfb-run -a -s '-screen 0 1920x1080x24' node tools/project-transfer.cjs ./Analytics-Studio/Analytics-Studio incoming/sample-project/sample.asproj
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-project-transfer
+          path: project-transfer/
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: smoke
+    needs: [smoke, transfer]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

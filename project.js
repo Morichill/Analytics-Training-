@@ -1,53 +1,128 @@
 const SampleProject=(()=>{
- const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=1
- const limit=1200000
+ const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=2
+ const limit=1200000, maxFile=64*1024*1024,maxPayload=256*1024*1024
+ const magic=new Uint8Array([65,83,80,82,79,74,50,10]) // ASPROJ2 LF
+ const prefix=magic.length+4
+ const maximumBundle=prefix+limit*3+maxPayload
  const methods=['camera','xrd','rings']
  const clean=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max
  const id=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(value)
  const time=value=>typeof value==='string'&&value.length===24&&Number.isFinite(Date.parse(value))
  const cell=value=>value===null||typeof value==='boolean'||Number.isFinite(value)||typeof value==='string'&&value.length<=256
+ const unique=items=>new Set(items.map(item=>item.id)).size===items.length
+ const safeName=name=>name.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').trim().slice(0,240)
+ const linkKey=({hash,name})=>hash+':'+name
+ function validFile(file){
+  return file&&clean(file.name,240)&&safeName(file.name)===file.name&&/^[a-f0-9]{64}$/.test(file.hash)&&
+   typeof file.hash==='string'&&Number.isSafeInteger(file.size)&&file.size>=0&&file.size<=maxFile
+ }
  function validResult(row){
   return row&&id(row.id)&&time(row.savedAt)&&clean(row.appVersion,32)&&methods.includes(row.method)&&clean(row.source,256)&&
    Array.isArray(row.columns)&&row.columns.length>0&&row.columns.length<=24&&row.columns.every(col=>clean(col,64))&&
    Array.isArray(row.rows)&&row.rows.length>0&&row.rows.length<=10000&&
-   row.rows.every(line=>Array.isArray(line)&&line.length===row.columns.length&&line.every(cell))
+   row.rows.every(line=>Array.isArray(line)&&line.length===row.columns.length&&line.every(cell))&&
+   Array.isArray(row.files)&&row.files.length<=12&&row.files.every(validFile)&&new Set(row.files.map(linkKey)).size===row.files.length
  }
- function unique(items){return new Set(items.map(item=>item.id)).size===items.length}
- function valid(project){
-  return project&&project.format===format&&project.version===version&&id(project.id)&&clean(project.name,120)&&
-   time(project.createdAt)&&Array.isArray(project.results)&&project.results.length<=200&&project.results.every(validResult)&&unique(project.results)
+ function content(project){
+  const files=new Map()
+  let total=0
+  for(const entry of project.results)for(const file of entry.files){
+   if(files.has(file.hash)){
+    if(files.get(file.hash)!==file.size)throw Error('invalid size')
+   }else{
+    files.set(file.hash,file.size);total+=file.size
+   }
+  }
+  if(total>maxPayload||files.size>240)throw Error('size')
+  return files
+ }
+ function validate(project){
+  if(!(project&&project.format===format&&project.version===version&&id(project.id)&&clean(project.name,120)&&
+   time(project.createdAt)&&Array.isArray(project.results)&&project.results.length<=200&&project.results.every(validResult)&&unique(project.results)))
+   throw Error('invalid project')
+  content(project)
+  return project
  }
  function parse(text){
   if(typeof text!=='string'||text.length>limit)throw Error('size')
   const value=JSON.parse(text)
-  if(!valid(value))throw Error('invalid project')
-  // Only keep the fields used by the current format.
-  const results=value.results.map(({id,savedAt,appVersion,method,source,columns,rows})=>({id,savedAt,appVersion,method,source,columns,rows}))
-  return {format,version,id:value.id,name:value.name,createdAt:value.createdAt,results}
+  if(!value||![1,version].includes(value.version)||!Array.isArray(value.results))throw Error('invalid project')
+  const results=value.results.map(({id,savedAt,appVersion,method,source,columns,rows,files})=>({
+   id,savedAt,appVersion,method,source,columns,rows,
+   files:value.version===1?[]:Array.isArray(files)?files.map(({hash,name,size})=>({hash,name,size})):files
+  }))
+  return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results})
  }
- function read(storage){
-  const text=storage.getItem(key)
+ function legacy(storage){
+  let text=storage.getItem(key)
   if(text===null)return {active:null,projects:[]}
   if(text.length>limit)throw Error('size')
   const value=JSON.parse(text)
-  if(!value||!Array.isArray(value.projects)||value.projects.length>40||!value.projects.every(valid)||!unique(value.projects)||
-   (value.projects.length?!value.projects.some(project=>project.id===value.active):value.active!==null))throw Error('invalid collection')
-  return value
+  if(!value||!Array.isArray(value.projects))throw Error('invalid collection')
+  return validateState({active:value.active,projects:value.projects.map(project=>parse(JSON.stringify(project)))})
  }
- function write(storage,state){
-  const text=JSON.stringify(state)
-  if(text.length>limit||state.projects.length>40)throw Error('size')
-  storage.setItem(key,text)
+ function validateState(state){
+  if(!Array.isArray(state.projects)||state.projects.length>40||!unique(state.projects)||
+   (state.projects.length?!state.projects.some(project=>project.id===state.active):state.active!==null))throw Error('invalid collection')
+  state.projects.forEach(validate)
+  return state
  }
  function create(idValue,name,date){
-  const project={format,version,id:idValue,name,createdAt:date,results:[]}
-  if(!valid(project))throw Error('invalid project name')
-  return project
+  return validate({format,version,id:idValue,name,createdAt:date,results:[]})
  }
- function append(project,result){
-  if(!validResult(result)||project.results.length>=200||project.results.some(row=>row.id===result.id))throw Error('invalid result')
-  return {...project,results:[...project.results,result]}
+ function addFiles(entry,files){
+  const all=new Map(entry.files.map(file=>[linkKey(file),file]))
+  for(const file of files)all.set(linkKey(file),file)
+  return {...entry,files:[...all.values()]}
  }
- return {parse,read,write,create,append,limit}
+ async function digest(file){
+  const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
+  return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('')
+ }
+ async function prepare(file){
+  if(file.size>maxFile)throw Error('size')
+  const name=safeName(file.name)||'original'
+  const hash=await digest(file)
+  return {meta:{hash,name,size:file.size},blob:file}
+ }
+ async function pack(project,readFile){
+  const manifest=JSON.stringify(validate(project))
+  if(manifest.length>limit)throw Error('size')
+  const body=new TextEncoder().encode(manifest),header=new Uint8Array(prefix)
+  header.set(magic)
+  new DataView(header.buffer).setUint32(magic.length,body.length,true)
+  const blobs=[]
+  for(const [hash,size] of content(project)){
+   const blob=await readFile(hash)
+   if(!blob||blob.size!==size)throw Error('missing original')
+   blobs.push(blob)
+  }
+  return new Blob([header,body,...blobs],{type:'application/octet-stream'})
+ }
+ async function unpack(file){
+  if(file.size>maximumBundle)throw Error('size')
+  const start=new Uint8Array(await file.slice(0,prefix).arrayBuffer())
+  if(start[0]!==magic[0]){
+   if(file.size>limit*3)throw Error('size')
+   const project=parse(await file.text())
+   if(content(project).size)throw Error('missing originals')
+   return {project,files:[]}
+  }
+  if(start.length!==prefix||!magic.every((byte,i)=>start[i]===byte))throw Error('invalid header')
+  const length=new DataView(start.buffer).getUint32(magic.length,true)
+  if(length>limit*3||prefix+length>file.size)throw Error('invalid manifest')
+  const project=parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.slice(prefix,prefix+length).arrayBuffer()))
+  let offset=prefix+length
+  const files=[]
+  for(const [hash,size] of content(project)){
+   if(offset+size>file.size)throw Error('truncated original')
+   const blob=file.slice(offset,offset+size)
+   if(await digest(blob)!==hash)throw Error('invalid digest')
+   files.push({meta:{hash},blob});offset+=size
+  }
+  if(offset!==file.size)throw Error('unexpected bytes')
+  return {project,files}
+ }
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,maxFile}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject
