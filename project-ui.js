@@ -23,14 +23,20 @@ function projectCapture(container,id,capture,original=()=>null){
  let saving=false
  button.onclick=async()=>{
   if(saving)return
-  const snapshot=capture()
-  if(!snapshot)return
+  const captured=capture()
+  if(!captured)return
+  const {inputFile,...snapshot}=captured
+  const input=original()
   saving=true;button.setAttribute('aria-busy','true')
   try{
    const now=new Date().toISOString(),appVersion=$('.version').textContent
-   const input=original()
    const target=(await ProjectStore.read()).active
    const files=input?[await SampleProject.prepare(input)]:[]
+   if(inputFile){
+    const prepared=inputFile===input?files[0]:await SampleProject.prepare(inputFile)
+    if(inputFile!==input)files.push(prepared)
+    snapshot.recipe={...snapshot.recipe,hash:prepared.meta.hash}
+   }
    let projectName
    await ProjectStore.change(state=>{
     const project=state.projects.find(item=>item.id===(target||state.active))||
@@ -47,6 +53,44 @@ function projectCapture(container,id,capture,original=()=>null){
   }finally{saving=false;button.removeAttribute('aria-busy')}
  }
  return button
+}
+function appendReplay(container,entry){
+ const note=document.createElement('p')
+ note.className='project-replay-status'
+ note.setAttribute('role','status')
+ if(!entry.recipe){
+  note.dataset.state='legacy'
+  note.textContent=t('Для повторного расчёта сохраните результат из инструмента в этой версии.|To recalculate, save a new result from the analysis tool in this version.|如需重新计算，请使用此版本的分析工具重新保存结果。')
+  container.append(note)
+  return
+ }
+ const button=document.createElement('button')
+ button.type='button';button.className='project-replay'
+ button.textContent=t('Повторить расчёт|Recalculate|重新计算')
+ button.onclick=async()=>{
+  button.disabled=true
+  note.dataset.state='running'
+  note.textContent=t('Расчёт…|Calculating…|正在计算…')
+  try{
+   const computed=await ProjectReplay.run(entry,ProjectStore.file)
+   const result=ProjectReplay.compare(entry,computed)
+   note.dataset.state=result.state
+   note.dataset.rows=result.rows
+   note.dataset.delta=result.maxDelta??''
+   if(result.state==='match')note.textContent=t('Результат совпал. Проверено строк|Result matched. Rows checked|结果一致。核对行数')+' · '+result.rows+
+    ' · Δmax '+result.maxDelta.toExponential(2)
+   else if(result.state==='shape')note.textContent=t('Число строк или столбцы изменились.|The row count or columns changed.|行数或列已更改。')+' '+entry.rows.length+' → '+result.rows
+   else{
+    const {line,column,saved,computed}=result.first
+    note.textContent=t('Найдены различия. Первая строка с расхождением|Differences found. First differing row|发现差异。首个不同的行')+
+     ' · '+line+' · '+column+' · '+String(saved)+' → '+String(computed)
+   }
+  }catch{
+   note.dataset.state='error'
+   note.textContent=t('Пересчёт не выполнен. Проверьте исходник и параметры.|Recalculation failed. Check the original file and settings.|重新计算失败。请检查原始文件和参数。')
+  }finally{button.disabled=false}
+ }
+ container.append(button,note)
 }
 function projectUI(){
  left.innerHTML='<h2>'+t('Проекты образцов|Sample projects|样品项目')+'</h2>'+
@@ -145,7 +189,9 @@ function projectUI(){
      },prepared)
      input.disabled=false;input.value=''
     }
-    wrap.append(table);detail.append(timestamp,files,attachment,wrap)
+    wrap.append(table);detail.append(timestamp,files,attachment)
+    appendReplay(detail,entry)
+    detail.append(wrap)
     if(entry.rows.length>200){
      const note=document.createElement('p')
      note.textContent=t('Первые 200 строк. Экспорт проекта содержит все строки.|First 200 rows. The project export contains every row.|显示前 200 行。项目导出包含全部行。')

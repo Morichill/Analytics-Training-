@@ -29,7 +29,7 @@ function tioxUI(){
  const input=$('#tioxInput'),picker=$('#tioxFile'),mode=$('#tioxMode'),canvas=$('#tioxPlot'),ctx=canvas.getContext('2d')
  const status=$('#tioxStatus'),download=$('#tioxCsv'),origin=$('#tioxOrigin')
  const saveProject=projectCapture(download.parentElement,'tioxProject',()=>snapshot(),()=>originalFile)
- let result=null,profile=null,request=0,source='',originalFile=null
+ let result=null,profile=null,request=0,source='',originalFile=null,replayParams
  const read=id=>$('#'+id).valueAsNumber
  const messages={
   ready:'Нажмите «Сопоставить фазы».|Select Match phases.|请选择“匹配物相”。',
@@ -96,18 +96,9 @@ function tioxUI(){
   plot()
  }
  function analyze(){
-  profile=null
-  let peaks
-  if(mode.value==='profile'){
-   profile=M.parseProfile(input.value)
-   peaks=profile&&M.detect(profile,read('tioxThreshold'))
-   if(!(read('tioxThreshold')>=.5&&read('tioxThreshold')<=50))peaks=null
-  }else{
-   const text=input.value.trim()
-   peaks=text?text.split(/[;,\s]+/).map(Number):[]
-  }
-  result=peaks?M.index(peaks,{wavelength:read('tioxWave'),tolerance:read('tioxTol'),zero:read('tioxZero')}):{status:'invalid'}
-  if(peaks?.length===0&&result.status!=='invalid')result.status='empty'
+  replayParams={mode:mode.value,wavelength:read('tioxWave'),tolerance:read('tioxTol'),zero:read('tioxZero'),
+   threshold:mode.value==='profile'?read('tioxThreshold'):3,source}
+  ;({result,profile}=ProjectReplay.xrd(input.value,replayParams))
   render()
  }
  function updateFormat(){
@@ -160,15 +151,9 @@ function tioxUI(){
  $('#tioxExample').onchange=load;$('#tioxReset').onclick=load
  function snapshot(){
   if(download.disabled)return
-  const header='two_theta_deg,status,phase,hkl,reference_deg,residual_deg,wavelength_angstrom,allowance_deg,zero_offset_deg,source'
-  const wavelength=read('tioxWave'),tolerance=read('tioxTol'),zero=read('tioxZero')
-  const rows=result.observed.flatMap((angle,i)=>{
-   const matches=result.assignments?.[i]?.matches
-   const common=[wavelength,tolerance,zero,source]
-   return matches?.length?matches.map(m=>[angle,result.status,m.phase,m.hkl,m.angle,m.error,...common]):
-    [[angle,result.status,'','','','',...common]]
-  })
-  return {method:'xrd',source:(origin.textContent||source).slice(0,256),columns:header.split(','),rows}
+  const inputFile=source==='local_file'?originalFile:new File([input.value],'xrd-calculation-input.txt',{type:'text/plain'})
+  return {method:'xrd',source:(origin.textContent||source).slice(0,256),...ProjectReplay.xrdTable(result,replayParams),
+   recipe:{version:1,params:replayParams},inputFile}
  }
  download.onclick=()=>{
   const {columns,rows}=snapshot(),header=columns.join(',')

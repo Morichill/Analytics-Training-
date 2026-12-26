@@ -25,16 +25,16 @@ function ringsUI(){
  right.innerHTML=heading('Результат|Result|结果')+'<p id="ringStatus" role="status"></p><div id="ringStats"></div>'+
   '<p>'+T('Укажите центр щелчком по изображению или по координатам. Для обрезанного кольца фиксируйте известный центр. Второе кольцо можно использовать для проверки той же коррекции.|Set the center by clicking the image or entering coordinates. Use a known fixed center for a cropped ring. A second ring can check the same correction.|点击图像或输入坐标设定中心。对于裁切的衍射环，使用已知固定中心。可用第二个环验证同一校正。')+'</p>'+
   '<p>'+T('Для калибровки прибора используйте материал с круглыми кольцами.|Use a material with circular rings to calibrate the instrument.|仪器标定应使用具有圆形衍射环的材料。')+'</p>'
- const canvas=$('#ringPlot'),ctx=canvas.getContext('2d'),src=document.createElement('canvas'),source=src.getContext('2d',{willReadFrequently:true})
+ const canvas=$('#ringPlot'),ctx=canvas.getContext('2d'),src=document.createElement('canvas')
  canvas.setAttribute('aria-label',T('Кольцо и подогнанный эллипс|Ring and fitted ellipse|衍射环及拟合椭圆'))
  const status=$('#ringStatus'),corrected=$('#ringCorrected'),download=$('#ringCsv')
  const saveProject=projectCapture(download.parentElement,'ringProject',()=>{
   if(!fit)return
-  const {columns,rows}=snapshot()
-  return {method:'rings',source:$('#ringSource').textContent.slice(0,256),columns:[...columns,'working_px_per_original_px'],rows:rows.map(row=>[...row,workingScale])}
+  return {method:'rings',source:$('#ringSource').textContent.slice(0,256),...ProjectReplay.ringTable({fit,holdout,automatic},workingScale),
+   recipe:{version:1,params:replayParams},inputFile:originalFile}
  },()=>originalFile)
  const val=id=>$('#'+id).valueAsNumber
- let data=null,fit=null,holdout=[],automatic=null,loadId=0,original,originalFile,workingScale=1
+ let data=null,fit=null,holdout=[],automatic=null,loadId=0,original,originalFile,workingScale=1,replayParams
  function plot(){
   if(!data)return
   canvas.width=src.width;canvas.height=src.height
@@ -75,19 +75,16 @@ function ringsUI(){
  }
  function analyze(){
   if(!data)return
-  automatic=null
-  const center=[val('ringX'),val('ringY')],band=val('ringBand'),radius=val('ringRadius')
-  const dark=$('#ringDark').checked,fixed=$('#ringFixed').checked
-  const points=center.every(Number.isFinite)&&band<=200?R.trace(data,center,radius,band,dark):[]
-  fit=R.fit(points,center,fixed)
-  holdout=fit&&Math.abs(val('ringCheck')-radius)>2*band?R.trace(data,fit.center,val('ringCheck'),band,dark):[]
+  const check=val('ringCheck')
+  replayParams={mode:'manual',center:[val('ringX'),val('ringY')],band:val('ringBand'),radius:val('ringRadius'),
+   check:Number.isFinite(check)?check:null,dark:$('#ringDark').checked,fixed:$('#ringFixed').checked}
+  ;({fit,holdout,automatic}=ProjectReplay.rings(data,replayParams))
   render()
  }
  function analyzeAutomatically(){
   if(!data)return
-  automatic=TEMAzimuth.assess(data)
-  fit=automatic.fit||null
-  holdout=automatic.independent?.[0]?.points||[]
+  replayParams={mode:'auto'}
+  ;({automatic,fit,holdout}=ProjectReplay.rings(data,replayParams))
   corrected.checked=!!fit
   if(fit){
    for(const [key,value] of Object.entries({X:fit.center[0],Y:fit.center[1],Radius:fit.radius,Band:fit.band,Check:automatic.independent[0].radius}))
@@ -98,15 +95,13 @@ function ringsUI(){
   render()
  }
  async function load(url,name,params,file=null){
-  const id=++loadId,im=new Image()
+  const id=++loadId
   try{
-   im.src=url;await im.decode()
+   const im=await ProjectReplay.image(url)
    if(id!==loadId||!canvas.isConnected)return
    original=im;originalFile=file
-   const down=workingScale=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight))
-   src.width=Math.round(im.naturalWidth*down)||1;src.height=Math.round(im.naturalHeight*down)||1
-   source.drawImage(im,0,0,im.naturalWidth*down,im.naturalHeight*down)
-   data=source.getImageData(0,0,src.width,src.height)
+   const raster=ProjectReplay.raster(im,src)
+   workingScale=raster.scale;data=raster.data
    const r=Math.min(src.width,src.height)/4
    const e=params||{center:[src.width/2,src.height/2],radius:r,band:Math.max(4,r*.08),check:'',dark:false,fixed:false}
    for(const [key,value] of Object.entries({X:e.center[0],Y:e.center[1],Radius:e.radius,Band:e.band,Check:e.check}))$('#ring'+key).value=value
@@ -122,8 +117,10 @@ function ringsUI(){
   }
  }
  function example(){
-  const e=RingData[$('#ringExample').value]
-  $('#ringFile').value='';load(e.image,e.source,e)
+  const key=$('#ringExample').value,e=RingData[key]
+  const bytes=Uint8Array.from(atob(e.image.split(',')[1]),char=>char.charCodeAt(0))
+  const file=new File([bytes],key+'.png',{type:'image/png'})
+  $('#ringFile').value='';load(e.image,e.source,e,file)
  }
  $('#ringReset').onclick=$('#ringExample').onchange=example
  $('#ringFit').onclick=analyze;$('#ringAuto').onclick=analyzeAutomatically;corrected.onchange=plot
@@ -143,15 +140,8 @@ function ringsUI(){
   $('#ringY').value=((e.clientY-rect.top)*canvas.height/rect.height).toFixed(2)
   analyze()
  }
- function snapshot(){
-  const header='ring,x_px,y_px,corrected_x_px,corrected_y_px,cx_px,cy_px,a_px,b_px,angle_deg,ellipticity_percent'
-  const checked=automatic?.independent?.flatMap((ring,i)=>ring.points.map(p=>['check'+(i+1),p]))||holdout.map(p=>['check',p])
-  const rows=[...fit.used.map(p=>['fit',p]),...checked].map(([label,p])=>
-   [label,...p,...R.correct(p,fit),...fit.center,fit.a,fit.b,fit.angle*180/Math.PI,fit.distortion])
-  return {columns:header.split(','),rows}
- }
  download.onclick=()=>{
-  const {columns,rows}=snapshot(),header=columns.join(',')
+  const {columns,rows}=ProjectReplay.ringTable({fit,holdout,automatic}),header=columns.join(',')
   save(new Blob([[header,...rows.map(row=>row.join(','))].join('\n')+'\n'],{type:'text/csv'}),'tem-ring-correction.csv')
  }
  function save(blob,name){

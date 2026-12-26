@@ -60,7 +60,7 @@ function cameraUI(){
  const csv=$('#cameraCsv'),epidoteSource=$('#cameraEpidoteSource'),natroliteSource=$('#cameraNatroliteSource')
  const checks=$('#cameraSeriesChecks')
  const saveProject=projectCapture(csv.parentElement,'cameraProject',()=>snapshot())
- let result,settings,unit,activeSample
+ let result,settings,unit,activeSample,replayParams
  function clearSource(){
   source.hidden=epidoteSource.hidden=natroliteSource.hidden=true
   checks.hidden=true
@@ -118,6 +118,8 @@ function cameraUI(){
    const [reference,radius]=values.length===2?values:[NaN,NaN]
    return [{line:index+1,[spacing?'d':'angle']:reference,radius}]
   })
+  replayParams={...settings,lambda:settings.lambda??null,unit,pairs:pairs.map(row=>({line:row.line,reference:spacing?row.d:row.angle,radius:row.radius,
+   hkl:activeSample?.pairs[row.line-1]?.hkl.join(' ')??''}))}
   result=crystalGeometry.calibrateCamera(pairs,settings)
   const {status,line,rows,length,deviation,accepted,min,max}=result
   output.dataset.state=status
@@ -184,13 +186,8 @@ function cameraUI(){
  $('#cameraNatrolite').onclick=()=>loadExperimental(cameraNatrolite,natroliteSource,'natrolite')
  function snapshot(){
   if(result?.status!=='calibrated')return
-  const {kv,lambda,scale,nominal,tolerance}=settings
-  const header='line,angle_deg,tem_radius,radius_unit,radius_mm,d_A,pair_length_mm,delta_pct,agrees,voltage_kV,xrd_wavelength_A,mm_per_input_unit,nominal_length_mm,tolerance_pct,estimated_length_mm,xrd_input,hkl'
-  const rows=result.rows.map(row=>[row.line,row.angle??null,row.radius,unit,row.converted,row.d,row.length,row.delta,row.agrees,
-   kv,lambda??null,scale,nominal,tolerance,result.length,settings.input,
-   activeSample?.pairs[row.line-1].hkl.join(' ')??''])
   const origin=activeSample===cameraEpidote?'NanED · Epidote':activeSample===cameraNatrolite?'NanED · Natrolite':source.hidden?'Manual pairs':'Si · NIST / simulated TEM'
-  return {method:'camera',source:origin,columns:header.split(','),rows}
+  return {method:'camera',source:origin,...ProjectReplay.cameraTable(result,replayParams),recipe:{version:1,params:replayParams}}
  }
  csv.onclick=()=>{
   const {columns,rows}=snapshot(),header=columns.join(','),lines=rows.map(row=>row.join(','))

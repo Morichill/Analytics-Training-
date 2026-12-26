@@ -1,4 +1,5 @@
 const SampleProject=(()=>{
+ const replay=typeof module==='undefined'?ProjectReplay:require('./project-replay')
  const key='analytics-studio-projects-v1',format='analytics-studio-sample',version=2
  const limit=1200000, maxFile=64*1024*1024,maxPayload=256*1024*1024
  const magic=new Uint8Array([65,83,80,82,79,74,50,10]) // ASPROJ2 LF
@@ -21,7 +22,7 @@ const SampleProject=(()=>{
    Array.isArray(row.columns)&&row.columns.length>0&&row.columns.length<=24&&row.columns.every(col=>clean(col,64))&&
    Array.isArray(row.rows)&&row.rows.length>0&&row.rows.length<=10000&&
    row.rows.every(line=>Array.isArray(line)&&line.length===row.columns.length&&line.every(cell))&&
-   Array.isArray(row.files)&&row.files.length<=12&&row.files.every(validFile)&&new Set(row.files.map(linkKey)).size===row.files.length
+   Array.isArray(row.files)&&row.files.length<=12&&row.files.every(validFile)&&new Set(row.files.map(linkKey)).size===row.files.length&&replay.valid(row)
  }
  function content(project){
   const files=new Map()
@@ -47,8 +48,8 @@ const SampleProject=(()=>{
   if(typeof text!=='string'||text.length>limit)throw Error('size')
   const value=JSON.parse(text)
   if(!value||![1,version].includes(value.version)||!Array.isArray(value.results))throw Error('invalid project')
-  const results=value.results.map(({id,savedAt,appVersion,method,source,columns,rows,files})=>({
-   id,savedAt,appVersion,method,source,columns,rows,
+  const results=value.results.map(({id,savedAt,appVersion,method,source,columns,rows,files,recipe})=>({
+   id,savedAt,appVersion,method,source,columns,rows,recipe,
    files:value.version===1?[]:Array.isArray(files)?files.map(({hash,name,size})=>({hash,name,size})):files
   }))
   return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results})

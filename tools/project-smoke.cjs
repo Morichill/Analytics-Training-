@@ -58,6 +58,25 @@ async function verifyDownloads(page,project,app){
  }
 }
 
+async function verifyReplays(page,project){
+ const checks=[]
+ for(const result of project.results){
+  assert.equal(result.recipe.version,1)
+  const detail=orig(page,result.method)
+  if(await detail.getAttribute('open')===null)await detail.locator('summary').press('Enter')
+  await detail.locator('.project-replay').press('Enter')
+  const note=detail.locator('.project-replay-status')
+  await page.waitForFunction(method=>{
+   const note=document.querySelector('[data-method='+method+'] .project-replay-status')
+   return ['match','shape','different','error'].includes(note?.dataset.state)
+  },result.method)
+  assert.equal(await note.getAttribute('data-state'),'match',result.method+' '+await note.textContent())
+  assert.equal(Number(await note.getAttribute('data-rows')),result.rows.length)
+  checks.push({method:result.method,rows:result.rows.length,maxDelta:Number(await note.getAttribute('data-delta'))})
+ }
+ return checks
+}
+
 async function checkProject(page,report,app){
  await page.evaluate(()=>localStorage.setItem('analytics-studio-projects-v1',JSON.stringify({
   active:'legacy-test',projects:[{format:'analytics-studio-sample',version:1,id:'legacy-test',name:'v1',
@@ -109,14 +128,25 @@ async function checkProject(page,report,app){
  assert.notEqual(copied,original)
  assert.equal(await list.locator('option').count(),3)
  await verifyDownloads(page,project,app)
+ const checks=await verifyReplays(page,project)
  if(report){
   await fs.mkdir(report,{recursive:true})
   await fs.writeFile(path.join(report,'sample.asproj'),archive)
+  await fs.writeFile(path.join(report,'recalculation.json'),JSON.stringify(checks,null,2)+'\n')
   await fs.writeFile(path.join(report,'result.txt'),[await page.locator('header .version').textContent(),os.version(),process.arch,
-   'Project archive offline: originals, SHA-256, three linked results, migration, corruption rejection and round trip passed.'].join('\n')+'\n')
+   'Project replay offline: all three methods reproduced from saved inputs; original files and archive integrity passed.'].join('\n')+'\n')
   await page.screenshot({path:path.join(report,'sample-project.png'),fullPage:true})
  }
- console.log('Project archive offline: originals, SHA-256, three linked results, migration, corruption rejection and round trip passed.')
+ const {project:changed,files:originals}=await unpack(archive)
+ changed.results[0].rows[0][changed.results[0].columns.indexOf('estimated_length_mm')]+=1
+ const changedArchive=await SampleProject.pack(changed,async hash=>originals.find(item=>item.meta.hash===hash)?.blob)
+ await importFile(page,bundleFile(Buffer.from(await changedArchive.arrayBuffer())),'saved')
+ const discrepant=orig(page,'camera')
+ await discrepant.locator('summary').press('Enter')
+ await discrepant.locator('.project-replay').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('[data-method=camera] .project-replay-status')?.dataset.state==='different')
+ assert.equal(Number(await discrepant.locator('.project-replay-status').getAttribute('data-delta')),1)
+ console.log('Project replay offline: all three methods reproduced from saved inputs; original files and archive integrity passed.')
 }
 
 module.exports=checkProject
@@ -129,5 +159,7 @@ module.exports.acceptTransfer=async(page,archive,app)=>{
  await page.locator('#projectNav').click()
  await page.waitForFunction(()=>document.querySelectorAll('#projectResults details').length===3)
  await verifyDownloads(page,project,app)
- console.log('Cross-host project transfer: Windows x64 export opened in a clean Linux ARM64 profile; all original file digests and links verified.')
+ const checks=await verifyReplays(page,project)
+ console.log('Cross-host project replay: Windows x64 to Linux ARM64; all three saved results reproduced. '+JSON.stringify(checks))
+ return checks
 }
