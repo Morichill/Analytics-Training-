@@ -7,6 +7,7 @@ const captureDownload=require('./capture-download.cjs')
 const SampleProject=require('../project')
 const ProjectAnalysis=require('../project-methods')
 const ProjectReference=require('../project-reference')
+const ProjectUnits=require('../project-units')
 const ProjectHistory=require('../project-history')
 
 const pairs=Buffer.from('Эпидот\n[1 1 1] · контроль\n')
@@ -151,11 +152,19 @@ async function chooseReference(page,id){
   return status.dataset.state==='saved'&&status.dataset.referenceId===id
  },id)
 }
-const profiles={lab:{absolute:0,relativePercent:.2},petro:{absolute:2,relativePercent:0}}
-async function setTolerance(page,key,value=profiles[key]){
+const profiles={
+ lab:{absolute:0,relativePercent:.2},
+ petro:{absolute:2,relativePercent:0,columns:{
+  end_x_um:{absolute:.006,relativePercent:0,unit:'mm'},
+  distance_um:{absolute:2000,relativePercent:0,unit:'nm'}
+ }}
+}
+async function setTolerance(page,key,value=profiles[key],column=''){
  const details=page.locator('#projectReferenceTolerances')
  if(await details.getAttribute('open')===null)await details.locator(':scope > summary').press('Enter')
  await page.locator('#projectToleranceMethod').selectOption(key)
+ await page.locator('#projectToleranceColumn').selectOption(column)
+ if(column)await page.locator('#projectToleranceUnit').selectOption(value.unit)
  await page.locator('#projectToleranceAbsolute').fill(String(value.absolute))
  await page.locator('#projectToleranceRelative').fill(String(value.relativePercent))
  await page.locator('#projectToleranceSave').press('Enter')
@@ -166,9 +175,16 @@ function assertNumericalControls(comparison){
  assert.deepEqual(summary,{within:16,exceeded:1,structural:0,categorical:0,unavailable:2})
  const petro=cards.find(card=>card.method==='petro'),lab=cards.find(card=>card.method==='lab')
  assert.equal(petro.state,'exceeded')
- assert.equal(petro.exceeded,2)
+ assert.equal(petro.exceeded,1)
+ assert.equal(petro.examples[0].column,'distance_um')
  assert.equal(petro.examples[0].delta,5)
+ assert.equal(petro.examples[0].unit,'µm')
  assert.equal(petro.examples[0].allowed,2)
+ assert.deepEqual(petro.examples[0].configured,profiles.petro.columns.distance_um)
+ const endpoint=petro.byColumn.find(column=>column.id==='end_x_um')
+ assert.equal(endpoint.exceeded,0)
+ assert.equal(endpoint.absolute,6)
+ assert.deepEqual(endpoint.configured,profiles.petro.columns.end_x_um)
  assert.equal(lab.state,'within')
  assert.equal(lab.checked,5)
  assert.deepEqual(lab.tolerance,profiles.lab)
@@ -188,6 +204,23 @@ function testToleranceBoundaries(){
  assert.equal(compared.exceeded,1)
  assert.equal(compared.examples[0].area,'map')
  assert.equal(compared.examples[0].column,'counts [1]')
+ const edges=ProjectReference.compareOutput({...output,map},{...output,map:altered},
+  {absolute:0,relativePercent:0,columns:{'map:counts':{absolute:1,relativePercent:0,unit:'counts'}}},'ion')
+ assert.equal(edges.state,'within')
+ assert.equal(edges.byColumn.find(item=>item.id==='map:counts').checked,64)
+ const sample={columns:['distance','area','units'],rows:[[1,1,'µm']]}
+ const anSame={columns:sample.columns,rows:[[1000,1e6,'nm']]}
+ const zero={absolute:0,relativePercent:0}
+ assert.equal(ProjectReference.compareOutput(sample,anSame,zero,'measure').state,'within')
+ assert.equal(ProjectReference.compareOutput(sample,{columns:sample.columns,rows:[[1,1,'px']]},zero,'measure').state,'structural')
+ const lengths=ProjectUnits.options('µm')
+ assert(lengths.includes('mm')&&lengths.includes('nm')&&!lengths.includes('°'))
+ assert(!ProjectReference.validProfile({petro:{...zero,columns:{distance_um:{...zero,unit:'°'}}}},methods))
+ const combined=ProjectReference.compareOutput({columns:['metric','kind'],rows:[[1,'angle'],[1,'fit']]},
+  {columns:['metric','kind'],rows:[[2,'angle'],[2,'fit']]},
+  {absolute:0,relativePercent:0,columns:{'metric@angle':{absolute:1,relativePercent:0,unit:'counts'}}},'ion')
+ assert.equal(combined.exceeded,1)
+ assert.equal(combined.examples[0].columnId,'metric@fit')
 }
 async function automaticComparison(page,app,id,summary){
  await page.waitForFunction(()=>{
@@ -358,6 +391,7 @@ async function checkProject(page,report,app){
  const reference=await page.locator('#projectHistorySelect').inputValue()
  await chooseReference(page,reference)
  await setTolerance(page,'lab');await setTolerance(page,'petro')
+ for(const [column,rule] of Object.entries(profiles.petro.columns))await setTolerance(page,'petro',rule,column)
  const savedArchive=await exportProject(page,app)
  const cleanHistory=await archiveHistory(savedArchive)
  assert.deepEqual(cleanHistory.map(item=>item.report),[batch])
@@ -394,6 +428,7 @@ async function checkProject(page,report,app){
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=exceeded][data-method=petro]').count(),1)
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=within][data-method=lab]').count(),1)
  assert.deepEqual(mixed.referenceTolerances,profiles)
+ assert.equal(mixed.referenceColumnVersion,1)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
  await page.reload()
@@ -423,9 +458,11 @@ async function checkProject(page,report,app){
  await chooseReference(page,'')
  const cleared=await exportProject(page,app)
  assert.equal((await unpack(cleared)).project.referenceRunId,undefined)
- assert.equal((await unpack(cleared)).project.referenceTolerances.petro.absolute,5)
+ const clearedProfile=(await unpack(cleared)).project.referenceTolerances.petro
+ assert.equal(clearedProfile.absolute,5)
+ assert.deepEqual(clearedProfile.columns,profiles.petro.columns)
  const historyAfterClear=await archiveHistory(cleared)
- assert.equal(historyAfterClear[1].report.referenceTolerances.petro.absolute,2)
+ assert.deepEqual(historyAfterClear[1].report.referenceTolerances,profiles)
  assert.equal(historyAfterClear[1].report.referenceRunId,reference)
  assert.equal(historyAfterClear[2].report.referenceRunId,latest)
  console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
@@ -479,6 +516,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  assert.equal((await unpack(updated)).project.referenceRunId,reference)
  console.log('Cross-host reference tolerance: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
-  checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary}))
+  checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
+  exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
  return {batch,mixed,comparison,savedAutomatic,automatic}
 }

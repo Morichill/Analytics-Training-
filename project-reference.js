@@ -1,5 +1,6 @@
 const ProjectReference=(()=>{
  const replay=typeof module==='undefined'?ProjectReplay:require('./project-replay')
+ const units=typeof module==='undefined'?ProjectUnits:require('./project-units')
  const defaults=Object.freeze({absolute:1e-8,relativePercent:1e-7})
  const snapshotLimit=32*1024*1024
  const sampleLimit=50
@@ -10,9 +11,22 @@ const ProjectReference=(()=>{
  }
  function validProfile(profile,methods){
   return profile===undefined||profile&&typeof profile==='object'&&!Array.isArray(profile)&&
-   Object.entries(profile).every(([method,value])=>methods.includes(method)&&validTolerance(value))
+   Object.entries(profile).every(([method,value])=>methods.includes(method)&&validTolerance(value)&&validColumns(method,value.columns))
+ }
+ function validColumns(method,columns){
+  if(columns===undefined)return true
+  return columns&&typeof columns==='object'&&!Array.isArray(columns)&&Object.entries(columns).every(([key,rule])=>{
+   const column=units.descriptor(method,key)
+   return column&&validTolerance(rule)&&typeof rule.unit==='string'&&units.options(column.unit).includes(rule.unit)
+  })
  }
  const tolerance=(profile,method)=>profile?.[method]??defaults
+ function columnRule(limit,entry){
+  const override=limit.columns?.[entry.id]
+  if(override)return {unit:entry.unit,absolute:override.absolute*units.scale(override.unit,entry.unit),
+   relativePercent:override.relativePercent,configured:override}
+  return {unit:entry.unit,absolute:limit.absolute,relativePercent:limit.relativePercent}
+ }
 
  function encodeMap(buffer){
   const bytes=new Uint8Array(buffer),parts=[]
@@ -70,53 +84,75 @@ const ProjectReference=(()=>{
   return result
  }
 
- function compareOutput(before,after,limit){
+ function compareOutput(before,after,limit,method){
   if(!before||!after)return {state:'unavailable',tolerance:limit}
-  const issues=[],examples=[]
+  const issues=new Set(),examples=[],byColumn=new Map()
   let checked=0,exceeded=0,categorical=0
-  function visit(a,b,area,line,column){
-   const numeric=typeof a==='number'&&typeof b==='number'
-   if(!numeric){
-    if(a!==b)categorical++
-    return
+  function aggregate(entry){
+   let stats=byColumn.get(entry.id)
+   if(!stats){
+    stats={id:entry.id,column:entry.column,...columnRule(limit,entry),checked:0,exceeded:0}
+    byColumn.set(entry.id,stats)
    }
-   checked++
+   return stats
+  }
+  function visit(a,b,columnStats,locate){
+   const rule=columnStats??limit
    const delta=Math.abs(b-a)
-   const allowed=limit.absolute+Math.max(Math.abs(a),Math.abs(b))*(limit.relativePercent/100)
+   const allowed=rule.absolute+Math.max(Math.abs(a),Math.abs(b))*(rule.relativePercent/100)
+   checked++
+   if(columnStats)columnStats.checked++
    if(delta<=allowed)return
    exceeded++
-   if(examples.length<sampleLimit)examples.push({area,line,column,reference:a,computed:b,delta,allowed})
+   if(columnStats)columnStats.exceeded++
+   if(examples.length<sampleLimit)examples.push({...locate(),reference:a,computed:b,delta,allowed,
+    ...(columnStats?{unit:rule.unit,columnId:columnStats.id,configured:rule.configured}:{})})
   }
   if(before.columns.length!==after.columns.length||before.columns.some((col,i)=>col!==after.columns[i])||before.rows.length!==after.rows.length){
-   issues.push('table')
+   issues.add('table')
   }else{
-   for(let i=0;i<before.rows.length;i++)for(let j=0;j<before.columns.length;j++)
-    visit(before.rows[i][j],after.rows[i][j],'table',i+1,before.columns[j])
+   const resolvers=before.columns.map(column=>method?units.resolver(method,before.columns,column):null)
+   for(let i=0;i<before.rows.length;i++)for(let j=0;j<before.columns.length;j++){
+    const a=before.rows[i][j],b=after.rows[i][j],column=before.columns[j]
+    if(typeof a!=='number'||typeof b!=='number'){
+     if(a!==b&&!units.equivalentUnitLabel(method,column,a,b))categorical++
+     continue
+    }
+    const resolve=resolvers[j]
+    let stats,left=a,right=b
+    if(resolve){
+     const x=resolve(before.rows[i]),y=resolve(after.rows[i])
+     if(!x||!y||x.entry.id!==y.entry.id){issues.add('units');continue}
+     stats=aggregate(x.entry);left*=x.factor;right*=y.factor
+    }else if(method)stats=aggregate({id:column,column,unit:'1'})
+    visit(left,right,stats,()=>({area:'table',line:i+1,column}))
+   }
   }
   if(before.map||after.map){
    const a=before.map&&replay.mapShape(before.map),b=after.map&&replay.mapShape(after.map)
-   if(!a||!b||a.bins!==b.bins||a.angles!==b.angles)issues.push('map')
+   if(!a||!b||a.bins!==b.bins||a.angles!==b.angles)issues.add('map')
    else{
     const previous=new DataView(before.map),current=new DataView(after.map)
+    const mapStats=method?['energy','angle','counts'].map(kind=>{
+     const id='map:'+kind,entry=units.descriptor(method,id)
+     return entry?aggregate(entry):undefined
+    }):[]
     for(let offset=8;offset<current.byteLength;offset+=8){
      const x=previous.getFloat64(offset,true),y=current.getFloat64(offset,true)
      if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('invalid map value')
-     // Resolve the coordinates only for entries that will appear in the report.
-     const difference=Math.abs(y-x),allowed=limit.absolute+Math.max(Math.abs(x),Math.abs(y))*(limit.relativePercent/100)
-     checked++
-     if(difference<=allowed)continue
-     exceeded++
-     if(examples.length<sampleLimit)examples.push({...replay.mapLocation(offset,b.bins),area:'map',reference:x,computed:y,delta:difference,allowed})
+     const index=(offset-8)/8-b.bins,kind=index<0?0:index%(b.bins+1)===0?1:2
+     visit(x,y,mapStats[kind],()=>({...replay.mapLocation(offset,b.bins),area:'map'}))
     }
    }
   }
-  const state=exceeded?'exceeded':issues.length?'structural':categorical?'categorical':'within'
-  return {state,tolerance:limit,checked,exceeded,categorical,issues,examples}
+  const state=exceeded?'exceeded':issues.size?'structural':categorical?'categorical':'within'
+  return {state,tolerance:limit,checked,exceeded,categorical,issues:[...issues],examples,
+   ...(method?{byColumn:[...byColumn.values()]}:{})}
  }
  function report(earlier,later){
   const summary=Object.fromEntries(states.map(state=>[state,0]))
   const cards=later.report.results.map(({id,method,source})=>{
-   const check=compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method))
+   const check=compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method),later.report.referenceColumnVersion===1?method:undefined)
    summary[check.state]++
    return {id,method,source,...check}
   })

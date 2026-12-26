@@ -77,11 +77,20 @@ const ProjectStore=(()=>{
    return {...project,referenceRunId:runId||undefined}
   })
  }
- function setReferenceTolerance(projectId,method,value){
+ function setReferenceTolerance(projectId,method,column,value){
   return updateProject(projectId,project=>{
    const profile={...project.referenceTolerances}
-   if(value)profile[method]=value
-   else delete profile[method]
+   const previous=ProjectReference.tolerance(profile,method)
+   const columns={...previous.columns}
+   if(column){
+    if(value)columns[column]=value
+    else delete columns[column]
+   }
+   const base=column?previous:value??ProjectReference.tolerance(undefined,method)
+   profile[method]={absolute:base.absolute,relativePercent:base.relativePercent,
+    ...(Object.keys(columns).length?{columns}:{})}
+   const defaults=ProjectReference.tolerance(undefined,method)
+   if(!profile[method].columns&&base.absolute===defaults.absolute&&base.relativePercent===defaults.relativePercent)delete profile[method]
    return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined}
   })
  }

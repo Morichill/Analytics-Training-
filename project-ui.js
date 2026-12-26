@@ -135,7 +135,7 @@ function appendReplay(container,entry,getReference){
      const saved=await readHistoryRun(reference)
      const before=saved.report.results.find(row=>row.id===entry.id)
      const snapshots=await readReferenceOutputs(saved)
-     const numeric=ProjectReference.compareOutput(snapshots.outputs.get(entry.id),output,ProjectReference.tolerance(profile,entry.method))
+     const numeric=ProjectReference.compareOutput(snapshots.outputs.get(entry.id),output,ProjectReference.tolerance(profile,entry.method),entry.method)
      referenceNote.dataset.toleranceState=numeric.state
      const resultRow=ProjectReplay.entryResult(entry,result)
      const {state,fields}=ProjectHistory.compareEntry(before,resultRow)
@@ -191,6 +191,9 @@ function projectAudit(root,onSaved){
  const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
  const tolerancePanel=byId('projectReferenceTolerances'),method=byId('projectToleranceMethod')
  const absolute=byId('projectToleranceAbsolute'),relative=byId('projectToleranceRelative')
+ const column=byId('projectToleranceColumn'),unit=byId('projectToleranceUnit')
+ const inheritance=byId('projectToleranceInheritance')
+ let inputUnit=''
  const toleranceForm=byId('projectToleranceForm'),toleranceStatus=byId('projectToleranceStatus')
  const toleranceReset=byId('projectToleranceReset'),toleranceSave=byId('projectToleranceSave')
  const toleranceWrap=byId('projectReferenceToleranceReport')
@@ -240,8 +243,20 @@ function projectAudit(root,onSaved){
   }
  }
  const showTolerance=(state='')=>{
-  const limits=ProjectReference.tolerance(project?.referenceTolerances,method.value)
-  absolute.value=limits.absolute;relative.value=limits.relativePercent
+  const methodKey=method.value,available=ProjectUnits.columns(methodKey),selectedColumn=column.value
+  column.replaceChildren(new Option(t('Вся методика|Method default|方法默认值'),''),...available.map(spec=>
+   new Option(spec.id+' ('+spec.unit+')',spec.id)))
+  if(available.some(spec=>spec.id===selectedColumn))column.value=selectedColumn
+  const spec=ProjectUnits.descriptor(methodKey,column.value)
+  const limits=ProjectReference.tolerance(project?.referenceTolerances,methodKey)
+  const override=spec&&limits.columns?.[spec.id]
+  const current=override??limits
+  unit.replaceChildren(...(spec?ProjectUnits.options(spec.unit).map(name=>new Option(name,name)):[]))
+  unit.value=override?.unit??spec?.unit??''
+  inputUnit=unit.value
+  absolute.value=current.absolute;relative.value=current.relativePercent
+  inheritance.textContent=spec?(override?t('Собственный допуск столбца|Column override|列专用容差'):
+   t('Применяется общий допуск методики|Inherits the method default|沿用方法默认容差')):''
   toleranceStatus.dataset.state=state
   toleranceStatus.textContent=state==='saved'?t('Допуск сохранён.|Tolerance saved.|容差已保存。'):state==='error'?
    t('Допуск не сохранён.|Tolerance could not be saved.|无法保存容差。'):''
@@ -251,7 +266,7 @@ function projectAudit(root,onSaved){
   const ticket=generation
   settingReference=true;run.disabled=true;updateControls()
   try{
-   const updated=await ProjectStore.setReferenceTolerance(project.id,method.value,value)
+   const updated=await ProjectStore.setReferenceTolerance(project.id,method.value,column.value,value)
    if(!root.isConnected||ticket!==generation)return
    project=updated;onSaved(updated);showTolerance('saved')
   }catch{
@@ -262,16 +277,25 @@ function projectAudit(root,onSaved){
    }
   }
  }
- method.onchange=()=>showTolerance()
+ method.onchange=()=>{column.value='';showTolerance();updateControls()}
+ column.onchange=()=>{showTolerance();updateControls()}
+ unit.onchange=()=>{
+  const value=absolute.valueAsNumber,ratio=ProjectUnits.scale(inputUnit,unit.value)
+  if(Number.isFinite(value)&&ratio!==null)absolute.value=value*ratio
+  inputUnit=unit.value
+  toleranceStatus.textContent='';toleranceStatus.dataset.state=''
+ }
  toleranceForm.onsubmit=event=>{
   event.preventDefault()
   const value={absolute:absolute.valueAsNumber,relativePercent:relative.valueAsNumber}
+  if(column.value)value.unit=unit.value
   if(ProjectReference.validTolerance(value))saveTolerance(value)
  }
  toleranceReset.onclick=()=>saveTolerance(null)
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
-  method.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
+  method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
+  unit.disabled=busy||!project||!column.value
   reference.disabled=busy||!runs.length
   selected.disabled=busy||!runs.length
   baseline.disabled=busy||runs.length<2
@@ -354,7 +378,7 @@ function projectAudit(root,onSaved){
   if(!result)return
   const table=document.createElement('table')
   const header=table.createTHead().insertRow()
-  for(const label of ['Результат|Result|结果','Проверка допуска|Tolerance check|容差检查','Допуск: абс. + отн.|Tolerance: abs. + rel.|容差：绝对值＋相对值','Превышения|Exceedances|超限项']){
+  for(const label of ['Результат|Result|结果','Проверка допуска|Tolerance check|容差检查','Допуски|Tolerances|容差','Превышения|Exceedances|超限项']){
    const cell=document.createElement('th');cell.scope='col';cell.textContent=t(label);header.append(cell)
   }
   const body=table.createTBody()
@@ -364,8 +388,21 @@ function projectAudit(root,onSaved){
    const verdict=row.insertCell()
    verdict.textContent=toleranceVerdict(card)
    if(card.categorical)verdict.append(' · '+t(toleranceStates.categorical)+' '+card.categorical)
-   if(card.issues?.length&&card.state!=='structural')verdict.append(' · '+t(toleranceStates.structural))
-   row.insertCell().textContent=card.tolerance.absolute+' + '+card.tolerance.relativePercent+' %'
+   if(card.issues?.includes('units'))verdict.append(' · '+t('Несовместимые единицы|Incompatible units|单位不兼容'))
+   else if(card.issues?.length&&card.state!=='structural')verdict.append(' · '+t(toleranceStates.structural))
+   const rules=row.insertCell()
+   rules.textContent=card.tolerance.absolute+' + '+card.tolerance.relativePercent+' %'
+   const individual=card.byColumn?.filter(item=>item.configured||item.exceeded)??[]
+   if(individual.length){
+    const box=document.createElement('details'),label=document.createElement('summary'),list=document.createElement('ul')
+    label.textContent=t('По столбцам|By column|按列')
+    for(const entry of individual){
+     const item=document.createElement('li'),value=entry.configured??entry
+     item.textContent=entry.id+' · '+value.absolute+' '+value.unit+' + '+value.relativePercent+' % · '+entry.exceeded+'/'+entry.checked
+     list.append(item)
+    }
+    box.append(label,list);rules.append(box)
+   }
    const detail=row.insertCell()
    if(!card.examples?.length)continue
    const box=document.createElement('details'),label=document.createElement('summary'),examples=document.createElement('ul')
@@ -373,7 +410,7 @@ function projectAudit(root,onSaved){
    for(const e of card.examples){
     const item=document.createElement('li')
     item.textContent=replayDifference({area:e.area,line:e.line,column:e.column,saved:e.reference,computed:e.computed,delta:e.delta})+
-     ' · '+t('Допуск|Limit|限值')+' '+e.allowed.toExponential(3)
+     (e.unit?' '+e.unit:'')+' · '+t('Допуск|Limit|限值')+' '+e.allowed.toExponential(3)+(e.unit?' '+e.unit:'')
     examples.append(item)
    }
    box.append(label,examples);detail.append(box)
@@ -488,7 +525,7 @@ function projectAudit(root,onSaved){
     }
    })
    if(interrupted()||!result)return
-   report={...result,appVersion:$('.version').textContent,referenceRunId:project.referenceRunId,referenceTolerances:project.referenceTolerances}
+   report={...result,appVersion:$('.version').textContent,referenceRunId:project.referenceRunId,referenceTolerances:project.referenceTolerances,referenceColumnVersion:1}
    let outputFile
    const runId=projectId()
    try{
@@ -537,13 +574,15 @@ function projectUI(){
   '<details id="projectReferenceTolerances" hidden><summary>'+t('Допуски по методикам|Tolerances by method|各方法容差')+'</summary>'+
   '<form id="projectToleranceForm" class="row"><label class="stacked">'+t('Методика|Method|方法')+'<select id="projectToleranceMethod">'+
   Object.entries(projectMethods).map(([id,label])=>'<option value="'+id+'">'+t(label)+'</option>').join('')+'</select></label>'+
+  '<label class="stacked">'+t('Столбец|Column|列')+'<select id="projectToleranceColumn"></select></label>'+
+  '<label class="stacked">'+t('Единица допуска|Tolerance unit|容差单位')+'<select id="projectToleranceUnit"></select></label>'+
   '<label class="stacked">'+t('Абсолютный допуск, в единицах столбца|Absolute tolerance, in column units|绝对容差（列单位）')+
   '<input id="projectToleranceAbsolute" type="number" step="any" min="0" max="1e12" required></label>'+
   '<label class="stacked">'+t('Относительный допуск, %|Relative tolerance, %|相对容差，%')+
   '<input id="projectToleranceRelative" type="number" step="any" min="0" max="1e12" required></label>'+
   '<button type="submit" id="projectToleranceSave">'+t('Сохранить допуск|Save tolerance|保存容差')+'</button>'+
   '<button type="button" id="projectToleranceReset">'+t('По умолчанию|Reset to default|恢复默认值')+'</button></form>'+
-  '<p id="projectToleranceStatus" role="status"></p></details>'+
+  '<p id="projectToleranceInheritance"></p><p id="projectToleranceStatus" role="status"></p></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+
