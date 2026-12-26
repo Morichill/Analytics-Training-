@@ -133,6 +133,11 @@ const ProjectReplay=(()=>{
   if(bins<64||bins>4096||angles<1||angles>100||buffer.byteLength!==8+8*bins+8*angles*(bins+1))return null
   return {bins,angles}
  }
+ function mapLocation(offset,bins){
+  const index=(offset-8)/8-bins
+  return {line:index<0?index+bins+1:Math.floor(index/(bins+1))+1,
+   column:index<0?'E (keV)':index%(bins+1)===0?'θ (°)':'counts ['+index%(bins+1)+']'}
+ }
  function compareMap(saved,computed){
   const before=mapShape(saved),after=mapShape(computed)
   if(!before||!after)throw replayError('invalid_map','invalid reference map')
@@ -148,9 +153,7 @@ const ProjectReplay=(()=>{
    if(similar(value,next))continue
    differences++
    if(samples.length>=sampleLimit)continue
-   const index=(offset-8)/8-bins
-   samples.push({area:'map',line:index<0?index+bins+1:Math.floor(index/(bins+1))+1,
-    column:index<0?'E (keV)':index%(bins+1)===0?'θ (°)':'counts ['+index%(bins+1)+']',saved:value,computed:next,delta})
+   samples.push({area:'map',...mapLocation(offset,bins),saved:value,computed:next,delta})
   }
   return {differences,maxDelta,samples,cells:angles*bins}
  }
@@ -186,9 +189,14 @@ const ProjectReplay=(()=>{
   return {state:shape.length?'shape':differences?'different':'match',rows:computed.rows.length,checkedRows,
    differences,maxDelta,first:samples[0],samples,shape,cells:extra?.cells}
  }
- async function check(entry,readFile){
+ async function check(entry,readFile,onOutput=()=>{}){
   if(!entry.recipe)return {state:'legacy'}
-  try{return compare(entry,await run(entry,readFile))}
+  try{
+   const output=await run(entry,readFile)
+   const result=compare(entry,output)
+   onOutput(entry,output)
+   return result
+  }
   catch(error){
    const reason=['missing_source','missing_map','invalid_map'].includes(error?.code)?error.code:'calculation_failed'
    return {state:'error',reason}
@@ -198,7 +206,7 @@ const ProjectReplay=(()=>{
   const {id,method,source,appVersion,savedAt}=entry
   return {id,method,source,appVersion,savedAt,savedRows:entry.rows.length,...result}
  }
- async function audit(project,readFile,{onProgress=()=>{},interrupted=()=>false}={}){
+ async function audit(project,readFile,{onProgress=()=>{},interrupted=()=>false,onOutput}={}){
   const startedAt=new Date().toISOString(),results=[]
   const summary={total:project.results.length,match:0,different:0,shape:0,error:0,legacy:0,checkedRows:0,mapChannels:0}
   for(const entry of project.results){
@@ -206,7 +214,7 @@ const ProjectReplay=(()=>{
    // Yield between cards for progress updates and navigation.
    await new Promise(resolve=>setTimeout(resolve,0))
    if(interrupted())return null
-   const result=await check(entry,readFile)
+   const result=await check(entry,readFile,onOutput)
    if(interrupted())return null
    results.push(entryResult(entry,result))
    summary[result.state]++
@@ -216,6 +224,6 @@ const ProjectReplay=(()=>{
   return {format:'analytics-studio-recalculation-report',version:1,project:{id:project.id,name:project.name},
    startedAt,completedAt:new Date().toISOString(),tolerance,sampleLimit,summary,results}
  }
- return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare,check,audit,entryResult}
+ return {valid,cameraTable,xrd,xrdTable,image,raster,rings,ringTable,run,compare,check,audit,entryResult,mapShape,mapLocation}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReplay

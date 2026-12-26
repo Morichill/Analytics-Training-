@@ -77,16 +77,25 @@ const ProjectStore=(()=>{
    return {...project,referenceRunId:runId||undefined}
   })
  }
- async function appendRun(projectId,report,runId){
+ function setReferenceTolerance(projectId,method,value){
+  return updateProject(projectId,project=>{
+   const profile={...project.referenceTolerances}
+   if(value)profile[method]=value
+   else delete profile[method]
+   return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined}
+  })
+ }
+ async function appendRun(projectId,report,runId,outputFile){
   const input=new File([JSON.stringify(report)],'recalculation-report.json',{type:'application/json'})
   const saved=await SampleProject.prepare(input)
-  const run={...saved.meta,id:runId,completedAt:report.completedAt,appVersion:report.appVersion}
+  const outputs=outputFile?await SampleProject.prepare(outputFile):null
+  const run={...saved.meta,id:runId,completedAt:report.completedAt,appVersion:report.appVersion,outputs:outputs?.meta}
   await SampleProject.readReport(run,saved.blob)
   return updateProject(projectId,project=>{
    const runs=SampleProject.runs(project)
    if(report.referenceRunId!==undefined&&!runs.some(item=>item.id===report.referenceRunId))throw Error('invalid historical reference')
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
-  },[saved])
+  },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReference}
+ return {read,change,file,appendRun,setReference,setReferenceTolerance}
 })()

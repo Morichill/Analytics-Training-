@@ -5,6 +5,8 @@ const path=require('node:path')
 const {createHash}=require('node:crypto')
 const captureDownload=require('./capture-download.cjs')
 const SampleProject=require('../project')
+const ProjectAnalysis=require('../project-methods')
+const ProjectReference=require('../project-reference')
 const ProjectHistory=require('../project-history')
 
 const pairs=Buffer.from('Эпидот\n[1 1 1] · контроль\n')
@@ -37,7 +39,7 @@ async function archiveHistory(archive){
 }
 async function verifyBundle(archive){
  const {project,files}=await unpack(archive)
- assert.equal(project.version,3)
+ assert.equal(project.version,4)
  assert.equal(project.name,'Контрольный образец № 1')
  assert.deepEqual(project.results.map(row=>row.method),methods)
  const [camera,xrd,rings]=project.results
@@ -48,7 +50,7 @@ async function verifyBundle(archive){
  assert.deepEqual(camera.files.map(link=>[link.name,link.hash]),[['исходные пары.txt',hash(pairs)]])
  assert.deepEqual(xrd.files.map(link=>[link.name,link.hash]),[['контроль.xy',hash(peaks)],['повтор.txt',hash(pairs)]])
  assert.equal(rings.files[0].name,'oxide.png')
- assert.equal(files.length,6+SampleProject.runs(project).length)
+ assert.equal(files.length,6+SampleProject.runs(project).reduce((n,r)=>n+1+Number(!!r.outputs),0))
  assert.equal(project.results.find(r=>r.method==='penta').rows[0][1],5)
  assert(project.results.find(r=>r.method==='measure').rows.some(r=>r[0]==='particle'))
  assert(project.results.find(r=>r.method==='measure').rows.some(r=>r[0]==='roi'))
@@ -104,7 +106,11 @@ async function verifyBatch(page,project,app){
 async function mixedFixture(archive){
  const {project,files}=await unpack(archive)
  const byMethod=Object.fromEntries(project.results.map(entry=>[entry.method,entry]))
- const {camera,xrd,rings,powder,ion,scan}=byMethod
+ const {camera,xrd,rings,powder,ion,scan,lab,petro}=byMethod
+ lab.recipe.params.l*=1.001
+ Object.assign(lab,ProjectAnalysis.lab(lab.recipe.params))
+ petro.recipe.params.b[0]+=5
+ Object.assign(petro,ProjectAnalysis.petro(petro.recipe.params))
  camera.rows[0][camera.columns.indexOf('estimated_length_mm')]+=1
  camera.rows[0][camera.columns.indexOf('hkl')]='wrong family'
  xrd.rows.pop()
@@ -144,6 +150,44 @@ async function chooseReference(page,id){
   const status=document.querySelector('#projectReferenceStatus')
   return status.dataset.state==='saved'&&status.dataset.referenceId===id
  },id)
+}
+const profiles={lab:{absolute:0,relativePercent:.2},petro:{absolute:2,relativePercent:0}}
+async function setTolerance(page,key,value=profiles[key]){
+ const details=page.locator('#projectReferenceTolerances')
+ if(await details.getAttribute('open')===null)await details.locator(':scope > summary').press('Enter')
+ await page.locator('#projectToleranceMethod').selectOption(key)
+ await page.locator('#projectToleranceAbsolute').fill(String(value.absolute))
+ await page.locator('#projectToleranceRelative').fill(String(value.relativePercent))
+ await page.locator('#projectToleranceSave').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectToleranceStatus').dataset.state==='saved')
+}
+function assertNumericalControls(comparison){
+ const {summary,cards}=comparison.numeric
+ assert.deepEqual(summary,{within:16,exceeded:1,structural:0,categorical:0,unavailable:2})
+ const petro=cards.find(card=>card.method==='petro'),lab=cards.find(card=>card.method==='lab')
+ assert.equal(petro.state,'exceeded')
+ assert.equal(petro.exceeded,2)
+ assert.equal(petro.examples[0].delta,5)
+ assert.equal(petro.examples[0].allowed,2)
+ assert.equal(lab.state,'within')
+ assert.equal(lab.checked,5)
+ assert.deepEqual(lab.tolerance,profiles.lab)
+ assert.deepEqual(petro.tolerance,profiles.petro)
+ assert(cards.find(card=>card.method==='ion').checked>625)
+}
+function testToleranceBoundaries(){
+ const output={columns:['value'],rows:[[10],[12]]}
+ const next={columns:['value'],rows:[[12],[12.001]]}
+ const result=ProjectReference.compareOutput(output,next,{absolute:2,relativePercent:0})
+ assert.equal(result.exceeded,0)
+ const map=new ArrayBuffer(8+8*64+8*65)
+ const view=new DataView(map);view.setUint32(0,64,true);view.setUint32(4,1,true)
+ const altered=map.slice(0)
+ new DataView(altered).setFloat64(8+8*64+8,1,true)
+ const compared=ProjectReference.compareOutput({...output,map},{...output,map:altered},{absolute:.5,relativePercent:0})
+ assert.equal(compared.exceeded,1)
+ assert.equal(compared.examples[0].area,'map')
+ assert.equal(compared.examples[0].column,'counts [1]')
 }
 async function automaticComparison(page,app,id,summary){
  await page.waitForFunction(()=>{
@@ -250,6 +294,7 @@ async function addOtherResults(page){
  await save(page,'labProject')
 }
 async function checkProject(page,report,app){
+ testToleranceBoundaries()
  await page.evaluate(()=>localStorage.setItem('analytics-studio-projects-v1',JSON.stringify({
   active:'legacy-test',projects:[{format:'analytics-studio-sample',version:1,id:'legacy-test',name:'v1',
    createdAt:'2026-01-01T00:00:00.000Z',results:[]}]
@@ -292,10 +337,10 @@ async function checkProject(page,report,app){
   assert.equal(await page.locator('#projectStatus').getAttribute('data-state'),'saved')
  }
  const archive=await exportProject(page,app)
- assert.equal(archive.subarray(0,8).toString(),'ASPROJ3\n')
+ assert.equal(archive.subarray(0,8).toString(),'ASPROJ4\n')
  // Exercise the previous archive format with the same original-file payload.
  const older=Buffer.from(archive)
- const manifestLength=older.readUInt32LE(8),versionOffset=older.indexOf('"version":3',12)
+ const manifestLength=older.readUInt32LE(8),versionOffset=older.indexOf('"version":4',12)
  assert(versionOffset>=12&&versionOffset<12+manifestLength)
  older[6]=50;older[versionOffset+10]=50
  const project=await verifyBundle(archive)
@@ -312,11 +357,13 @@ async function checkProject(page,report,app){
  assert.equal(batch.referenceRunId,undefined)
  const reference=await page.locator('#projectHistorySelect').inputValue()
  await chooseReference(page,reference)
+ await setTolerance(page,'lab');await setTolerance(page,'petro')
  const savedArchive=await exportProject(page,app)
  const cleanHistory=await archiveHistory(savedArchive)
  assert.deepEqual(cleanHistory.map(item=>item.report),[batch])
  const exportedReference=(await unpack(savedArchive)).project
  assert.equal(exportedReference.referenceRunId,reference)
+ assert.deepEqual(exportedReference.referenceTolerances,profiles)
  await assert.rejects(SampleProject.pack({...exportedReference,referenceRunId:'absent'},()=>null),/invalid reference run/)
  const damagedHistory=Buffer.from(savedArchive);damagedHistory[damagedHistory.length-1]^=1
  await importFile(page,bundleFile(damagedHistory),'invalid')
@@ -343,6 +390,10 @@ async function checkProject(page,report,app){
  assert.equal(mixed.referenceRunId,reference)
  const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
  assertChanged(automatic)
+ assertNumericalControls(automatic)
+ assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=exceeded][data-method=petro]').count(),1)
+ assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=within][data-method=lab]').count(),1)
+ assert.deepEqual(mixed.referenceTolerances,profiles)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
  await page.reload()
@@ -368,10 +419,13 @@ async function checkProject(page,report,app){
  const changedReference=await batchReport(page,fixture.project,app)
  assert.equal(changedReference.referenceRunId,latest)
  await automaticComparison(page,app,latest,{same:19,changed:0,added:0,removed:0})
+ await setTolerance(page,'petro',{absolute:5,relativePercent:0})
  await chooseReference(page,'')
  const cleared=await exportProject(page,app)
  assert.equal((await unpack(cleared)).project.referenceRunId,undefined)
+ assert.equal((await unpack(cleared)).project.referenceTolerances.petro.absolute,5)
  const historyAfterClear=await archiveHistory(cleared)
+ assert.equal(historyAfterClear[1].report.referenceTolerances.petro.absolute,2)
  assert.equal(historyAfterClear[1].report.referenceRunId,reference)
  assert.equal(historyAfterClear[2].report.referenceRunId,latest)
  console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
@@ -400,6 +454,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  assert.equal(batch.referenceRunId,reference)
  const cleanArchive=await exportProject(page,app)
  assert.equal((await unpack(cleanArchive)).project.referenceRunId,reference)
+ assert.deepEqual((await unpack(cleanArchive)).project.referenceTolerances,profiles)
  const receivedClean=await archiveHistory(cleanArchive)
  assert.deepEqual(receivedClean.slice(0,1),sourceClean)
  assert.equal(receivedClean.length,2)
@@ -408,21 +463,22 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
  assert.equal(await page.locator('#projectReferenceSelect').inputValue(),reference)
  const savedAutomatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
- assertChanged(savedAutomatic)
+ assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
  assert.equal(mixed.referenceRunId,reference)
  const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
- assertChanged(automatic)
+ assertChanged(automatic);assertNumericalControls(automatic)
+ assert.deepEqual(automatic.numeric,savedAutomatic.numeric)
  assert.notEqual(automatic.earlier.id,sourceMixed[1].record.id)
  assert.deepEqual(automatic.rows,savedAutomatic.rows)
  const receivedMixed=await archiveHistory(updated)
  assert.deepEqual(receivedMixed.slice(0,2),sourceMixed)
  assert.equal(receivedMixed.length,3)
  assert.equal((await unpack(updated)).project.referenceRunId,reference)
- console.log('Cross-host reference replay: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
+ console.log('Cross-host reference tolerance: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
-  checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels}))
+  checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary}))
  return {batch,mixed,comparison,savedAutomatic,automatic}
 }

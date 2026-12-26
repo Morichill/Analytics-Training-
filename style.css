@@ -169,10 +169,13 @@ label[hidden]{display:none}
 .project-replay{margin-top:4px}
 #projectAudit .row{flex-wrap:wrap;gap:6px}
 #projectBatchStatus:empty,#projectCompareStatus:empty,#projectReferenceStatus:empty{display:none}
-#projectHistory{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:6px}
+#projectReferenceTolerances,#projectHistory{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:6px}
 #projectHistory .row label{min-width:0}
 #projectHistory select{max-width:100%}
-#projectComparison td{vertical-align:top;overflow-wrap:anywhere}
+#projectComparison td,#projectReferenceToleranceReport td{vertical-align:top;overflow-wrap:anywhere}
+#projectReferenceToleranceReport tr[data-state="exceeded"] td,.project-card-reference[data-tolerance-state="exceeded"]{background:#ffebe7;color:#8d2418}
+#projectReferenceToleranceReport tr[data-state="exceeded"] td:nth-child(2){font-weight:700}
+#projectToleranceStatus:empty{display:none}
 #projectBatchReport td{vertical-align:top;overflow-wrap:anywhere}
 #projectBatchReport details{min-width:9rem}
 
