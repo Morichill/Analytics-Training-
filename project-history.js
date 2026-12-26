@@ -27,7 +27,7 @@ const ProjectHistory=(()=>{
  }
  function valid(run,report,methods){
   if(!(report&&report.format===format&&report.version===1&&id(report.project?.id)&&text(report.project.name,120)&&
-   reference.validProfile(report.referenceTolerances,methods)&&(report.referenceColumnVersion===undefined||[1,2].includes(report.referenceColumnVersion))&&
+   reference.validProfile(report.referenceTolerances,methods)&&(report.referenceColumnVersion===undefined||[1,2,3].includes(report.referenceColumnVersion))&&
    (report.referenceRunId===undefined||id(report.referenceRunId))&&time(report.startedAt)&&time(report.completedAt)&&report.completedAt===run.completedAt&&text(report.appVersion,32)&&
    report.appVersion===run.appVersion&&report.sampleLimit===50&&nonnegative(report.tolerance?.absolute)&&
    nonnegative(report.tolerance.relative)&&list(report.results,200,entry=>validEntry(entry,methods))))return false

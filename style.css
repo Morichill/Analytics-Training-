@@ -180,6 +180,8 @@ label[hidden]{display:none}
 #projectToleranceRanges{margin-top:8px}
 #projectRangeStatus:empty{display:none}
 #projectToleranceForm label,#projectRangeForm label{min-width:0}
+.rangeLimits{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:6px;min-width:0;padding:4px 8px 8px}
+.rangeLimits legend{padding:0 4px}
 #projectToleranceForm select,#projectRangeForm select{max-width:100%}
 #projectBatchReport td{vertical-align:top;overflow-wrap:anywhere}
 #projectBatchReport details{min-width:9rem}

@@ -110,6 +110,7 @@ async function mixedFixture(archive){
  const {camera,xrd,rings,powder,ion,scan,lab,petro}=byMethod
  lab.recipe.params.l*=1.001
  Object.assign(lab,ProjectAnalysis.lab(lab.recipe.params))
+ petro.recipe.params.a[0]+=10
  petro.recipe.params.b[0]+=5
  Object.assign(petro,ProjectAnalysis.petro(petro.recipe.params))
  camera.rows[0][camera.columns.indexOf('estimated_length_mm')]+=1
@@ -159,10 +160,11 @@ const profiles={
   distance_um:{absolute:2000,relativePercent:0,unit:'nm'}
  },ranges:{
   end_x_um:[
-   {min:2.99,max:3,rangeUnit:'mm',absolute:6000,relativePercent:0,unit:'nm'},
-   {min:3000000,max:3010000,rangeUnit:'nm',absolute:.002,relativePercent:0,unit:'mm'}
+   {min:2.99,max:3,rangeUnit:'mm',unit:'nm',up:{absolute:6000,relativePercent:0},down:{absolute:1000,relativePercent:0}},
+   {min:3000000,max:3010000,rangeUnit:'nm',unit:'mm',up:{absolute:.002,relativePercent:0},down:{absolute:.006,relativePercent:0}}
   ],
-  distance_um:[{min:.99,max:1.001,rangeUnit:'mm',absolute:6000,relativePercent:0,unit:'nm'}]
+  distance_um:[{min:.999,max:1.001,rangeUnit:'mm',unit:'nm',up:{absolute:6000,relativePercent:0},down:{absolute:2000,relativePercent:0}}],
+  x_um:[{min:null,max:3,rangeUnit:'mm',unit:'µm',up:{absolute:12,relativePercent:0},down:{absolute:2,relativePercent:0}}]
  }}
 }
 async function setTolerance(page,key,value=profiles[key],column=''){
@@ -189,8 +191,10 @@ async function setRange(page,column,rule,state='saved',selected=''){
  await page.locator('#projectRangeMin').fill(rule.min===null?'':String(rule.min))
  await page.locator('#projectRangeMax').fill(rule.max===null?'':String(rule.max))
  await page.locator('#projectRangeLimitUnit').selectOption(rule.unit)
- await page.locator('#projectRangeAbsolute').fill(String(rule.absolute))
- await page.locator('#projectRangeRelative').fill(String(rule.relativePercent))
+ for(const [key,direction] of [['Up','up'],['Down','down']]){
+  await page.locator('#projectRange'+key+'Absolute').fill(String(rule[direction].absolute))
+  await page.locator('#projectRange'+key+'Relative').fill(String(rule[direction].relativePercent))
+ }
  await page.locator('#projectRangeSave').press('Enter')
  await page.waitForFunction(state=>document.querySelector('#projectRangeStatus').dataset.state===state,state)
 }
@@ -199,10 +203,12 @@ function assertNumericalControls(comparison){
  assert.deepEqual(summary,{within:16,exceeded:1,structural:0,categorical:0,unavailable:2})
  const petro=cards.find(card=>card.method==='petro'),lab=cards.find(card=>card.method==='lab')
  assert.equal(petro.state,'exceeded')
- assert.equal(petro.exceeded,1)
+ assert.equal(petro.exceeded,2)
  assert.equal(petro.examples[0].column,'end_x_um')
  assert.equal(petro.examples[0].reference,3000)
  assert.equal(petro.examples[0].delta,5)
+ assert.equal(petro.examples[0].signedDelta,5)
+ assert.equal(petro.examples[0].direction,'up')
  assert.equal(petro.examples[0].unit,'µm')
  assert.equal(petro.examples[0].allowed,2)
  assert.deepEqual(petro.examples[0].range,{min:3000,max:3010,unit:'µm'})
@@ -212,11 +218,24 @@ function assertNumericalControls(comparison){
  assert.equal(endpoint.absolute,6)
  assert.deepEqual(endpoint.ranges.map(rule=>[rule.checked,rule.exceeded]),[[0,0],[1,1]])
  const distance=petro.byColumn.find(column=>column.id==='distance_um')
- assert.equal(distance.exceeded,0)
+ assert.deepEqual([endpoint.ranges[1].up.checked,endpoint.ranges[1].up.exceeded,endpoint.ranges[1].down.checked],[1,1,0])
+ assert.equal(distance.exceeded,1)
  assert.equal(distance.absolute,2)
  assert.equal(distance.ranges[0].checked,1)
- assert.equal(distance.ranges[0].absolute,6)
+ assert.equal(distance.ranges[0].up.absolute,6)
+ assert.equal(distance.ranges[0].down.absolute,2)
+ assert.equal(distance.ranges[0].down.exceeded,1)
  assert.deepEqual(distance.ranges[0].configured,profiles.petro.ranges.distance_um[0])
+ const negative=petro.examples[1]
+ assert.equal(negative.column,'distance_um')
+ assert.equal(negative.signedDelta,-5)
+ assert.equal(negative.direction,'down')
+ assert.equal(negative.allowed,2)
+ assert.equal(negative.range.min,999)
+ assert(Math.abs(negative.range.max-1001)<1e-10)
+ assert.equal(negative.range.unit,'µm')
+ const start=petro.byColumn.find(column=>column.id==='x_um').ranges[0]
+ assert.deepEqual([start.up.absolute,start.down.absolute,start.up.checked,start.up.exceeded],[12,2,1,0])
  assert.equal(lab.state,'within')
  assert.equal(lab.checked,5)
  assert.deepEqual(lab.tolerance,profiles.lab)
@@ -275,6 +294,27 @@ function testToleranceBoundaries(){
   {...zero,ranges:{'map:counts':[range(0,1,'counts',1,'counts')]}},'ion')
  assert.equal(mapBands.exceeded,0)
  assert.equal(mapBands.byColumn.find(item=>item.id==='map:counts').ranges[0].checked,64)
+ const directional={min:0,max:1,rangeUnit:'mm',unit:'nm',up:{absolute:2000,relativePercent:0},down:{absolute:6000,relativePercent:0}}
+ assert(ProjectReference.validColumnRanges('petro','distance_um',[directional]))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[{...directional,down:undefined}]))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[{...directional,absolute:1000,relativePercent:0}]))
+ assert(!ProjectReference.validColumnRanges('petro','distance_um',[{...directional,down:{absolute:-1,relativePercent:0}}]))
+ const signed=ProjectReference.compareOutput({columns,rows:[[100],[100],[100],[100],[100],[100],[100]]},
+  {columns,rows:[[102],[98],[106],[94],[100],[104],[93]]},{...zero,ranges:{distance_um:[directional]}},'petro')
+ assert.deepEqual(signed.examples.map(e=>[e.line,e.direction,e.signedDelta,e.allowed]),[[3,'up',6,2],[6,'up',4,2],[7,'down',-7,6]])
+ const sides=signed.byColumn[0].ranges[0]
+ assert.deepEqual([sides.checked,sides.up.checked,sides.up.exceeded,sides.down.checked,sides.down.exceeded],[7,3,2,3,1])
+ const percent={...directional,up:{absolute:0,relativePercent:5},down:{absolute:0,relativePercent:10}}
+ const relative=ProjectReference.compareOutput({columns,rows:[[100],[100]]},{columns,rows:[[110],[90]]},
+  {...zero,ranges:{distance_um:[percent]}},'petro')
+ assert.deepEqual(relative.examples.map(e=>[e.direction,e.allowed]),[['up',5.5]])
+ const signedMap=altered.slice(0)
+ new DataView(signedMap).setFloat64(8+8*64+16,-1,true)
+ const mapRule={min:0,max:1,rangeUnit:'counts',unit:'counts',
+  up:{absolute:1,relativePercent:0},down:{absolute:.25,relativePercent:0}}
+ const mapDirections=ProjectReference.compareOutput({...output,map},{...output,map:signedMap},
+  {...zero,ranges:{'map:counts':[mapRule]}},'ion')
+ assert.deepEqual(mapDirections.examples.map(e=>[e.column,e.direction,e.allowed]),[['counts [2]','down',.25]])
 }
 async function automaticComparison(page,app,id,summary){
  await page.waitForFunction(()=>{
@@ -486,7 +526,7 @@ async function checkProject(page,report,app){
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=exceeded][data-method=petro]').count(),1)
  assert.equal(await page.locator('#projectReferenceToleranceReport tr[data-state=within][data-method=lab]').count(),1)
  assert.deepEqual(mixed.referenceTolerances,profiles)
- assert.equal(mixed.referenceColumnVersion,2)
+ assert.equal(mixed.referenceColumnVersion,3)
  assert.deepEqual(mixedHistory.map(item=>item.report),[batch,mixed])
  assert.deepEqual(mixedHistory[0].record,cleanHistory[0].record)
  await page.reload()
@@ -581,7 +621,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app)=>{
  assert.deepEqual(receivedMixed.slice(0,2),sourceMixed)
  assert.equal(receivedMixed.length,3)
  assert.equal((await unpack(updated)).project.referenceRunId,reference)
- console.log('Cross-host reference tolerance: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
+ console.log('Cross-host directional ranges: '+JSON.stringify({referenceRetained:true,unchanged:cleanComparison.summary,
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))

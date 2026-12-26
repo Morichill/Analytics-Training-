@@ -34,11 +34,16 @@ const ProjectReference=(()=>{
   return ranges===undefined||ranges&&typeof ranges==='object'&&!Array.isArray(ranges)&&
    Object.entries(ranges).every(([key,rules])=>validColumnRanges(method,key,rules))
  }
+ function validRangeTolerance(rule){
+  if(!rule)return false
+  if(rule.up===undefined&&rule.down===undefined)return validTolerance(rule)
+  return rule.absolute===undefined&&rule.relativePercent===undefined&&validTolerance(rule.up)&&validTolerance(rule.down)
+ }
  function validColumnRanges(method,key,rules){
   const column=units.descriptor(method,key)
   if(!column||!Array.isArray(rules))return false
   const allowed=units.options(column.unit)
-  if(!rules.every(rule=>validTolerance(rule)&&allowed.includes(rule.unit)&&allowed.includes(rule.rangeUnit)&&
+  if(!rules.every(rule=>validRangeTolerance(rule)&&allowed.includes(rule.unit)&&allowed.includes(rule.rangeUnit)&&
    (rule.min===null||Number.isFinite(rule.min))&&(rule.max===null||Number.isFinite(rule.max))&&
    (rule.min!==null||rule.max!==null)))return false
   const spans=rules.map(rule=>bounds(rule,column))
@@ -57,9 +62,13 @@ const ProjectReference=(()=>{
  function rangesFor(limit,entry){
   return (limit.ranges?.[entry.id]??[]).map(configured=>{
    const [min,max]=bounds(configured,entry)
-   return {min:Number.isFinite(min)?min:null,max:Number.isFinite(max)?max:null,unit:entry.unit,
-    absolute:configured.absolute*units.scale(configured.unit,entry.unit),relativePercent:configured.relativePercent,
+   const factor=units.scale(configured.unit,entry.unit)
+   const range={min:Number.isFinite(min)?min:null,max:Number.isFinite(max)?max:null,unit:entry.unit,
     configured,checked:0,exceeded:0}
+   const normalized=limit=>({absolute:limit.absolute*factor,relativePercent:limit.relativePercent})
+   if(!configured.up)return {...range,...normalized(configured)}
+   return {...range,up:{...normalized(configured.up),checked:0,exceeded:0},
+    down:{...normalized(configured.down),checked:0,exceeded:0}}
   }).sort((a,b)=>(a.min??-Infinity)-(b.min??-Infinity))
  }
  function appliedRange(value,ranges){
@@ -145,18 +154,26 @@ const ProjectReference=(()=>{
   function visit(a,b,columnStats,locate){
    const range=columnStats?.ranges&&appliedRange(a,columnStats.ranges)
    const rule=range??columnStats??limit
-   const delta=Math.abs(b-a)
-   const allowed=rule.absolute+Math.max(Math.abs(a),Math.abs(b))*(rule.relativePercent/100)
+   const signedDelta=b-a
+   const direction=signedDelta>0?'up':signedDelta<0?'down':null
+   const directional=direction?range?.[direction]:undefined
+   const applied=directional??rule
    checked++
    if(columnStats)columnStats.checked++
    if(range)range.checked++
+   if(directional)directional.checked++
+   if(signedDelta===0)return
+   const delta=Math.abs(signedDelta)
+   const allowed=applied.absolute+Math.max(Math.abs(a),Math.abs(b))*(applied.relativePercent/100)
    if(delta<=allowed)return
    exceeded++
    if(columnStats)columnStats.exceeded++
    if(range)range.exceeded++
+   if(directional)directional.exceeded++
    if(examples.length<sampleLimit)examples.push({...locate(),reference:a,computed:b,delta,allowed,
     ...(columnStats?{unit:rule.unit,columnId:columnStats.id,configured:rule.configured}:{}),
-    ...(range?{range:{min:range.min,max:range.max,unit:range.unit}}:{})})
+    ...(range?{range:{min:range.min,max:range.max,unit:range.unit}}:{}),
+    ...(directional?{direction,signedDelta}:{})})
   }
   if(before.columns.length!==after.columns.length||before.columns.some((col,i)=>col!==after.columns[i])||before.rows.length!==after.rows.length){
    issues.add('table')
@@ -204,7 +221,7 @@ const ProjectReference=(()=>{
   const cards=later.report.results.map(({id,method,source})=>{
    const version=later.report.referenceColumnVersion
    const check=compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method),
-    version?method:undefined,version===2)
+    version?method:undefined,version>=2)
    summary[check.state]++
    return {id,method,source,...check}
   })

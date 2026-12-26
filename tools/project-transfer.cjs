@@ -35,6 +35,6 @@ const {acceptTransfer}=require('./project-smoke.cjs')
   await fs.writeFile('project-transfer/reference-comparison.json',JSON.stringify(automatic,null,2)+'\n')
   await page.screenshot({path:'project-transfer/received-project.png',fullPage:true})
   await fs.writeFile('project-transfer/result.txt','Windows x64 → Linux ARM64 · '+await page.locator('header .version').textContent()+
-   '\nOffline import in a new Electron profile. The pinned reference, method tolerances, marked exceedances, saved snapshots and original checksums were verified.\n')
+   '\nOffline import in a new Electron profile. The pinned reference, asymmetric range tolerances, signed exceedances, saved snapshots and original checksums were verified.\n')
  }finally{await app.close()}
 })().catch(error=>{console.error(error);process.exit(1)})
