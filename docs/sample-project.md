@@ -33,3 +33,15 @@
 | Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160592159276) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909268445) |
 | Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160592159174) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909284517) |
 | Перенос между раннерами | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/job/160593720301) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51940987941/artifacts/17909253669) |
+
+## Приёмка v0.40.1
+
+Все четыре сборки проверены офлайн. Прогон Windows x64 → Linux ARM64 заново рассчитал 12 строк XRD–TEM, 6 строк TiOₓ и 279 строк TEM. На 297 строках максимальная разность составила 0. Отчёт содержит численные результаты пересчёта. [GitHub Actions](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266)
+
+| Платформа | Журнал прогона | Отчёт и скриншот |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/job/160601058737) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/artifacts/17910283170) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/job/160601058752) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/artifacts/17910621698) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/job/160601058732) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/artifacts/17910822452) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/job/160601058724) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/artifacts/17911030923) |
+| Перенос между раннерами | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/job/160602548654) | [Отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/51943806266/artifacts/17910887359) |
