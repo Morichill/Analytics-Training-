@@ -90,9 +90,11 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined}
   })
  }
- function importReferenceTemplate(projectId,template,selection){
+ function importReferenceTemplate(projectId,expected,proposed,keep){
   return updateProject(projectId,project=>{
-   const profile=selection?ProjectReference.mergeProfile(project.referenceTolerances,template,selection):template
+   if(ProjectReference.templateChanges(expected,project.referenceTolerances).length)throw Error('stale template preview')
+   const changes=ProjectReference.templateChanges(project.referenceTolerances,proposed)
+   const profile=ProjectReference.preserveTemplateChanges(proposed,changes,keep)
    return {...project,version:SampleProject.currentVersion,
     referenceTolerances:Object.keys(profile).length?profile:undefined}
   })

@@ -69,6 +69,34 @@ const ProjectReference=(()=>{
   }
   return merged
  }
+ function templateChanges(current={},proposed={}){
+  const changes=[]
+  const record=(method,kind,key,before,after)=>{
+   const canonical=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?
+    Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item)
+   if(canonical(before)!==canonical(after))changes.push({method,kind,key,before,after,id:[method,kind,key].join(':')})
+  }
+  for(const method of new Set([...Object.keys(current),...Object.keys(proposed)])){
+   const before=current[method],after=proposed[method]
+   const base=rule=>rule&&{absolute:rule.absolute,relativePercent:rule.relativePercent}
+   record(method,'base','',base(before),base(after))
+   for(const kind of ['columns','ranges']){
+    const oldRules=before?.[kind]??{},newRules=after?.[kind]??{}
+    for(const key of new Set([...Object.keys(oldRules),...Object.keys(newRules)]))
+     record(method,kind,key,oldRules[key],newRules[key])
+   }
+  }
+  return changes
+ }
+ function preserveTemplateChanges(proposed,changes,keep){
+  const result={...proposed}
+  for(const {method,kind,key,before,id} of changes){
+   if(before===undefined||!keep.has(id))continue
+   const rule=tolerance(result,method)
+   result[method]=kind==='base'?{...rule,...before}:{...rule,[kind]:{...rule[kind],[key]:before}}
+  }
+  return result
+ }
  function columnRule(limit,entry){
   const override=limit.columns?.[entry.id]
   if(override)return {unit:entry.unit,absolute:override.absolute*units.scale(override.unit,entry.unit),
@@ -244,6 +272,6 @@ const ProjectReference=(()=>{
   })
   return {summary,cards}
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,compareOutput,report}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,preserveTemplateChanges,compareOutput,report}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference

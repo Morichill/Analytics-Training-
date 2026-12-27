@@ -214,7 +214,8 @@ function projectAudit(root,onSaved){
  const templateApply=byId('projectTemplateApply'),templateStatus=byId('projectTemplateStatus')
  const templateScope=byId('projectTemplateScope'),templateMode=byId('projectTemplateMode')
  const templateChecks=byId('projectTemplateChecks'),templateHint=byId('projectTemplateHint')
- let templateRead=0,pendingTemplate
+ const templatePreview=byId('projectTemplatePreview')
+ let templateRead=0,pendingTemplate,proposedTemplate,previewChanges=[]
  const rangePanel=byId('projectToleranceRanges'),rangeForm=byId('projectRangeForm')
  const rangePick=byId('projectRangePick'),rangeUnit=byId('projectRangeUnit'),rangeLimitUnit=byId('projectRangeLimitUnit')
  const rangeMin=byId('projectRangeMin'),rangeMax=byId('projectRangeMax')
@@ -363,9 +364,9 @@ function projectAudit(root,onSaved){
   try{
    const updated=await change()
    if(!root.isConnected||ticket!==generation)return
-   project=updated;onSaved(updated);showTolerance();showStatus('saved')
-  }catch{
-   if(root.isConnected&&ticket===generation)showStatus('error')
+   project=updated;onSaved(updated);showTolerance();showStatus('saved');showTemplatePreview()
+  }catch(error){
+   if(root.isConnected&&ticket===generation)showStatus('error',error)
   }finally{
    if(root.isConnected&&ticket===generation){
     settingReference=false;run.disabled=!project?.results.length;updateControls()
@@ -394,6 +395,7 @@ function projectAudit(root,onSaved){
    invalid:'Неверный шаблон допусков или неподдерживаемая версия.|Invalid tolerance template or unsupported version.|容差模板无效或版本不受支持。',
    size:'Шаблон превышает допустимый размер.|The template exceeds the size limit.|模板超过大小限制。',
    error:'Не удалось применить шаблон.|Could not apply the template.|无法应用模板。',
+   stale:'Допуски проекта изменились. Откройте проект заново и проверьте шаблон.|Project tolerances changed. Reopen the project and review the template again.|项目容差已更改。请重新打开项目并再次检查模板。',
    export_error:'Не удалось экспортировать шаблон.|Could not export the template.|无法导出模板。'
   }
   templateStatus.dataset.state=state
@@ -408,6 +410,7 @@ function projectAudit(root,onSaved){
  }
  function showTemplateScope(profile){
   pendingTemplate=profile
+  templatePreview.replaceChildren()
   templateScope.hidden=!profile
   templateMode.value='selected'
   templateChecks.replaceChildren(...Object.entries(profile??{}).map(([id,rule])=>{
@@ -423,18 +426,18 @@ function projectAudit(root,onSaved){
    group.append(legend,options)
    return group
   }))
-  showTemplateMode()
+  showTemplateMode();showTemplatePreview()
  }
  function showTemplateMode(){
   const replace=templateMode.value==='replace'
   templateChecks.hidden=replace
   templateHint.textContent=replace?
-   t('Будут заменены все допуски проекта.|All project tolerances will be replaced.|将替换项目中的全部容差。'):
+   t('Проверьте замены и сбросы в предпросмотре.|Review replacements and resets in the preview.|请在预览中检查替换和重置。'):
    templateChecks.childElementCount?
     t('Отметьте методики и столбцы для импорта.|Select the methods and columns to import.|请选择要导入的方法和列。'):
     t('В шаблоне нет сохранённых допусков.|The template contains no saved tolerances.|模板中没有保存的容差。')
  }
- templateMode.onchange=()=>{showTemplateMode();updateControls()}
+ templateMode.onchange=()=>{showTemplateMode();showTemplatePreview();updateControls()}
  templateChecks.onchange=({target})=>{
   const group=target.closest('fieldset[data-method]')
   const whole=group.querySelector('[data-whole]'),columns=[...group.querySelectorAll('[data-column]')]
@@ -443,11 +446,62 @@ function projectAudit(root,onSaved){
    whole.checked=columns.every(input=>input.checked)
    whole.indeterminate=!whole.checked&&columns.some(input=>input.checked)
   }
-  updateControls()
+  showTemplatePreview();updateControls()
  }
  function templateSelection(){
   return new Map([...templateChecks.querySelectorAll('fieldset[data-method]')].map(group=>[group.dataset.method,
    new Set([...group.querySelectorAll('[data-column]:checked')].map(input=>input.dataset.column))]))
+ }
+ function templateValue(cell,rule,kind){
+  if(rule===undefined){cell.textContent=t('Без отдельной настройки|No override|没有单独设置');return}
+  const limit=(value,unit)=>value.absolute+(unit?' '+unit:'')+' + '+value.relativePercent+'%'
+  if(kind!=='ranges'){cell.textContent=limit(rule,rule.unit);return}
+  for(const range of rule){
+   const line=document.createElement('div')
+   const magnitude=range.up?
+    '↑ '+limit(range.up,range.unit)+' / ↓ '+limit(range.down,range.unit):limit(range,range.unit)
+   line.textContent=formatRange(range.min,range.max,range.rangeUnit)+' · '+magnitude
+   cell.append(line)
+  }
+  if(!rule.length)cell.textContent=t('Нет диапазонов|No ranges|没有范围')
+ }
+ function showTemplatePreview(){
+  const kept=new Set([...templatePreview.querySelectorAll('select')].filter(input=>input.value==='keep').map(input=>input.dataset.changeId))
+  templatePreview.replaceChildren()
+  previewChanges=[]
+  if(!pendingTemplate)return
+  const current=project?.referenceTolerances
+  proposedTemplate=templateMode.value==='replace'?pendingTemplate:
+   ProjectReference.mergeProfile(current,pendingTemplate,templateSelection())
+  previewChanges=ProjectReference.templateChanges(current,proposedTemplate)
+  if(!previewChanges.length){
+   templatePreview.textContent=t('Нет изменений для применения.|No changes to apply.|没有可应用的更改。')
+   return
+  }
+  const table=document.createElement('table')
+  const header=table.createTHead().insertRow()
+  for(const label of ['Настройка|Setting|设置','В проекте|In project|项目中','Из шаблона|Incoming change|导入内容','Решение|Decision|处理方式']){
+   const th=document.createElement('th');th.scope='col';th.textContent=t(label);header.append(th)
+  }
+  const body=table.createTBody()
+  for(const change of previewChanges){
+   const row=body.insertRow(),name=row.insertCell()
+   const setting=change.kind==='base'?t('Общий допуск|Method default|方法默认容差'):
+    change.key+' · '+t(change.kind==='ranges'?'Диапазоны|Ranges|范围':'Допуск столбца|Column tolerance|列容差')
+   name.textContent=t(projectMethods[change.method])+' · '+setting
+   templateValue(row.insertCell(),change.before,change.kind)
+   templateValue(row.insertCell(),change.after,change.kind)
+   const action=row.insertCell()
+   if(change.before===undefined){action.textContent=t('Добавить|Add|添加');continue}
+   const select=document.createElement('select')
+   select.dataset.changeId=change.id
+   select.setAttribute('aria-label',name.textContent)
+   select.append(new Option(change.after===undefined?t('Сбросить|Reset|重置'):t('Взять из шаблона|Use template|使用模板'),'incoming'),
+    new Option(t('Оставить в проекте|Keep project setting|保留项目设置'),'keep'))
+   if(kept.has(change.id))select.value='keep'
+   action.append(select)
+  }
+  templatePreview.append(table)
  }
  templateExport.onclick=()=>{
   if(!project)return
@@ -471,10 +525,13 @@ function projectAudit(root,onSaved){
  }
  templateApply.onclick=()=>{
   if(templateApply.disabled||!project)return
-  const id=project.id,profile=pendingTemplate
-  const selection=templateMode.value==='selected'?templateSelection():undefined
-  return saveTolerance(()=>ProjectStore.importReferenceTemplate(id,profile,selection),state=>{
+  const {id,referenceTolerances}=project,proposed=proposedTemplate
+  const keep=new Set([...templatePreview.querySelectorAll('select')].filter(input=>input.value==='keep').map(input=>input.dataset.changeId))
+  return saveTolerance(()=>ProjectStore.importReferenceTemplate(id,referenceTolerances,proposed,keep),(state,error)=>{
    if(state==='saved')showTemplateScope()
+   if(error?.message==='stale template preview'){
+    showTemplateScope();showTemplateStatus('stale');return
+   }
    showTemplateStatus(state)
   })
  }
@@ -483,8 +540,7 @@ function projectAudit(root,onSaved){
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   templateExport.disabled=templateInput.disabled=busy||!project
   templateScope.disabled=templateInput.disabled||!pendingTemplate
-  templateApply.disabled=templateScope.disabled||
-   (templateMode.value==='selected'&&!templateChecks.querySelector('[data-column]:checked'))
+  templateApply.disabled=templateScope.disabled||!previewChanges.length
   unit.disabled=busy||!project||!column.value
   for(const field of rangeForm.elements)field.disabled=unit.disabled
   rangeDelete.disabled=unit.disabled||rangePick.value===''
@@ -819,6 +875,7 @@ function projectUI(){
   '<option value="selected">'+t('Выборочный импорт|Import selected|选择性导入')+'</option>'+
   '<option value="replace">'+t('Заменить все допуски|Replace all tolerances|替换全部容差')+'</option></select></label>'+
   '<p id="projectTemplateHint"></p><div id="projectTemplateChecks"></div>'+
+  '<div id="projectTemplatePreview" class="sample-result-table" aria-live="polite"></div>'+
   '<button type="button" id="projectTemplateApply" disabled>'+t('Применить шаблон|Apply template|应用模板')+'</button></fieldset></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+

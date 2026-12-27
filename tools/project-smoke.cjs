@@ -174,6 +174,7 @@ const destinationProfile={
  lab:{absolute:1,relativePercent:0},
  petro:{absolute:3,relativePercent:0,columns:{
   y_um:{absolute:20,relativePercent:0,unit:'µm'},
+  distance_um:{absolute:3,relativePercent:0,unit:'µm'},
   x_um:{absolute:15,relativePercent:0,unit:'µm'}
  },ranges:{
   end_y_um:[{min:0,max:null,rangeUnit:'µm',unit:'µm',absolute:40,relativePercent:0}],
@@ -184,7 +185,7 @@ const selectedProfile={
  ...destinationProfile,
  lab:profiles.lab,
  petro:{...destinationProfile.petro,columns:{
-  ...destinationProfile.petro.columns,end_x_um:profiles.petro.columns.end_x_um,distance_um:profiles.petro.columns.distance_um
+  ...destinationProfile.petro.columns,end_x_um:profiles.petro.columns.end_x_um
  },ranges:{...destinationProfile.petro.ranges,...profiles.petro.ranges}}
 }
 async function openTolerances(page){
@@ -243,6 +244,15 @@ async function applySelectedTemplate(page,app,text,{checkInvalid=false}={}){
  assert(await whole.evaluate(el=>el.indeterminate))
  assert(!(await petro.locator('[data-column=""]').isChecked()))
  assert(!(await petro.locator('[data-column=y_um]').isChecked()))
+ const preview=page.locator('#projectTemplatePreview')
+ const conflict=id=>preview.locator('select[data-change-id="'+id+'"]')
+ const distance=conflict('petro:columns:distance_um')
+ const row=distance.locator('xpath=ancestor::tr')
+ assert.match(await row.textContent(),/3 µm.*2000 nm/s)
+ assert.equal(await conflict('petro:columns:y_um').count(),0)
+ await distance.selectOption('keep')
+ await conflict('petro:ranges:end_x_um').selectOption('incoming')
+ assert.deepEqual(JSON.parse(await exportTemplate(page,app)),before)
  await confirmTemplate(page)
  const received=await exportTemplate(page,app)
  assert.deepEqual(JSON.parse(received).profile,selectedProfile)
@@ -315,7 +325,7 @@ function assertNumericalControls(comparison){
  const distance=petro.byColumn.find(column=>column.id==='distance_um')
  assert.deepEqual([endpoint.ranges[1].up.checked,endpoint.ranges[1].up.exceeded,endpoint.ranges[1].down.checked],[1,1,0])
  assert.equal(distance.exceeded,1)
- assert.equal(distance.absolute,2)
+ assert.equal(distance.absolute,3)
  assert.equal(distance.ranges[0].checked,1)
  assert.equal(distance.ranges[0].up.absolute,6)
  assert.equal(distance.ranges[0].down.absolute,2)
@@ -675,8 +685,9 @@ async function checkProject(page,report,app){
  assert.equal(historyAfterClear[2].report.referenceRunId,latest)
  await chooseTemplate(page,template,'ready')
  await page.locator('#projectTemplateMode').selectOption('replace')
+ await page.locator('#projectTemplatePreview select[data-change-id="camera:base:"]').selectOption('keep')
  await confirmTemplate(page)
- assert.equal(await exportTemplate(page,app),template)
+ assert.deepEqual(JSON.parse(await exportTemplate(page,app)).profile,{...profiles,camera:destinationProfile.camera})
  console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
 }
 
@@ -735,6 +746,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  console.log('Cross-host selective tolerance import: '+JSON.stringify({
   applied:receivedProject.referenceTolerances.petro.ranges.x_um[0],
   preserved:{method:receivedProject.referenceTolerances.camera,
+   conflictKept:receivedProject.referenceTolerances.petro.columns.distance_um,
    petroDefault:receivedProject.referenceTolerances.petro.absolute,unselectedColumn:receivedProject.referenceTolerances.petro.columns.y_um,
    destinationOnlyRange:receivedProject.referenceTolerances.petro.ranges.end_y_um[0]}
  }))
