@@ -272,7 +272,10 @@ async function applySelectedTemplate(page,app,text,{checkInvalid=false}={}){
  assert.match(await endpoint.textContent(),/\[3, 3.02\) mm · ↑ 40000 nm/)
  assert.doesNotMatch(await endpoint.textContent(),/\[3010, 3020\)/)
  await secondRange.selectOption('incoming')
- const resultColumns=['end_x_um','distance_um','x_um']
+ const resultColumns=['end_x_um','x_um']
+ const distanceRanges=resulting.locator('[data-method=petro][data-column=distance_um]')
+ if(!before.profile.petro.ranges.distance_um)resultColumns.push('distance_um')
+ else assert.equal(await distanceRanges.count(),0)
  const resultPreview=Object.fromEntries(await Promise.all(resultColumns.map(async key=>[key,
   await resulting.locator('[data-method=petro][data-column='+key+'] td:last-child > div').allTextContents()
  ])))

@@ -1,4 +1,4 @@
-## Analytics Studio 0.55.0
+## Analytics Studio 0.55.1
 
 - Предпросмотр показывает итоговые диапазоны каждого затронутого столбца с учётом разбиения и объединения.
 - Изменение решения по конфликту сразу обновляет итоговые границы и допуски.
@@ -6,4 +6,4 @@
 
 Для Windows и Linux доступны архивы x64 и ARM64 с SHA‑256.
 
-[Руководство](https://github.com/Morichill/Analytics-Training-/blob/v0.55.0/docs/sample-project.md)
+[Руководство](https://github.com/Morichill/Analytics-Training-/blob/v0.55.1/docs/sample-project.md)
