@@ -214,8 +214,9 @@ function projectAudit(root,onSaved){
  const templateApply=byId('projectTemplateApply'),templateStatus=byId('projectTemplateStatus')
  const templateScope=byId('projectTemplateScope'),templateMode=byId('projectTemplateMode')
  const templateChecks=byId('projectTemplateChecks'),templateHint=byId('projectTemplateHint')
- const templatePreview=byId('projectTemplatePreview')
- let templateRead=0,pendingTemplate,proposedTemplate,previewChanges=[]
+ const templatePreview=byId('projectTemplatePreview'),templateResult=byId('projectTemplateResult')
+ const templateResultRows=byId('projectTemplateResultRows')
+ let templateRead=0,pendingTemplate,proposedTemplate,templateChanges=[],previewChanges=[]
  const rangePanel=byId('projectToleranceRanges'),rangeForm=byId('projectRangeForm')
  const rangePick=byId('projectRangePick'),rangeUnit=byId('projectRangeUnit'),rangeLimitUnit=byId('projectRangeLimitUnit')
  const rangeMin=byId('projectRangeMin'),rangeMax=byId('projectRangeMax')
@@ -465,15 +466,34 @@ function projectAudit(root,onSaved){
   }
   if(!rule.length)cell.textContent=t('Нет диапазонов|No ranges|没有范围')
  }
+ function keptTemplateSettings(){
+  return new Set([...templatePreview.querySelectorAll('select')].filter(input=>input.value==='keep').map(input=>input.dataset.changeId))
+ }
+ function showTemplateResult(){
+  const columns=templateChanges.filter(change=>change.kind==='ranges')
+  templateResult.hidden=!columns.length||!previewChanges.length
+  templateResultRows.replaceChildren()
+  if(templateResult.hidden)return
+  const result=ProjectReference.preserveTemplateChanges(proposedTemplate,templateChanges,keptTemplateSettings())
+  for(const {method,key} of columns){
+   const row=templateResultRows.insertRow(),name=row.insertCell()
+   row.dataset.method=method;row.dataset.column=key
+   name.textContent=t(projectMethods[method])+' · '+key
+   templateValue(row.insertCell(),result[method]?.ranges?.[key]??[],'ranges')
+  }
+ }
+ templatePreview.onchange=showTemplateResult
  function showTemplatePreview(){
-  const kept=new Set([...templatePreview.querySelectorAll('select')].filter(input=>input.value==='keep').map(input=>input.dataset.changeId))
+  const kept=keptTemplateSettings()
   templatePreview.replaceChildren()
-  previewChanges=[]
+  templateChanges=[];previewChanges=[]
+  showTemplateResult()
   if(!pendingTemplate)return
   const current=project?.referenceTolerances
   proposedTemplate=templateMode.value==='replace'?pendingTemplate:
    ProjectReference.mergeProfile(current,pendingTemplate,templateSelection())
-  previewChanges=ProjectReference.templateImportChanges(current,proposedTemplate)
+  templateChanges=ProjectReference.templateChanges(current,proposedTemplate)
+  previewChanges=ProjectReference.templateImportChanges(templateChanges)
   if(!previewChanges.length){
    templatePreview.textContent=t('Нет изменений для применения.|No changes to apply.|没有可应用的更改。')
    return
@@ -510,6 +530,7 @@ function projectAudit(root,onSaved){
    action.append(select)
   }
   templatePreview.append(table)
+  showTemplateResult()
  }
  templateExport.onclick=()=>{
   if(!project)return
@@ -534,7 +555,7 @@ function projectAudit(root,onSaved){
  templateApply.onclick=()=>{
   if(templateApply.disabled||!project)return
   const {id,referenceTolerances}=project,proposed=proposedTemplate
-  const keep=new Set([...templatePreview.querySelectorAll('select')].filter(input=>input.value==='keep').map(input=>input.dataset.changeId))
+  const keep=keptTemplateSettings()
   return saveTolerance(()=>ProjectStore.importReferenceTemplate(id,referenceTolerances,proposed,keep),(state,error)=>{
    if(state==='saved')showTemplateScope()
    if(error?.message==='stale template preview'){
@@ -884,6 +905,11 @@ function projectUI(){
   '<option value="replace">'+t('Заменить все допуски|Replace all tolerances|替换全部容差')+'</option></select></label>'+
   '<p id="projectTemplateHint"></p><div id="projectTemplateChecks"></div>'+
   '<div id="projectTemplatePreview" class="sample-result-table" aria-live="polite"></div>'+
+  '<section id="projectTemplateResult" aria-labelledby="projectTemplateResultTitle" hidden>'+
+  '<h4 id="projectTemplateResultTitle">'+t('Итоговые диапазоны после импорта|Resulting ranges after import|导入后的最终范围')+'</h4>'+
+  '<div class="sample-result-table" aria-live="polite"><table><thead><tr>'+
+  '<th scope="col">'+t('Столбец|Column|列')+'</th><th scope="col">'+t('Границы и допуски|Bounds and tolerances|边界和容差')+'</th>'+
+  '</tr></thead><tbody id="projectTemplateResultRows"></tbody></table></div></section>'+
   '<button type="button" id="projectTemplateApply" disabled>'+t('Применить шаблон|Apply template|应用模板')+'</button></fieldset></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+

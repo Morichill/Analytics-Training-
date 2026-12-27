@@ -114,8 +114,8 @@ const ProjectReference=(()=>{
   }
   return rows
  }
- function templateImportChanges(current,proposed){
-  return templateChanges(current,proposed).flatMap(change=>change.kind==='ranges'?rangeImportChanges(change):[change])
+ function templateImportChanges(changes){
+  return changes.flatMap(change=>change.kind==='ranges'?rangeImportChanges(change):[change])
  }
  function applyRangeImport(change,accepted,column){
   const before=change.before??[]

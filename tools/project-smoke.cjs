@@ -265,11 +265,31 @@ async function applySelectedTemplate(page,app,text,{checkInvalid=false}={}){
  assert.match(await firstRange.locator('xpath=ancestor::tr').textContent(),/↑ 7 µm.*↓ 3 µm/s)
  assert.equal(await conflict('petro:ranges:end_x_um:import:2').count(),0)
  await firstRange.selectOption('keep')
+ const resulting=page.locator('#projectTemplateResultRows')
+ const endpoint=resulting.locator('[data-method=petro][data-column=end_x_um] td').last()
+ assert.match(await endpoint.textContent(),/\[3010, 3020\) µm · ↑ 40000 nm/)
+ await secondRange.selectOption('keep')
+ assert.match(await endpoint.textContent(),/\[3, 3.02\) mm · ↑ 40000 nm/)
+ assert.doesNotMatch(await endpoint.textContent(),/\[3010, 3020\)/)
  await secondRange.selectOption('incoming')
+ const resultColumns=['end_x_um','distance_um','x_um']
+ const resultPreview=Object.fromEntries(await Promise.all(resultColumns.map(async key=>[key,
+  await resulting.locator('[data-method=petro][data-column='+key+'] td:last-child > div').allTextContents()
+ ])))
+ assert.deepEqual(resultPreview.x_um,['(−∞, 3500) µm · ↑ 12 µm + 0.05% / ↓ 2 µm + 0.1%'])
  assert.deepEqual(JSON.parse(await exportTemplate(page,app)),before)
  await confirmTemplate(page)
  const received=await exportTemplate(page,app)
- assert.deepEqual(JSON.parse(received).profile,selectedProfile)
+ const saved=JSON.parse(received).profile
+ assert.deepEqual(saved,selectedProfile)
+ for(const key of resultColumns){
+  const rules=saved.petro.ranges[key]
+  assert.deepEqual(resultPreview[key],rules.map(rule=>{
+   const limit=({absolute,relativePercent})=>absolute+' '+rule.unit+' + '+relativePercent+'%'
+   const span=(rule.min===null?'(−∞':'['+rule.min)+', '+(rule.max===null?'∞':rule.max)+') '+rule.rangeUnit
+   return span+' · '+(rule.up?'↑ '+limit(rule.up)+' / ↓ '+limit(rule.down):limit(rule))
+  }))
+ }
  await selectRangeColumn(page,'x_um')
  await page.locator('#projectRangePick').selectOption('0')
  for(const [key,direction] of [['Up','up'],['Down','down']]){
@@ -286,7 +306,7 @@ function testRangeImport(){
  const incoming=[{...rule(.9,2,'mm'),absolute:3},{...rule(3,null,'mm'),absolute:4}]
  const current=profile(original),proposed=profile(incoming)
  const changes=ProjectReference.templateChanges(current,proposed)
- const [replace,add]=ProjectReference.templateImportChanges(current,proposed)
+ const [replace,add]=ProjectReference.templateImportChanges(changes)
  assert.deepEqual(replace.before,[rule(900,1000),original[1]])
  assert.equal(add.before,undefined)
  const apply=keep=>ProjectReference.preserveTemplateChanges(proposed,changes,new Set(keep))
@@ -738,6 +758,12 @@ async function checkProject(page,report,app){
  assert.equal(historyAfterClear[2].report.referenceRunId,latest)
  await chooseTemplate(page,template,'ready')
  await page.locator('#projectTemplateMode').selectOption('replace')
+ const resetRange=page.locator('#projectTemplatePreview select[data-change-id="petro:ranges:end_y_um:reset:0"]')
+ const resetResult=page.locator('#projectTemplateResultRows [data-method=petro][data-column=end_y_um] td:last-child')
+ assert.equal(await resetResult.textContent(),'Нет диапазонов')
+ await resetRange.selectOption('keep')
+ assert.match(await resetResult.textContent(),/40 µm/)
+ await resetRange.selectOption('incoming')
  await page.locator('#projectTemplatePreview select[data-change-id="camera:base:"]').selectOption('keep')
  await confirmTemplate(page)
  const replacement=JSON.parse(await exportTemplate(page,app)).profile
@@ -807,6 +833,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assert.deepEqual(receivedProject.referenceTolerances,selectedProfile)
  assert.equal(await exportTemplate(page,app),receivedTemplate)
  console.log('Cross-host selective tolerance import: '+JSON.stringify({
+  previewMatchedSavedRanges:true,
   applied:receivedProject.referenceTolerances.petro.ranges.x_um[0],
   preserved:{method:receivedProject.referenceTolerances.camera,
    conflictKept:receivedProject.referenceTolerances.petro.columns.distance_um,
