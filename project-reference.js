@@ -69,11 +69,11 @@ const ProjectReference=(()=>{
   }
   return merged
  }
+ const canonical=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?
+  Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item)
  function templateChanges(current={},proposed={}){
   const changes=[]
   const record=(method,kind,key,before,after)=>{
-   const canonical=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?
-    Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item)
    if(canonical(before)!==canonical(after))changes.push({method,kind,key,before,after,id:[method,kind,key].join(':')})
   }
   for(const method of new Set([...Object.keys(current),...Object.keys(proposed)])){
@@ -88,9 +88,49 @@ const ProjectReference=(()=>{
   }
   return changes
  }
+ function orderedRanges(rules,column){
+  return rules.map(rule=>({rule,span:bounds(rule,column)})).sort((a,b)=>a.span[0]-b.span[0])
+ }
+ function rangeImportChanges(change){
+  const {before,after,id,method,key}=change
+  if(after===undefined)return before.map((rule,i)=>({...change,id:id+':reset:'+i,before:[rule]}))
+  const column=units.descriptor(method,key)
+  const existing=orderedRanges(before??[],column)
+  const incoming=orderedRanges(after,column)
+  const rows=[]
+  let first=0
+  for(const [i,{rule,span:[min,max]}] of incoming.entries()){
+   while(first<existing.length&&compareBounds(existing[first].span[1],min)<=0)first++
+   const overlap=[]
+   for(let j=first;j<existing.length&&compareBounds(existing[j].span[0],max)<0;j++)
+    overlap.push(existing[j].rule)
+   if(overlap.length===1&&canonical(overlap[0])===canonical(rule))continue
+   rows.push({...change,id:id+':import:'+i,before:overlap.length?overlap:undefined,after:[rule]})
+  }
+  return rows
+ }
+ function templateImportChanges(current,proposed){
+  return templateChanges(current,proposed).flatMap(change=>change.kind==='ranges'?rangeImportChanges(change):[change])
+ }
  function preserveTemplateChanges(proposed,changes,keep){
   const result={...proposed}
-  for(const {method,kind,key,before,id} of changes){
+  for(const change of changes){
+   const {method,kind,key,before,id}=change
+   if(kind==='ranges'){
+    const accepted=rangeImportChanges(change).filter(row=>!keep.has(row.id))
+    const removed=new Set(accepted.flatMap(row=>row.before??[]))
+    const rules=[...(before??[]).filter(rule=>!removed.has(rule)),...accepted.flatMap(row=>row.after??[])]
+    const rule=tolerance(result,method),ranges={...rule.ranges}
+    if(rules.length)ranges[key]=orderedRanges(rules,units.descriptor(method,key)).map(entry=>entry.rule)
+    else delete ranges[key]
+    if(Object.hasOwn(result,method)||rules.length){
+     const updated={...rule}
+     if(Object.keys(ranges).length)updated.ranges=ranges
+     else delete updated.ranges
+     result[method]=updated
+    }
+    continue
+   }
    if(before===undefined||!keep.has(id))continue
    const rule=tolerance(result,method)
    result[method]=kind==='base'?{...rule,...before}:{...rule,[kind]:{...rule[kind],[key]:before}}
@@ -272,6 +312,6 @@ const ProjectReference=(()=>{
   })
   return {summary,cards}
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,preserveTemplateChanges,compareOutput,report}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference

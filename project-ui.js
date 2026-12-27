@@ -473,10 +473,15 @@ function projectAudit(root,onSaved){
   const current=project?.referenceTolerances
   proposedTemplate=templateMode.value==='replace'?pendingTemplate:
    ProjectReference.mergeProfile(current,pendingTemplate,templateSelection())
-  previewChanges=ProjectReference.templateChanges(current,proposedTemplate)
+  previewChanges=ProjectReference.templateImportChanges(current,proposedTemplate)
   if(!previewChanges.length){
    templatePreview.textContent=t('Нет изменений для применения.|No changes to apply.|没有可应用的更改。')
    return
+  }
+  if(previewChanges.some(change=>change.kind==='ranges'&&change.before&&change.after)){
+   const note=document.createElement('p')
+   note.textContent=t('Принятый диапазон заменяет все показанные пересечения. Пропущенный диапазон не меняет проект сам по себе.|An accepted range replaces every overlap shown. A skipped range makes no change on its own.|接受的范围会替换列出的所有重叠范围。跳过的范围本身不更改项目。')
+   templatePreview.append(note)
   }
   const table=document.createElement('table')
   const header=table.createTHead().insertRow()
@@ -495,9 +500,12 @@ function projectAudit(root,onSaved){
    if(change.before===undefined){action.textContent=t('Добавить|Add|添加');continue}
    const select=document.createElement('select')
    select.dataset.changeId=change.id
-   select.setAttribute('aria-label',name.textContent)
+   const range=change.kind==='ranges'?(change.after??change.before)[0]:undefined
+   select.setAttribute('aria-label',name.textContent+(range?' · '+formatRange(range.min,range.max,range.rangeUnit):''))
+   const keepLabel=change.kind==='ranges'&&change.after?
+    'Пропустить этот диапазон|Skip this range|跳过此范围':'Оставить в проекте|Keep project setting|保留项目设置'
    select.append(new Option(change.after===undefined?t('Сбросить|Reset|重置'):t('Взять из шаблона|Use template|使用模板'),'incoming'),
-    new Option(t('Оставить в проекте|Keep project setting|保留项目设置'),'keep'))
+    new Option(t(keepLabel),'keep'))
    if(kept.has(change.id))select.value='keep'
    action.append(select)
   }
