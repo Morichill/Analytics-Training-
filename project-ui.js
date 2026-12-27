@@ -326,7 +326,7 @@ function projectAudit(root,onSaved){
  function showRangeStatus(state){
   rangeStatus.dataset.state=state
   rangeStatus.textContent=state==='saved'?t('Диапазоны сохранены.|Ranges saved.|已保存范围。'):state==='invalid'?
-   t('Укажите хотя бы одну границу. Нижняя граница должна быть меньше верхней, диапазоны не должны пересекаться.|Enter at least one bound. The lower bound must be smaller and ranges must be disjoint.|请至少输入一个边界。下限须小于上限，各范围须互不重叠。'):
+   t('Нижняя граница должна быть меньше верхней. Диапазоны не должны пересекаться.|The lower bound must be smaller than the upper bound. Ranges must be disjoint.|下限须小于上限，各范围须互不重叠。'):
    state==='error'?t('Диапазоны не сохранены.|Ranges could not be saved.|无法保存范围。'):''
  }
  function reexpress(fields,from,to){
@@ -863,7 +863,7 @@ function projectUI(){
   '<button type="button" id="projectToleranceReset">'+t('По умолчанию|Reset to default|恢复默认值')+'</button></form>'+
   '<p id="projectToleranceInheritance"></p><p id="projectToleranceStatus" role="status"></p>'+
   '<details id="projectToleranceRanges" hidden><summary>'+t('Допуски по диапазонам столбца|Column tolerances by value range|列值范围容差')+'</summary>'+
-  '<p>'+t('Диапазон выбирается по значению эталона. Пустая граница означает отсутствие предела.|The reference value selects the range. Leave a bound blank for an open end.|根据基准值选择范围。留空表示无边界。')+'</p>'+
+  '<p>'+t('Диапазон выбирается по значению эталона. Пустая граница означает открытый конец. Две пустые границы охватывают все значения.|The reference value selects the range. A blank bound is open. Leave both blank to cover all values.|根据基准值选择范围。留空表示无边界，两端留空将覆盖所有值。')+'</p>'+
   '<form id="projectRangeForm" class="row"><label class="stacked">'+t('Диапазон|Range|范围')+'<select id="projectRangePick"></select></label>'+
   '<label class="stacked">'+t('От (включительно)|From (inclusive)|起点（含）')+'<input id="projectRangeMin" type="number" step="any"></label>'+
   '<label class="stacked">'+t('До (не включая)|To (exclusive)|终点（不含）')+'<input id="projectRangeMax" type="number" step="any"></label>'+

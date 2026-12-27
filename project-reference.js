@@ -44,8 +44,7 @@ const ProjectReference=(()=>{
   if(!column||!Array.isArray(rules))return false
   const allowed=units.options(column.unit)
   if(!rules.every(rule=>validRangeTolerance(rule)&&allowed.includes(rule.unit)&&allowed.includes(rule.rangeUnit)&&
-   (rule.min===null||Number.isFinite(rule.min))&&(rule.max===null||Number.isFinite(rule.max))&&
-   (rule.min!==null||rule.max!==null)))return false
+   (rule.min===null||Number.isFinite(rule.min))&&(rule.max===null||Number.isFinite(rule.max))))return false
   const spans=rules.map(rule=>bounds(rule,column))
   if(spans.some(([min,max],i)=>(rules[i].min!==null&&!Number.isFinite(min))||(rules[i].max!==null&&!Number.isFinite(max))))return false
   spans.sort((a,b)=>a[0]-b[0])
@@ -146,6 +145,26 @@ const ProjectReference=(()=>{
   })
   return remaining.concat(accepted.flatMap(row=>row.after))
  }
+ function equivalentRangeLimits(left,right,column){
+  const leftScale=units.scale(left.unit,column.unit),rightScale=units.scale(right.unit,column.unit)
+  return ['up','down'].every(direction=>{
+   const a=left[direction]??left,b=right[direction]??right
+   return a.relativePercent===b.relativePercent&&compareBounds(a.absolute*leftScale,b.absolute*rightScale)===0
+  })
+ }
+ function combineAdjacentRanges(rules,column){
+  const combined=[]
+  for(const entry of orderedRanges(rules,column)){
+   const previous=combined.at(-1)
+   if(previous&&compareBounds(previous.span[1],entry.span[0])===0&&equivalentRangeLimits(previous.rule,entry.rule,column)){
+    const span=[previous.span[0],entry.span[1]]
+    // Retain explicit directional limits when one of the source ranges has them.
+    const rule=previous.rule.up?previous.rule:entry.rule.up?entry.rule:previous.rule
+    combined[combined.length-1]={span,rule:rangeFragment(rule,column,...span)}
+   }else combined.push(entry)
+  }
+  return combined.map(entry=>entry.rule)
+ }
  function preserveTemplateChanges(proposed,changes,keep){
   const result={...proposed}
   for(const change of changes){
@@ -155,7 +174,7 @@ const ProjectReference=(()=>{
     const column=units.descriptor(method,key)
     const rules=applyRangeImport(change,accepted,column)
     const rule=tolerance(result,method),ranges={...rule.ranges}
-    if(rules.length)ranges[key]=orderedRanges(rules,column).map(entry=>entry.rule)
+    if(rules.length)ranges[key]=accepted.length?combineAdjacentRanges(rules,column):rules
     else delete ranges[key]
     if(Object.hasOwn(result,method)||rules.length){
      const updated={...rule}
