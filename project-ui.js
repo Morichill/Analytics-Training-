@@ -480,7 +480,7 @@ function projectAudit(root,onSaved){
   }
   if(previewChanges.some(change=>change.kind==='ranges'&&change.before&&change.after)){
    const note=document.createElement('p')
-   note.textContent=t('Принятый диапазон заменяет все показанные пересечения. Пропущенный диапазон не меняет проект сам по себе.|An accepted range replaces every overlap shown. A skipped range makes no change on its own.|接受的范围会替换列出的所有重叠范围。跳过的范围本身不更改项目。')
+   note.textContent=t('Слева показаны части диапазонов проекта, которые будут заменены. На оставшихся участках сохранятся прежние допуски.|The project column shows the portions that will be replaced. The remaining portions retain their tolerances.|项目列显示将被替换的区段，其余区段保留原容差。')
    templatePreview.append(note)
   }
   const table=document.createElement('table')

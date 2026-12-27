@@ -181,17 +181,18 @@ const destinationProfile={
   end_x_um:[
    {min:1,max:2,rangeUnit:'mm',unit:'µm',absolute:50,relativePercent:0},
    {min:2990,max:3000,rangeUnit:'µm',unit:'µm',up:{absolute:7,relativePercent:.1},down:{absolute:3,relativePercent:.2}},
-   {min:3,max:3.01,rangeUnit:'mm',unit:'µm',absolute:40,relativePercent:0}
+   {min:3,max:3.02,rangeUnit:'mm',unit:'nm',up:{absolute:40000,relativePercent:.3},down:{absolute:20000,relativePercent:.4}}
   ]
  }}
 }
+const retainedTail={...destinationProfile.petro.ranges.end_x_um[2],min:3010,max:3020,rangeUnit:'µm'}
 const selectedProfile={
  ...destinationProfile,
  lab:profiles.lab,
  petro:{...destinationProfile.petro,columns:{
   ...destinationProfile.petro.columns,end_x_um:profiles.petro.columns.end_x_um
  },ranges:{...destinationProfile.petro.ranges,...profiles.petro.ranges,
-  end_x_um:[...destinationProfile.petro.ranges.end_x_um.slice(0,2),profiles.petro.ranges.end_x_um[1]]
+  end_x_um:[...destinationProfile.petro.ranges.end_x_um.slice(0,2),profiles.petro.ranges.end_x_um[1],retainedTail]
  }}
 }
 async function openTolerances(page){
@@ -284,12 +285,19 @@ function testRangeImport(){
  const current=profile(original),proposed=profile(incoming)
  const changes=ProjectReference.templateChanges(current,proposed)
  const [replace,add]=ProjectReference.templateImportChanges(current,proposed)
- assert.deepEqual(replace.before,original.slice(0,2))
+ assert.deepEqual(replace.before,[rule(900,1000),original[1]])
  assert.equal(add.before,undefined)
  const apply=keep=>ProjectReference.preserveTemplateChanges(proposed,changes,new Set(keep))
- assert.deepEqual(apply([]),profile([incoming[0],original[2],incoming[1]]))
+ assert.deepEqual(apply([]),profile([rule(null,900),incoming[0],original[2],incoming[1]]))
  assert.deepEqual(apply([replace.id]),profile([...original,incoming[1]]))
  assert(ProjectReference.validProfile(apply([]),methods))
+ const wide={...rule(null,5000),unit:'nm',absolute:900}
+ const inserts=[rule(1,2,'mm'),rule(3,4,'mm')]
+ const split=ProjectReference.preserveTemplateChanges(profile(inserts),
+  ProjectReference.templateChanges(profile([wide]),profile(inserts)),new Set())
+ assert.deepEqual(split.petro.ranges.x_um,[{...wide,max:1000},inserts[0],
+  {...wide,min:2000,max:3000},inserts[1],{...wide,min:4000}])
+ assert(ProjectReference.validProfile(split,methods))
 }
 async function testTemplateFormat(){
  testRangeImport()
@@ -348,7 +356,7 @@ function assertNumericalControls(comparison){
  const endpoint=petro.byColumn.find(column=>column.id==='end_x_um')
  assert.equal(endpoint.exceeded,1)
  assert.equal(endpoint.absolute,6)
- assert.deepEqual(endpoint.ranges.map(rule=>[rule.checked,rule.exceeded]),[[0,0],[0,0],[1,1]])
+ assert.deepEqual(endpoint.ranges.map(rule=>[rule.checked,rule.exceeded]),[[0,0],[0,0],[1,1],[0,0]])
  const distance=petro.byColumn.find(column=>column.id==='distance_um')
  assert.deepEqual([endpoint.ranges[2].up.checked,endpoint.ranges[2].up.exceeded,endpoint.ranges[2].down.checked],[1,1,0])
  assert.equal(distance.exceeded,1)
@@ -703,7 +711,7 @@ async function checkProject(page,report,app){
  await page.locator('#projectRangeDelete').press('Enter')
  await page.waitForFunction(()=>document.querySelector('#projectRangeStatus').dataset.state==='saved')
  const afterDelete=await exportProject(page,app)
- assert.deepEqual((await unpack(afterDelete)).project.referenceTolerances.petro.ranges.end_x_um,destinationProfile.petro.ranges.end_x_um.slice(0,2))
+ assert.deepEqual((await unpack(afterDelete)).project.referenceTolerances.petro.ranges.end_x_um,[...destinationProfile.petro.ranges.end_x_um.slice(0,2),retainedTail])
  const historyAfterDelete=await archiveHistory(afterDelete)
  assert.deepEqual(historyAfterDelete[1].report.referenceTolerances.petro.ranges,selectedProfile.petro.ranges)
  const historyAfterClear=await archiveHistory(cleared)
@@ -717,7 +725,7 @@ async function checkProject(page,report,app){
  const replacement=JSON.parse(await exportTemplate(page,app)).profile
  assert.deepEqual(replacement,{...profiles,camera:destinationProfile.camera,petro:{
   ...profiles.petro,ranges:{...profiles.petro.ranges,end_x_um:[
-   destinationProfile.petro.ranges.end_x_um[0],...profiles.petro.ranges.end_x_um
+   destinationProfile.petro.ranges.end_x_um[0],...profiles.petro.ranges.end_x_um,retainedTail
   ]}
  }})
  console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
@@ -759,7 +767,11 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  await setTolerance(page,'lab',destinationProfile.lab)
- await setRange(page,'end_x_um',{...profiles.petro.ranges.end_x_um[1],up:{absolute:1,relativePercent:0}},'saved','2')
+ await selectRangeColumn(page,'end_x_um')
+ await page.locator('#projectRangePick').selectOption('3')
+ await page.locator('#projectRangeDelete').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectRangeStatus').dataset.state==='saved')
+ await setRange(page,'end_x_um',destinationProfile.petro.ranges.end_x_um[2],'saved','2')
  const receivedTemplate=await applySelectedTemplate(page,app,template)
  const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
  assert.equal(mixed.referenceRunId,reference)

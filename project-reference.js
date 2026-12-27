@@ -91,6 +91,9 @@ const ProjectReference=(()=>{
  function orderedRanges(rules,column){
   return rules.map(rule=>({rule,span:bounds(rule,column)})).sort((a,b)=>a.span[0]-b.span[0])
  }
+ function rangeFragment(rule,column,min,max){
+  return {...rule,rangeUnit:column.unit,min:Number.isFinite(min)?min:null,max:Number.isFinite(max)?max:null}
+ }
  function rangeImportChanges(change){
   const {before,after,id,method,key}=change
   if(after===undefined)return before.map((rule,i)=>({...change,id:id+':reset:'+i,before:[rule]}))
@@ -103,14 +106,45 @@ const ProjectReference=(()=>{
    while(first<existing.length&&compareBounds(existing[first].span[1],min)<=0)first++
    const overlap=[]
    for(let j=first;j<existing.length&&compareBounds(existing[j].span[0],max)<0;j++)
-    overlap.push(existing[j].rule)
-   if(overlap.length===1&&canonical(overlap[0])===canonical(rule))continue
-   rows.push({...change,id:id+':import:'+i,before:overlap.length?overlap:undefined,after:[rule]})
+    overlap.push(existing[j])
+   if(overlap.length===1&&canonical(overlap[0].rule)===canonical(rule))continue
+   const intersections=overlap.map(({rule,span:[start,end]})=>
+    compareBounds(start,min)>=0&&compareBounds(end,max)<=0?rule:rangeFragment(rule,column,Math.max(start,min),Math.min(end,max)))
+   rows.push({...change,id:id+':import:'+i,before:intersections.length?intersections:undefined,after:[rule],
+    overlaps:overlap.map(entry=>entry.rule)})
   }
   return rows
  }
  function templateImportChanges(current,proposed){
   return templateChanges(current,proposed).flatMap(change=>change.kind==='ranges'?rangeImportChanges(change):[change])
+ }
+ function applyRangeImport(change,accepted,column){
+  const before=change.before??[]
+  if(change.after===undefined){
+   const removed=new Set(accepted.flatMap(row=>row.before))
+   return before.filter(rule=>!removed.has(rule))
+  }
+  const cuts=new Map()
+  for(const row of accepted){
+   const span=bounds(row.after[0],column)
+   for(const rule of row.overlaps){
+    if(!cuts.has(rule))cuts.set(rule,[])
+    cuts.get(rule).push(span)
+   }
+  }
+  const remaining=before.flatMap(rule=>{
+   const spans=cuts.get(rule)
+   if(!spans)return [rule]
+   const fragments=[]
+   let [start,end]=bounds(rule,column)
+   for(const [min,max] of spans){
+    if(compareBounds(start,min)<0)fragments.push(rangeFragment(rule,column,start,min))
+    start=max
+   }
+   if(compareBounds(start,end)<0)fragments.push(rangeFragment(rule,column,start,end))
+   return fragments
+  })
+  return remaining.concat(accepted.flatMap(row=>row.after))
  }
  function preserveTemplateChanges(proposed,changes,keep){
   const result={...proposed}
@@ -118,10 +152,10 @@ const ProjectReference=(()=>{
    const {method,kind,key,before,id}=change
    if(kind==='ranges'){
     const accepted=rangeImportChanges(change).filter(row=>!keep.has(row.id))
-    const removed=new Set(accepted.flatMap(row=>row.before??[]))
-    const rules=[...(before??[]).filter(rule=>!removed.has(rule)),...accepted.flatMap(row=>row.after??[])]
+    const column=units.descriptor(method,key)
+    const rules=applyRangeImport(change,accepted,column)
     const rule=tolerance(result,method),ranges={...rule.ranges}
-    if(rules.length)ranges[key]=orderedRanges(rules,units.descriptor(method,key)).map(entry=>entry.rule)
+    if(rules.length)ranges[key]=orderedRanges(rules,column).map(entry=>entry.rule)
     else delete ranges[key]
     if(Object.hasOwn(result,method)||rules.length){
      const updated={...rule}
