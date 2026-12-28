@@ -385,13 +385,18 @@ const ProjectReference=(()=>{
   return sample.column.startsWith('counts [')?mapColumns[2]:sample.column.startsWith('E ')?mapColumns[0]:mapColumns[1]
  }
  const toleranceRatio=(delta,allowed)=>allowed===0?Infinity:Math.abs(delta)/allowed
- function visitFilteredExceedances(earlier,later,card,{column='',direction='',minAbs=0,minRatio=0},visit){
+ function visitFilteredExceedances(earlier,later,card,filters,visit){
+  const {column='',direction='',minAbs=0,maxAbs=Infinity,minRatio=0,maxRatio=Infinity}=filters
   if(!card.exceeded)return
   const result=compareArchived(earlier,later,card,sample=>{
    const signed=sample.signedDelta??sample.computed-sample.reference
    const sign=sample.direction??(signed>0?'up':'down')
-   if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction)||
-    Math.abs(signed)<minAbs||(minRatio>0&&toleranceRatio(signed,sample.allowed)<minRatio))return
+   const magnitude=Math.abs(signed)
+   if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction)||magnitude<minAbs||magnitude>maxAbs)return
+   if(minRatio>0||maxRatio<Infinity){
+    const ratio=toleranceRatio(signed,sample.allowed)
+    if(ratio<minRatio||ratio>maxRatio)return
+   }
    visit(sample,signed,sign)
   })
   if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
