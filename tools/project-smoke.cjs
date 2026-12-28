@@ -636,6 +636,8 @@ function testExceedanceSorting(){
  assert.deepEqual(samples('absolute').map(row=>row.signedDelta),[20,-15,-3,2])
  assert.deepEqual(samples('ratio').map(row=>row.signedDelta),[2,-3,20,-15])
  assert.deepEqual(samples('ratio').map(row=>row.ratio),[Infinity,Infinity,2,1.5])
+ const filtered=ProjectReference.filteredPreview(earlier,later,comparison,{minAbs:3,minRatio:2})
+ assert.deepEqual(filtered.examples.map(row=>row.signedDelta),[20,-3])
 }
 async function verifySortedCsv(page,app,full){
  await page.locator('#projectCsvMethod').selectOption('')
@@ -663,6 +665,41 @@ async function verifySortedCsv(page,app,full){
   csv=await captureDownload(page,'#projectCompareCsv',app)
   assert.deepEqual(csv.trimEnd().split('\r\n'),[header,...summaries,...ordered])
  }
+ return csv
+}
+async function verifyThresholdCsv(page,app,full){
+ const method=page.locator('#projectCsvMethod'),column=page.locator('#projectCsvColumn')
+ const sort=page.locator('#projectCsvSort'),direction=page.locator('#projectCsvDirection')
+ const abs=page.locator('#projectCsvMinAbs'),ratio=page.locator('#projectCsvMinRatio')
+ const count=page.locator('#projectCsvPreviewCount'),download=page.locator('#projectCompareCsv')
+ await sort.selectOption('')
+ await method.selectOption('petro')
+ await column.selectOption('end_x_um')
+ await direction.selectOption('up')
+ await abs.fill('5')
+ await ratio.fill('2.5')
+ assert.equal(await count.getAttribute('data-total'),'1')
+ await ratio.fill('2.51')
+ assert.equal(await count.getAttribute('data-total'),'0')
+ await ratio.fill('-1')
+ assert(await download.isDisabled())
+ await method.selectOption('scan')
+ await column.selectOption('intensity')
+ await abs.fill('1000')
+ await ratio.fill('500000000')
+ await sort.selectOption('ratio')
+ const [header,...lines]=full.trimEnd().split('\r\n')
+ const selected=lines.filter(line=>line.split(',')[5]==='"scan"')
+ const summaries=selected.filter(line=>line.startsWith('2,"result",'))
+ const scored=selected.filter(line=>line.startsWith('2,"exceedance",')).map(line=>({line,cells:line.split(',')}))
+ const expected=scored.filter(({cells})=>cells[20]==='"up"'&&Number(cells[25])>=1000&&Number(cells[26])>=500000000)
+  .sort((a,b)=>Number(b.cells[26])-Number(a.cells[26]))
+ assert(expected.length>50)
+ assert.equal(await count.getAttribute('data-total'),String(expected.length))
+ const preview=await page.locator('#projectCsvPreviewRows tr').evaluateAll(rows=>rows.map(row=>row.cells[1].textContent))
+ assert.deepEqual(preview,expected.slice(0,50).map(({cells})=>cells[13]))
+ const csv=await captureDownload(page,'#projectCompareCsv',app)
+ assert.deepEqual(csv.trimEnd().split('\r\n'),[header,...summaries,...expected.map(({line})=>line)])
  return csv
 }
 async function verifyMixed(page,project,app){
@@ -870,6 +907,7 @@ async function checkProject(page,report,app){
  const referenceCsv=await verifyReferenceCsv(page,app,automatic)
  const filteredCsv=await verifyFilteredCsv(page,app,referenceCsv)
  const sortedCsv=await verifySortedCsv(page,app,referenceCsv)
+ const thresholdCsv=await verifyThresholdCsv(page,app,referenceCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  assert(await page.locator('#projectCompareCsv').isDisabled())
@@ -885,6 +923,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'reference-comparison.csv'),referenceCsv)
   await fs.writeFile(path.join(report,'filtered-exceedances.csv'),filteredCsv)
   await fs.writeFile(path.join(report,'sorted-exceedances.csv'),sortedCsv)
+  await fs.writeFile(path.join(report,'threshold-exceedances.csv'),thresholdCsv)
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -976,6 +1015,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  const savedReferenceCsv=await verifyReferenceCsv(page,app,savedAutomatic)
  const savedFilteredCsv=await verifyFilteredCsv(page,app,savedReferenceCsv)
  const savedSortedCsv=await verifySortedCsv(page,app,savedReferenceCsv)
+ const savedThresholdCsv=await verifyThresholdCsv(page,app,savedReferenceCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  const restored=await undoTemplate(page,app,destinationProfile)
@@ -1016,5 +1056,5 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
- return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv,savedSortedCsv}
+ return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv,savedSortedCsv,savedThresholdCsv}
 }

@@ -203,6 +203,7 @@ function projectAudit(root,onSaved){
  const compareCsv=byId('projectCompareCsv'),compareCsvStatus=byId('projectCompareCsvStatus')
  const csvFilters=byId('projectCsvFilters'),csvMethod=byId('projectCsvMethod')
  const csvColumn=byId('projectCsvColumn'),csvDirection=byId('projectCsvDirection'),csvSort=byId('projectCsvSort')
+ const csvMinAbs=byId('projectCsvMinAbs'),csvMinRatio=byId('projectCsvMinRatio')
  const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
  const csvPreviewTable=byId('projectCsvPreviewTable'),csvPager=byId('projectCsvPager')
  const csvPage=byId('projectCsvPage'),csvPageCount=byId('projectCsvPageCount')
@@ -798,7 +799,7 @@ function projectAudit(root,onSaved){
   }
   csvMethod.replaceChildren(new Option(t('Все методики|All methods|所有方法'),''),...Array.from(csvColumnsByMethod.keys(),id=>
    new Option(t(projectMethods[id]),id)))
-  csvDirection.value=csvSort.value=''
+  csvDirection.value=csvSort.value=csvMinAbs.value=csvMinRatio.value=''
   csvColumn.value=''
   showCsvColumns()
   csvFilters.hidden=false
@@ -812,7 +813,8 @@ function projectAudit(root,onSaved){
    new Option(id+(unit?' ('+unit+')':''),id)))
   if(columns.has(selected))csvColumn.value=selected
  }
- const selectedCsvFilters=()=>({method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value,sort:csvSort.value})
+ const selectedCsvFilters=()=>({method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value,sort:csvSort.value,
+  minAbs:csvMinAbs.valueAsNumber||0,minRatio:csvMinRatio.valueAsNumber||0})
  function renderCsvPreview(page=1){
   compareCsv.disabled=true
   csvPreviewRows.replaceChildren()
@@ -820,6 +822,10 @@ function projectAudit(root,onSaved){
   delete csvPreviewCount.dataset.total
   compareCsvStatus.textContent=''
   if(!csvPair)return
+  if(!csvMinAbs.validity.valid||!csvMinRatio.validity.valid){
+   csvPreviewCount.textContent=t('Введите неотрицательные числовые пороги.|Enter nonnegative numeric thresholds.|请输入非负数阈值。')
+   return
+  }
   try{
    const filters=selectedCsvFilters()
    csvRanking??=ProjectReference.rankExceedances(...csvPair,comparison,filters)
@@ -852,6 +858,7 @@ function projectAudit(root,onSaved){
  }
  csvMethod.onchange=()=>{showCsvColumns();resetCsvPreview()}
  csvColumn.onchange=csvDirection.onchange=csvSort.onchange=resetCsvPreview
+ csvMinAbs.oninput=csvMinRatio.oninput=resetCsvPreview
  function goToCsvPage(value){
   const page=Number.isSafeInteger(value)?Math.min(pageCount,Math.max(1,value)):currentCsvPage
   if(page!==currentCsvPage)renderCsvPreview(page)
@@ -1037,6 +1044,10 @@ function projectUI(){
   '<option value="">'+t('Порядок расчёта|Calculation order|计算顺序')+'</option>'+
   '<option value="absolute">'+t('Модуль отклонения ↓|Absolute deviation ↓|偏差绝对值 ↓')+'</option>'+
   '<option value="ratio">'+t('Отношение к допуску ↓|Ratio to tolerance ↓|偏差与容差之比 ↓')+'</option></select></label>'+
+  '<label class="stacked">'+t('Мин. модуль отклонения (ед. строки)|Min. absolute deviation (row units)|最小偏差绝对值（行单位）')+
+  '<input id="projectCsvMinAbs" type="number" step="any" min="0"></label>'+
+  '<label class="stacked">'+t('Мин. отношение к допуску|Min. ratio to tolerance|最小偏差与容差之比')+
+  '<input id="projectCsvMinRatio" type="number" step="any" min="0"></label>'+
   '</div><p id="projectCsvPreviewCount" role="status"></p>'+
   '<div id="projectCsvPreviewTable" class="sample-result-table" hidden><table><thead><tr>'+
   ['Результат|Result|结果','Строка|Row|行','Столбец|Column|列','Единица|Unit|单位','Эталон|Reference|基准',

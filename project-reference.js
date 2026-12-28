@@ -384,17 +384,18 @@ const ProjectReference=(()=>{
   if(sample.area!=='map')return sample.column
   return sample.column.startsWith('counts [')?mapColumns[2]:sample.column.startsWith('E ')?mapColumns[0]:mapColumns[1]
  }
- function visitFilteredExceedances(earlier,later,card,{column='',direction=''},visit){
+ const toleranceRatio=(delta,allowed)=>allowed===0?Infinity:Math.abs(delta)/allowed
+ function visitFilteredExceedances(earlier,later,card,{column='',direction='',minAbs=0,minRatio=0},visit){
   if(!card.exceeded)return
   const result=compareArchived(earlier,later,card,sample=>{
    const signed=sample.signedDelta??sample.computed-sample.reference
    const sign=sample.direction??(signed>0?'up':'down')
-   if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction))return
+   if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction)||
+    Math.abs(signed)<minAbs||(minRatio>0&&toleranceRatio(signed,sample.allowed)<minRatio))return
    visit(sample,signed,sign)
   })
   if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
  }
- const toleranceRatio=(delta,allowed)=>allowed===0?Infinity:Math.abs(delta)/allowed
  function rankExceedances(earlier,later,comparison,filters){
   if(!filters.sort)return undefined
   const rows=[]
