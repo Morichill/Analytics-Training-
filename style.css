@@ -182,7 +182,8 @@ label[hidden]{display:none}
 #projectCsvFilters,#projectTemplateScope,#projectTemplateChecks fieldset{min-width:0;border:1px solid var(--line);border-radius:6px;margin:8px 0}
 #projectTemplateChecks label{min-width:0;overflow-wrap:anywhere}
 #projectTemplateChecks input{width:auto}
-#projectTemplatePreview{margin:8px 0}
+#projectTemplatePreview,#projectCsvPager{margin:8px 0}
+#projectCsvPage{width:7ch}
 #projectTemplatePreview td{vertical-align:top;white-space:normal}
 #projectToleranceForm label,#projectRangeForm label{min-width:0}
 .rangeLimits{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:6px;min-width:0;padding:4px 8px 8px}

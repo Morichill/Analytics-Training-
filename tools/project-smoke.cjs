@@ -584,6 +584,7 @@ async function verifyFilteredCsv(page,app,full){
  const count=page.locator('#projectCsvPreviewCount'),preview=page.locator('#projectCsvPreviewRows tr')
  assert.equal(await count.getAttribute('data-total'),'0')
  assert.equal(await preview.count(),0)
+ assert(await page.locator('#projectCsvPager').isHidden())
  const empty=await captureDownload(page,'#projectCompareCsv',app)
  assert.deepEqual(empty.trimEnd().split('\r\n'),[header,...lines.filter(line=>inspect(line,'petro','end_x_um','down'))])
  assert.equal(empty.trimEnd().split('\r\n').length,2)
@@ -594,13 +595,34 @@ async function verifyFilteredCsv(page,app,full){
  const expected=lines.filter(line=>inspect(line,'scan','intensity','up'))
  assert(expected.length>51)
  assert.equal(await count.getAttribute('data-total'),String(expected.length-1))
- const sample=await preview.evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.textContent).slice(1)))
- assert.deepEqual(sample,expected.slice(1,51).map(line=>{
-  const cells=line.split(',')
-  return [cells[13],JSON.parse(cells[14]),JSON.parse(cells[16]),cells[17],cells[18],'+'+cells[19],cells[21]]
- }))
+ const pager=page.locator('#projectCsvPager'),number=page.locator('#projectCsvPage')
+ const button=step=>pager.locator('[data-step='+step+']')
+ async function checkPage(index){
+  assert.equal(await number.inputValue(),String(index))
+  const offset=(index-1)*50
+  const sample=await preview.evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.textContent).slice(1)))
+  assert.deepEqual(sample,expected.slice(1+offset,51+offset).map(line=>{
+   const cells=line.split(',')
+   return [cells[13],JSON.parse(cells[14]),JSON.parse(cells[16]),cells[17],cells[18],'+'+cells[19],cells[21]]
+  }))
+  assert.equal(await count.getAttribute('data-total'),String(expected.length-1))
+ }
+ await checkPage(1)
+ assert(await button('previous').isDisabled())
+ await button('next').click()
+ await checkPage(2)
+ await number.fill('3')
+ await number.press('Enter')
+ await checkPage(3)
+ await button('last').click()
+ await checkPage(Math.ceil((expected.length-1)/50))
+ assert(await button('next').isDisabled())
  const filtered=await captureDownload(page,'#projectCompareCsv',app)
  assert.deepEqual(filtered.trimEnd().split('\r\n'),[header,...expected])
+ await direction.selectOption('down')
+ assert.equal(await number.inputValue(),'1')
+ await direction.selectOption('up')
+ await checkPage(1)
  return filtered
 }
 async function verifyMixed(page,project,app){

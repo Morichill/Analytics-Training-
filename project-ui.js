@@ -204,8 +204,10 @@ function projectAudit(root,onSaved){
  const csvFilters=byId('projectCsvFilters'),csvMethod=byId('projectCsvMethod')
  const csvColumn=byId('projectCsvColumn'),csvDirection=byId('projectCsvDirection')
  const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
- const csvPreviewTable=byId('projectCsvPreviewTable')
- let csvColumnsByMethod=new Map(),csvPair
+ const csvPreviewTable=byId('projectCsvPreviewTable'),csvPager=byId('projectCsvPager')
+ const csvPage=byId('projectCsvPage'),csvPageCount=byId('projectCsvPageCount')
+ const csvPageButtons=[...csvPager.querySelectorAll('button')]
+ let csvColumnsByMethod=new Map(),csvPair,currentCsvPage=1,pageCount=0
  const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
  const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
  const tolerancePanel=byId('projectReferenceTolerances'),method=byId('projectToleranceMethod')
@@ -239,7 +241,7 @@ function projectAudit(root,onSaved){
   compareId++
   csvFilters.hidden=true;csvFilters.disabled=false;csvColumnsByMethod.clear();csvPair=undefined
   csvPreviewCount.textContent='';delete csvPreviewCount.dataset.total
-  csvPreviewRows.replaceChildren();csvPreviewTable.hidden=true
+  csvPreviewRows.replaceChildren();csvPreviewTable.hidden=csvPager.hidden=true
   comparison=null;compareDownload.disabled=compareCsv.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
   compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent=''
@@ -811,18 +813,22 @@ function projectAudit(root,onSaved){
   if(columns.has(selected))csvColumn.value=selected
  }
  const selectedCsvFilters=()=>({method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value})
- function renderCsvPreview(){
+ function renderCsvPreview(page=1){
   compareCsv.disabled=true
   csvPreviewRows.replaceChildren()
-  csvPreviewTable.hidden=true
+  csvPreviewTable.hidden=csvPager.hidden=true
   delete csvPreviewCount.dataset.total
   compareCsvStatus.textContent=''
   if(!csvPair)return
   try{
-   const {total,examples}=ProjectReference.filteredPreview(...csvPair,comparison,selectedCsvFilters())
+   const {total,examples,offset,pages}=ProjectReference.filteredPreview(...csvPair,comparison,selectedCsvFilters(),page)
+   currentCsvPage=page;pageCount=pages
    csvPreviewCount.dataset.total=total
    csvPreviewCount.textContent=t('Всего превышений|Total exceedances|超限总数')+' '+total+
-    (total>examples.length?' · '+t('Показаны первые|Showing the first|显示前')+' '+examples.length:'')
+    (total?' · '+t('Строки|Rows|行')+' '+(offset+1)+'–'+(offset+examples.length):'')
+   csvPage.max=String(pages);csvPage.value=String(page)
+   csvPageCount.textContent=t('из|of|共')+' '+pages
+   for(const button of csvPageButtons)button.disabled=button.dataset.step==='first'||button.dataset.step==='previous'?page===1:page>=pages
    for(const sample of examples){
     const row=csvPreviewRows.insertRow()
     const delta=(sample.signedDelta>0?'+':'')+sample.signedDelta
@@ -831,13 +837,27 @@ function projectAudit(root,onSaved){
      sample.reference,sample.computed,delta,sample.allowed])row.insertCell().textContent=value
    }
    csvPreviewTable.hidden=!examples.length
+   csvPreviewTable.scrollTop=0
+   csvPager.hidden=pages<=1
    compareCsv.disabled=false
   }catch{
    csvPreviewCount.textContent=t('Не удалось подготовить предпросмотр.|Could not prepare the preview.|无法生成预览。')
   }
  }
  csvMethod.onchange=()=>{showCsvColumns();renderCsvPreview()}
- csvColumn.onchange=csvDirection.onchange=renderCsvPreview
+ csvColumn.onchange=csvDirection.onchange=()=>renderCsvPreview()
+ function goToCsvPage(value){
+  const page=Number.isSafeInteger(value)?Math.min(pageCount,Math.max(1,value)):currentCsvPage
+  if(page!==currentCsvPage)renderCsvPreview(page)
+  else csvPage.value=String(currentCsvPage)
+ }
+ for(const button of csvPageButtons)button.onclick=()=>goToCsvPage({
+  first:1,previous:currentCsvPage-1,next:currentCsvPage+1,last:pageCount
+ }[button.dataset.step])
+ csvPage.onchange=()=>goToCsvPage(csvPage.valueAsNumber)
+ csvPage.onkeydown=event=>{
+  if(event.key==='Enter'){event.preventDefault();goToCsvPage(csvPage.valueAsNumber)}
+ }
  compareCsv.onclick=()=>{
   if(!csvPair||compareCsv.disabled)return
   try{
@@ -1012,6 +1032,13 @@ function projectUI(){
   ['Результат|Result|结果','Строка|Row|行','Столбец|Column|列','Единица|Unit|单位','Эталон|Reference|基准',
    'Результат расчёта|Computed|计算结果','Отклонение|Deviation|偏差','Предел|Limit|限值'].map(label=>'<th scope="col">'+t(label)+'</th>').join('')+
   '</tr></thead><tbody id="projectCsvPreviewRows"></tbody></table></div>'+
+  '<div id="projectCsvPager" hidden><div class="row">'+
+  '<button type="button" data-step="first">'+t('Первая|First|首页')+'</button>'+
+  '<button type="button" data-step="previous">'+t('Назад|Previous|上一页')+'</button>'+
+  '<label>'+t('Страница|Page|页码')+' <input id="projectCsvPage" type="number" min="1" step="1"></label>'+
+  '<span id="projectCsvPageCount"></span>'+
+  '<button type="button" data-step="next">'+t('Далее|Next|下一页')+'</button>'+
+  '<button type="button" data-step="last">'+t('Последняя|Last|末页')+'</button></div></div>'+
   '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></fieldset>'+
   '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+

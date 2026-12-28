@@ -394,17 +394,18 @@ const ProjectReference=(()=>{
   })
   if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
  }
- function filteredPreview(earlier,later,comparison,filters){
+ function filteredPreview(earlier,later,comparison,filters,page=1){
+  const offset=(page-1)*sampleLimit
   let total=0
   const examples=[]
   for(const card of comparison.numeric.cards){
    if(filters.method&&card.method!==filters.method)continue
    visitFilteredExceedances(earlier,later,card,filters,(sample,signedDelta,direction)=>{
     total++
-    if(examples.length<sampleLimit)examples.push({...sample,signedDelta,direction,method:card.method,source:card.source})
+    if(total>offset&&examples.length<sampleLimit)examples.push({...sample,signedDelta,direction,method:card.method,source:card.source})
    })
   }
-  return {total,examples}
+  return {total,examples,offset,pages:Math.ceil(total/sampleLimit)}
  }
  function comparisonCsv(earlier,later,comparison,filters={}){
   const exampleFields=['area','line','column','column_id','unit','reference','computed','signed_delta','direction','allowed',
