@@ -372,7 +372,19 @@ const ProjectReference=(()=>{
   })
   return {summary,cards}
  }
- function comparisonCsv(earlier,later,comparison){
+ const mapColumns=['map:energy','map:angle','map:counts']
+ function csvColumns(card,output){
+  if(card.byColumn)return card.byColumn.map(({id,unit})=>({id,unit}))
+  if(!output||card.state==='unavailable')return []
+  const columns=output.map?[...output.columns,...mapColumns]:output.columns
+  return columns.filter(id=>id).map(id=>({id}))
+ }
+ function csvColumn(sample){
+  if(sample.columnId)return sample.columnId
+  if(sample.area!=='map')return sample.column
+  return sample.column.startsWith('counts [')?mapColumns[2]:sample.column.startsWith('E ')?mapColumns[0]:mapColumns[1]
+ }
+ function comparisonCsv(earlier,later,comparison,{method='',column='',direction=''}={}){
   const exampleFields=['area','line','column','column_id','unit','reference','computed','signed_delta','direction','allowed',
    'range_min','range_max','range_unit']
   const rows=[['schema_version','row_type','reference_run_id','run_id','result_id','method','status','checked','exceeded',
@@ -380,6 +392,7 @@ const ProjectReference=(()=>{
   const parts=['\uFEFF']
   const flush=()=>{if(rows.length){parts.push(measure.csv(rows));rows.length=0}}
   for(const card of comparison.numeric.cards){
+   if(method&&card.method!==method)continue
    const context=[comparison.earlier.id,comparison.later.id,card.id,card.method]
    const examples=card.examples??[]
    rows.push([1,'result',...context,card.state,card.checked??'',card.exceeded??'',examples.length,card.categorical??'',
@@ -387,8 +400,10 @@ const ProjectReference=(()=>{
    if(!card.exceeded)continue
    const result=compareArchived(earlier,later,card,sample=>{
     const signed=sample.signedDelta??sample.computed-sample.reference
+    const sign=sample.direction??(signed>0?'up':'down')
+    if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction))return
     rows.push([1,'exceedance',...context,'','','','','','',sample.area,sample.line,sample.column,sample.columnId??'',
-     sample.unit??'',sample.reference,sample.computed,signed,sample.direction??(signed>0?'up':'down'),sample.allowed,
+     sample.unit??'',sample.reference,sample.computed,signed,sign,sample.allowed,
      sample.range?.min??'',sample.range?.max??'',sample.range?.unit??''])
     if(rows.length>=512)flush()
    })
@@ -397,6 +412,6 @@ const ProjectReference=(()=>{
   flush()
   return new Blob(parts,{type:'text/csv;charset=utf-8'})
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,comparisonCsv}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,csvColumns,comparisonCsv}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference

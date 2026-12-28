@@ -567,6 +567,30 @@ async function verifyReferenceCsv(page,app,comparison){
  assert(lines.some(line=>line.includes('"unavailable"')))
  return csv
 }
+async function verifyFilteredCsv(page,app,full){
+ const method=page.locator('#projectCsvMethod'),column=page.locator('#projectCsvColumn'),direction=page.locator('#projectCsvDirection')
+ const [header,...lines]=full.trimEnd().split('\r\n')
+ const inspect=(line,method,column,direction)=>{
+  const cells=line.split(',')
+  return cells[5]==='"'+method+'"'&&(cells[1]==='"result"'||
+   (cells[15]==='"'+column+'"'&&cells[20]==='"'+direction+'"'))
+ }
+ await method.selectOption('petro')
+ await column.selectOption('end_x_um')
+ await direction.selectOption('down')
+ const empty=await captureDownload(page,'#projectCompareCsv',app)
+ assert.deepEqual(empty.trimEnd().split('\r\n'),[header,...lines.filter(line=>inspect(line,'petro','end_x_um','down'))])
+ assert.equal(empty.trimEnd().split('\r\n').length,2)
+ await method.selectOption('scan')
+ assert.equal(await column.inputValue(),'')
+ await column.selectOption('intensity')
+ await direction.selectOption('up')
+ const filtered=await captureDownload(page,'#projectCompareCsv',app)
+ const expected=lines.filter(line=>inspect(line,'scan','intensity','up'))
+ assert(expected.length>51)
+ assert.deepEqual(filtered.trimEnd().split('\r\n'),[header,...expected])
+ return filtered
+}
 async function verifyMixed(page,project,app){
  const report=await batchReport(page,project,app)
  const byMethod=Object.fromEntries(report.results.map(r=>[r.method,r]))
@@ -769,6 +793,7 @@ async function checkProject(page,report,app){
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
  assert.deepEqual(await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0}),automatic)
  const referenceCsv=await verifyReferenceCsv(page,app,automatic)
+ const filteredCsv=await verifyFilteredCsv(page,app,referenceCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  assert(await page.locator('#projectCompareCsv').isDisabled())
@@ -782,6 +807,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'history-comparison.json'),JSON.stringify(comparison,null,2)+'\n')
   await fs.writeFile(path.join(report,'reference-comparison.json'),JSON.stringify(automatic,null,2)+'\n')
   await fs.writeFile(path.join(report,'reference-comparison.csv'),referenceCsv)
+  await fs.writeFile(path.join(report,'filtered-exceedances.csv'),filteredCsv)
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -871,6 +897,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  const savedAutomatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
  const savedReferenceCsv=await verifyReferenceCsv(page,app,savedAutomatic)
+ const savedFilteredCsv=await verifyFilteredCsv(page,app,savedReferenceCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  const restored=await undoTemplate(page,app,destinationProfile)
@@ -887,6 +914,8 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assert.deepEqual(automatic.numeric,savedAutomatic.numeric)
  const referenceCsv=await verifyReferenceCsv(page,app,automatic)
  assert.equal(referenceCsv.replaceAll(automatic.later.id,savedAutomatic.later.id),savedReferenceCsv)
+ const filteredCsv=await verifyFilteredCsv(page,app,referenceCsv)
+ assert.equal(filteredCsv.replaceAll(automatic.later.id,savedAutomatic.later.id),savedFilteredCsv)
  assert.notEqual(automatic.earlier.id,sourceMixed[1].record.id)
  assert.deepEqual(automatic.rows,savedAutomatic.rows)
  const receivedMixed=await archiveHistory(updated)
@@ -909,5 +938,5 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
- return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv}
+ return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv}
 }

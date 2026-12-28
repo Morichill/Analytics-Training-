@@ -201,6 +201,9 @@ function projectAudit(root,onSaved){
  const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
  const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
  const compareCsv=byId('projectCompareCsv'),compareCsvStatus=byId('projectCompareCsvStatus')
+ const csvFilters=byId('projectCsvFilters'),csvMethod=byId('projectCsvMethod')
+ const csvColumn=byId('projectCsvColumn'),csvDirection=byId('projectCsvDirection')
+ let csvColumnsByMethod=new Map()
  const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
  const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
  const tolerancePanel=byId('projectReferenceTolerances'),method=byId('projectToleranceMethod')
@@ -232,6 +235,7 @@ function projectAudit(root,onSaved){
 
  function clearComparison(){
   compareId++
+  csvFilters.hidden=true;csvFilters.disabled=false;csvColumnsByMethod.clear()
   comparison=null;compareDownload.disabled=compareCsv.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
   compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent=''
@@ -621,6 +625,7 @@ function projectAudit(root,onSaved){
    if(selected.value===saved.id)baseline.value=archived.id
    comparison={...ProjectHistory.comparison(archived,saved),mode:'reference',numeric:ProjectReference.report(...pair)}
    panel.open=true
+   showCsvFilters(comparison.numeric.cards,pair[1].outputs)
    renderComparison(comparison);compareDownload.disabled=compareCsv.disabled=false
    updateControls()
   }catch{
@@ -777,21 +782,45 @@ function projectAudit(root,onSaved){
  compareDownload.onclick=()=>{
   if(comparison)saveProjectFile(new Blob([JSON.stringify(comparison,null,2)+'\n'],{type:'application/json'}),'analytics-studio-history-comparison.json')
  }
+ function showCsvFilters(cards,outputs){
+  csvColumnsByMethod=new Map()
+  for(const card of cards){
+   if(!csvColumnsByMethod.has(card.method))csvColumnsByMethod.set(card.method,new Map())
+   const options=csvColumnsByMethod.get(card.method)
+   for(const {id,unit} of ProjectReference.csvColumns(card,outputs.get(card.id)))options.set(id,unit)
+  }
+  csvMethod.replaceChildren(new Option(t('Все методики|All methods|所有方法'),''),...Array.from(csvColumnsByMethod.keys(),id=>
+   new Option(t(projectMethods[id]),id)))
+  csvDirection.value=''
+  csvColumn.value=''
+  showCsvColumns()
+  csvFilters.hidden=false
+ }
+ function showCsvColumns(){
+  const selected=csvColumn.value
+  const matching=csvMethod.value?[csvColumnsByMethod.get(csvMethod.value)]:[...csvColumnsByMethod.values()]
+  const columns=new Map(matching.flatMap(options=>[...options]))
+  csvColumn.replaceChildren(new Option(t('Все столбцы|All columns|所有列'),''),...Array.from(columns,([id,unit])=>
+   new Option(id+(unit?' ('+unit+')':''),id)))
+  if(columns.has(selected))csvColumn.value=selected
+ }
+ csvMethod.onchange=showCsvColumns
  compareCsv.onclick=async()=>{
   if(!comparison?.numeric||compareCsv.disabled)return
   const report=comparison,ticket=compareId
+  const filters={method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value}
   const current=()=>root.isConnected&&ticket===compareId
-  compareCsv.disabled=true
+  compareCsv.disabled=csvFilters.disabled=true
   compareCsvStatus.textContent=t('Подготовка полного CSV…|Preparing complete CSV…|正在准备完整 CSV…')
   try{
    const pair=await Promise.all([report.earlier.id,report.later.id].map(id=>loadRun(id).then(readReferenceOutputs)))
    if(current()){
-    saveProjectFile(ProjectReference.comparisonCsv(...pair,report),'analytics-studio-reference-comparison.csv')
+    saveProjectFile(ProjectReference.comparisonCsv(...pair,report,filters),'analytics-studio-reference-comparison.csv')
     compareCsvStatus.textContent=''
    }
   }catch{
    if(current())compareCsvStatus.textContent=t('Не удалось создать полный CSV.|Could not create the complete CSV.|无法生成完整 CSV。')
-  }finally{if(current())compareCsv.disabled=false}
+  }finally{if(current())compareCsv.disabled=csvFilters.disabled=false}
  }
  function show(result,state='complete'){
   const table=document.createElement('table')
@@ -948,8 +977,14 @@ function projectUI(){
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+
   '<label class="stacked">'+t('Сравнить с запуском|Compare with run|与运行比较')+'<select id="projectHistoryBaseline"></select></label></div>'+
   '<div class="row"><button id="projectCompare" type="button" disabled>'+t('Сравнить отчёты|Compare reports|比较报告')+'</button>'+
-  '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button>'+
-  '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></div>'+
+  '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button></div>'+
+  '<fieldset id="projectCsvFilters" hidden><legend>'+t('Экспорт превышений|Export exceedances|导出超限项')+'</legend>'+
+  '<div class="row"><label class="stacked">'+t('Методика|Method|方法')+'<select id="projectCsvMethod"></select></label>'+
+  '<label class="stacked">'+t('Столбец|Column|列')+'<select id="projectCsvColumn"></select></label>'+
+  '<label class="stacked">'+t('Направление отклонения|Deviation direction|偏差方向')+'<select id="projectCsvDirection">'+
+  '<option value="">'+t('Оба направления|Both directions|两个方向')+'</option>'+
+  '<option value="up">'+t('Вверх|Up|向上')+'</option><option value="down">'+t('Вниз|Down|向下')+'</option></select></label>'+
+  '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></div></fieldset>'+
   '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
   '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'
