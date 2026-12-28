@@ -276,7 +276,7 @@ const ProjectReference=(()=>{
   return result
  }
 
- function compareOutput(before,after,limit,method,useRanges=true){
+ function compareOutput(before,after,limit,method,useRanges=true,onExceedance){
   if(!before||!after)return {state:'unavailable',tolerance:limit}
   const issues=new Set(),examples=[],byColumn=new Map()
   let checked=0,exceeded=0,categorical=0
@@ -309,10 +309,13 @@ const ProjectReference=(()=>{
    if(columnStats)columnStats.exceeded++
    if(range)range.exceeded++
    if(directional)directional.exceeded++
-   if(examples.length<sampleLimit)examples.push({...locate(),reference:a,computed:b,delta,allowed,
+   if(examples.length>=sampleLimit&&!onExceedance)return
+   const example={...locate(),reference:a,computed:b,delta,allowed,
     ...(columnStats?{unit:rule.unit,columnId:columnStats.id,configured:rule.configured}:{}),
     ...(range?{range:{min:range.min,max:range.max,unit:range.unit}}:{}),
-    ...(directional?{direction,signedDelta}:{})})
+    ...(directional?{direction,signedDelta}:{})}
+   if(examples.length<sampleLimit)examples.push(example)
+   onExceedance?.(example)
   }
   if(before.columns.length!==after.columns.length||before.columns.some((col,i)=>col!==after.columns[i])||before.rows.length!==after.rows.length){
    issues.add('table')
@@ -355,35 +358,44 @@ const ProjectReference=(()=>{
   return {state,tolerance:limit,checked,exceeded,categorical,issues:[...issues],examples,
    ...(method?{byColumn:[...byColumn.values()]}:{})}
  }
+ function compareArchived(earlier,later,{id,method},onExceedance){
+  const version=later.report.referenceColumnVersion
+  return compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method),
+   version?method:undefined,version>=2,onExceedance)
+ }
  function report(earlier,later){
   const summary=Object.fromEntries(states.map(state=>[state,0]))
   const cards=later.report.results.map(({id,method,source})=>{
-   const version=later.report.referenceColumnVersion
-   const check=compareOutput(earlier.outputs.get(id),later.outputs.get(id),tolerance(later.report.referenceTolerances,method),
-    version?method:undefined,version>=2)
+   const check=compareArchived(earlier,later,{id,method})
    summary[check.state]++
    return {id,method,source,...check}
   })
   return {summary,cards}
  }
- function comparisonCsv(comparison){
+ function comparisonCsv(earlier,later,comparison){
   const exampleFields=['area','line','column','column_id','unit','reference','computed','signed_delta','direction','allowed',
    'range_min','range_max','range_unit']
   const rows=[['schema_version','row_type','reference_run_id','run_id','result_id','method','status','checked','exceeded',
    'examples','categorical','issues',...exampleFields]]
+  const parts=['\uFEFF']
+  const flush=()=>{if(rows.length){parts.push(measure.csv(rows));rows.length=0}}
   for(const card of comparison.numeric.cards){
    const context=[comparison.earlier.id,comparison.later.id,card.id,card.method]
    const examples=card.examples??[]
    rows.push([1,'result',...context,card.state,card.checked??'',card.exceeded??'',examples.length,card.categorical??'',
     card.issues?.join('|')??'',...exampleFields.map(()=>'')])
-   for(const sample of examples){
+   if(!card.exceeded)continue
+   const result=compareArchived(earlier,later,card,sample=>{
     const signed=sample.signedDelta??sample.computed-sample.reference
     rows.push([1,'exceedance',...context,'','','','','','',sample.area,sample.line,sample.column,sample.columnId??'',
      sample.unit??'',sample.reference,sample.computed,signed,sample.direction??(signed>0?'up':'down'),sample.allowed,
      sample.range?.min??'',sample.range?.max??'',sample.range?.unit??''])
-   }
+    if(rows.length>=512)flush()
+   })
+   if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
   }
-  return '\uFEFF'+measure.csv(rows)
+  flush()
+  return new Blob(parts,{type:'text/csv;charset=utf-8'})
  }
  return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,comparisonCsv}
 })()

@@ -200,7 +200,7 @@ function projectAudit(root,onSaved){
  const status=byId('projectBatchStatus'),wrap=byId('projectBatchReport')
  const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
  const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
- const compareCsv=byId('projectCompareCsv')
+ const compareCsv=byId('projectCompareCsv'),compareCsvStatus=byId('projectCompareCsvStatus')
  const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
  const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
  const tolerancePanel=byId('projectReferenceTolerances'),method=byId('projectToleranceMethod')
@@ -234,7 +234,7 @@ function projectAudit(root,onSaved){
   compareId++
   comparison=null;compareDownload.disabled=compareCsv.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
-  compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode=''
+  compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent=''
  }
  function options(current,latest){
   project=current
@@ -777,9 +777,21 @@ function projectAudit(root,onSaved){
  compareDownload.onclick=()=>{
   if(comparison)saveProjectFile(new Blob([JSON.stringify(comparison,null,2)+'\n'],{type:'application/json'}),'analytics-studio-history-comparison.json')
  }
- compareCsv.onclick=()=>{
-  if(comparison?.numeric)saveProjectFile(new Blob([ProjectReference.comparisonCsv(comparison)],{type:'text/csv;charset=utf-8'}),
-   'analytics-studio-reference-comparison.csv')
+ compareCsv.onclick=async()=>{
+  if(!comparison?.numeric||compareCsv.disabled)return
+  const report=comparison,ticket=compareId
+  const current=()=>root.isConnected&&ticket===compareId
+  compareCsv.disabled=true
+  compareCsvStatus.textContent=t('Подготовка полного CSV…|Preparing complete CSV…|正在准备完整 CSV…')
+  try{
+   const pair=await Promise.all([report.earlier.id,report.later.id].map(id=>loadRun(id).then(readReferenceOutputs)))
+   if(current()){
+    saveProjectFile(ProjectReference.comparisonCsv(...pair,report),'analytics-studio-reference-comparison.csv')
+    compareCsvStatus.textContent=''
+   }
+  }catch{
+   if(current())compareCsvStatus.textContent=t('Не удалось создать полный CSV.|Could not create the complete CSV.|无法生成完整 CSV。')
+  }finally{if(current())compareCsv.disabled=false}
  }
  function show(result,state='complete'){
   const table=document.createElement('table')
@@ -938,7 +950,7 @@ function projectUI(){
   '<div class="row"><button id="projectCompare" type="button" disabled>'+t('Сравнить отчёты|Compare reports|比较报告')+'</button>'+
   '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button>'+
   '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></div>'+
-  '<p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
+  '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
   '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'
  const audit=projectAudit($('#projectAudit'),updated=>{active=updated})

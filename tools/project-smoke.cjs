@@ -104,7 +104,7 @@ async function verifyBatch(page,project,app){
  return report
 }
 
-async function mixedFixture(archive){
+async function mixedFixture(page,archive){
  const {project,files}=await unpack(archive)
  project.referenceTolerances=destinationProfile
  const byMethod=Object.fromEntries(project.results.map(entry=>[entry.method,entry]))
@@ -120,6 +120,12 @@ async function mixedFixture(archive){
  rings.files=xrd.files.slice(0,1)
  rings.recipe.hash=rings.files[0].hash
  powder.recipe=undefined
+ const scanParams=scan.recipe.params
+ scanParams.sample=(scanParams.sample+1)%20
+ const alteredScan=await page.evaluate(params=>ProjectAnalysis.scan(params),scanParams)
+ assert.deepEqual(alteredScan.rows.map(row=>row[0]),scan.rows.map(row=>row[0]))
+ assert(alteredScan.rows.filter((row,i)=>row[1]!==scan.rows[i][1]).length>50)
+ Object.assign(scan,alteredScan)
  for(const row of scan.rows.slice(0,60))row[1]+=1
  const originalMap=files.find(item=>item.meta.hash===ion.recipe.expectedHash)
  const data=new DataView(await originalMap.blob.arrayBuffer())
@@ -393,10 +399,13 @@ async function setRange(page,column,rule,state='saved',selected=''){
 }
 function assertNumericalControls(comparison){
  const {summary,cards}=comparison.numeric
- assert.deepEqual(summary,{within:16,exceeded:1,structural:0,categorical:0,unavailable:2})
+ assert.deepEqual(summary,{within:15,exceeded:2,structural:0,categorical:0,unavailable:2})
  const petro=cards.find(card=>card.method==='petro'),lab=cards.find(card=>card.method==='lab')
  assert.equal(petro.state,'exceeded')
  assert.equal(petro.exceeded,2)
+ const scan=cards.find(card=>card.method==='scan')
+ assert(scan.exceeded>50)
+ assert.equal(scan.examples.length,50)
  assert.equal(petro.examples[0].column,'end_x_um')
  assert.equal(petro.examples[0].reference,3000)
  assert.equal(petro.examples[0].delta,5)
@@ -448,6 +457,15 @@ function testToleranceBoundaries(){
  assert.equal(compared.exceeded,1)
  assert.equal(compared.examples[0].area,'map')
  assert.equal(compared.examples[0].column,'counts [1]')
+ const largeMap=map.slice(0),mapValues=new DataView(largeMap)
+ for(let offset=8+8*64+8;offset<largeMap.byteLength;offset+=8)mapValues.setFloat64(offset,1,true)
+ const visited=[]
+ const fullMap=ProjectReference.compareOutput({...output,map},{...output,map:largeMap},
+  {absolute:.5,relativePercent:0},'ion',true,sample=>visited.push(sample))
+ assert.equal(fullMap.exceeded,64)
+ assert.equal(fullMap.examples.length,50)
+ assert.equal(visited.length,64)
+ assert.equal(visited[63].column,'counts [64]')
  const edges=ProjectReference.compareOutput({...output,map},{...output,map:altered},
   {absolute:0,relativePercent:0,columns:{'map:counts':{absolute:1,relativePercent:0,unit:'counts'}}},'ion')
  assert.equal(edges.state,'within')
@@ -536,10 +554,14 @@ function assertChanged(comparison){
 async function verifyReferenceCsv(page,app,comparison){
  const csv=await captureDownload(page,'#projectCompareCsv',app)
  assert.equal(csv.charCodeAt(0),0xfeff)
- assert.equal(csv,ProjectReference.comparisonCsv(comparison))
  const lines=csv.trimEnd().split('\r\n')
  assert.equal(lines.filter(line=>line.startsWith('1,"result",')).length,19)
- assert.equal(lines.filter(line=>line.startsWith('1,"exceedance",')).length,2)
+ const exceedances=lines.filter(line=>line.startsWith('1,"exceedance",'))
+ assert.equal(exceedances.length,comparison.numeric.cards.reduce((count,card)=>count+(card.exceeded??0),0))
+ const scan=comparison.numeric.cards.find(card=>card.method==='scan')
+ const scanRows=exceedances.filter(line=>line.includes(',"'+scan.id+'","scan",'))
+ assert.equal(scanRows.length,scan.exceeded)
+ assert(+scanRows[50].split(',')[13]>scan.examples.at(-1).line)
  assert(lines.some(line=>line.includes('"end_x_um","end_x_um","µm",3000,3005,5,"up",2,3000,3010,"µm"')))
  assert(lines.some(line=>line.includes('"distance_um","distance_um","µm",1000,995,-5,"down",2,999,')))
  assert(lines.some(line=>line.includes('"unavailable"')))
@@ -726,7 +748,7 @@ async function checkProject(page,report,app){
  const template=await exportTemplate(page,app)
  assert.deepEqual(JSON.parse(template),{format:'analytics-studio-tolerance-template',version:1,profile:profiles})
  if(report)await fs.writeFile(path.join(report,'tolerances.json'),template)
- const fixture=await mixedFixture(savedArchive)
+ const fixture=await mixedFixture(page,savedArchive)
  await importFile(page,bundleFile(fixture.archive),'saved')
  const receivedTemplate=await applySelectedTemplate(page,app,template,{checkInvalid:true})
  if(report)await fs.writeFile(path.join(report,'selected-tolerances.json'),receivedTemplate)
