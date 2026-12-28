@@ -533,6 +533,18 @@ function assertChanged(comparison){
  assert(camera.fields.includes('samples'))
 }
 
+async function verifyReferenceCsv(page,app,comparison){
+ const csv=await captureDownload(page,'#projectCompareCsv',app)
+ assert.equal(csv.charCodeAt(0),0xfeff)
+ assert.equal(csv,ProjectReference.comparisonCsv(comparison))
+ const lines=csv.trimEnd().split('\r\n')
+ assert.equal(lines.filter(line=>line.startsWith('1,"result",')).length,19)
+ assert.equal(lines.filter(line=>line.startsWith('1,"exceedance",')).length,2)
+ assert(lines.some(line=>line.includes('"end_x_um","end_x_um","µm",3000,3005,5,"up",2,3000,3010,"µm"')))
+ assert(lines.some(line=>line.includes('"distance_um","distance_um","µm",1000,995,-5,"down",2,999,')))
+ assert(lines.some(line=>line.includes('"unavailable"')))
+ return csv
+}
 async function verifyMixed(page,project,app){
  const report=await batchReport(page,project,app)
  const byMethod=Object.fromEntries(report.results.map(r=>[r.method,r]))
@@ -734,8 +746,10 @@ async function checkProject(page,report,app){
  await page.locator('#projectNav').click()
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
  assert.deepEqual(await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0}),automatic)
+ const referenceCsv=await verifyReferenceCsv(page,app,automatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
+ assert(await page.locator('#projectCompareCsv').isDisabled())
  assert.equal(comparison.earlier.id,mixedHistory[0].record.id)
  assert.equal(comparison.later.id,mixedHistory[1].record.id)
  const old={id:'old',report:batch},next={id:'new',report:{...batch,results:[...batch.results.slice(1),{...batch.results[0],id:'new-card'}]}}
@@ -745,6 +759,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'mixed.asproj'),mixedArchive)
   await fs.writeFile(path.join(report,'history-comparison.json'),JSON.stringify(comparison,null,2)+'\n')
   await fs.writeFile(path.join(report,'reference-comparison.json'),JSON.stringify(automatic,null,2)+'\n')
+  await fs.writeFile(path.join(report,'reference-comparison.csv'),referenceCsv)
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -833,6 +848,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assert.equal(await page.locator('#projectReferenceSelect').inputValue(),reference)
  const savedAutomatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
+ const savedReferenceCsv=await verifyReferenceCsv(page,app,savedAutomatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  const restored=await undoTemplate(page,app,destinationProfile)
@@ -847,6 +863,8 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
  assertChanged(automatic);assertNumericalControls(automatic)
  assert.deepEqual(automatic.numeric,savedAutomatic.numeric)
+ const referenceCsv=await verifyReferenceCsv(page,app,automatic)
+ assert.equal(referenceCsv.replaceAll(automatic.later.id,savedAutomatic.later.id),savedReferenceCsv)
  assert.notEqual(automatic.earlier.id,sourceMixed[1].record.id)
  assert.deepEqual(automatic.rows,savedAutomatic.rows)
  const receivedMixed=await archiveHistory(updated)
@@ -869,5 +887,5 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
- return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate}
+ return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv}
 }

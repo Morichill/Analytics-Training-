@@ -1,6 +1,7 @@
 const ProjectReference=(()=>{
  const replay=typeof module==='undefined'?ProjectReplay:require('./project-replay')
  const units=typeof module==='undefined'?ProjectUnits:require('./project-units')
+ const measure=typeof module==='undefined'?Measure:require('./measure')
  const defaults=Object.freeze({absolute:1e-8,relativePercent:1e-7})
  const snapshotLimit=32*1024*1024
  const sampleLimit=50
@@ -365,6 +366,25 @@ const ProjectReference=(()=>{
   })
   return {summary,cards}
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report}
+ function comparisonCsv(comparison){
+  const exampleFields=['area','line','column','column_id','unit','reference','computed','signed_delta','direction','allowed',
+   'range_min','range_max','range_unit']
+  const rows=[['schema_version','row_type','reference_run_id','run_id','result_id','method','status','checked','exceeded',
+   'examples','categorical','issues',...exampleFields]]
+  for(const card of comparison.numeric.cards){
+   const context=[comparison.earlier.id,comparison.later.id,card.id,card.method]
+   const examples=card.examples??[]
+   rows.push([1,'result',...context,card.state,card.checked??'',card.exceeded??'',examples.length,card.categorical??'',
+    card.issues?.join('|')??'',...exampleFields.map(()=>'')])
+   for(const sample of examples){
+    const signed=sample.signedDelta??sample.computed-sample.reference
+    rows.push([1,'exceedance',...context,'','','','','','',sample.area,sample.line,sample.column,sample.columnId??'',
+     sample.unit??'',sample.reference,sample.computed,signed,sample.direction??(signed>0?'up':'down'),sample.allowed,
+     sample.range?.min??'',sample.range?.max??'',sample.range?.unit??''])
+   }
+  }
+  return '\uFEFF'+measure.csv(rows)
+ }
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,comparisonCsv}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference

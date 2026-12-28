@@ -200,6 +200,7 @@ function projectAudit(root,onSaved){
  const status=byId('projectBatchStatus'),wrap=byId('projectBatchReport')
  const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
  const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
+ const compareCsv=byId('projectCompareCsv')
  const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
  const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
  const tolerancePanel=byId('projectReferenceTolerances'),method=byId('projectToleranceMethod')
@@ -231,7 +232,7 @@ function projectAudit(root,onSaved){
 
  function clearComparison(){
   compareId++
-  comparison=null;compareDownload.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
+  comparison=null;compareDownload.disabled=compareCsv.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
   compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode=''
  }
@@ -620,7 +621,7 @@ function projectAudit(root,onSaved){
    if(selected.value===saved.id)baseline.value=archived.id
    comparison={...ProjectHistory.comparison(archived,saved),mode:'reference',numeric:ProjectReference.report(...pair)}
    panel.open=true
-   renderComparison(comparison);compareDownload.disabled=false
+   renderComparison(comparison);compareDownload.disabled=compareCsv.disabled=false
    updateControls()
   }catch{
    if(checking()){
@@ -775,6 +776,10 @@ function projectAudit(root,onSaved){
  compare.onclick=compareRuns
  compareDownload.onclick=()=>{
   if(comparison)saveProjectFile(new Blob([JSON.stringify(comparison,null,2)+'\n'],{type:'application/json'}),'analytics-studio-history-comparison.json')
+ }
+ compareCsv.onclick=()=>{
+  if(comparison?.numeric)saveProjectFile(new Blob([ProjectReference.comparisonCsv(comparison)],{type:'text/csv;charset=utf-8'}),
+   'analytics-studio-reference-comparison.csv')
  }
  function show(result,state='complete'){
   const table=document.createElement('table')
@@ -931,7 +936,8 @@ function projectUI(){
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+
   '<label class="stacked">'+t('Сравнить с запуском|Compare with run|与运行比较')+'<select id="projectHistoryBaseline"></select></label></div>'+
   '<div class="row"><button id="projectCompare" type="button" disabled>'+t('Сравнить отчёты|Compare reports|比较报告')+'</button>'+
-  '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button></div>'+
+  '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button>'+
+  '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></div>'+
   '<p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
   '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'
