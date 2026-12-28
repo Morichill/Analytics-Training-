@@ -203,7 +203,9 @@ function projectAudit(root,onSaved){
  const compareCsv=byId('projectCompareCsv'),compareCsvStatus=byId('projectCompareCsvStatus')
  const csvFilters=byId('projectCsvFilters'),csvMethod=byId('projectCsvMethod')
  const csvColumn=byId('projectCsvColumn'),csvDirection=byId('projectCsvDirection')
- let csvColumnsByMethod=new Map()
+ const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
+ const csvPreviewTable=byId('projectCsvPreviewTable')
+ let csvColumnsByMethod=new Map(),csvPair
  const compareStatus=byId('projectCompareStatus'),compareWrap=byId('projectComparison')
  const reference=byId('projectReferenceSelect'),referenceStatus=byId('projectReferenceStatus')
  const tolerancePanel=byId('projectReferenceTolerances'),method=byId('projectToleranceMethod')
@@ -235,7 +237,9 @@ function projectAudit(root,onSaved){
 
  function clearComparison(){
   compareId++
-  csvFilters.hidden=true;csvFilters.disabled=false;csvColumnsByMethod.clear()
+  csvFilters.hidden=true;csvFilters.disabled=false;csvColumnsByMethod.clear();csvPair=undefined
+  csvPreviewCount.textContent='';delete csvPreviewCount.dataset.total
+  csvPreviewRows.replaceChildren();csvPreviewTable.hidden=true
   comparison=null;compareDownload.disabled=compareCsv.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
   compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent=''
@@ -625,8 +629,9 @@ function projectAudit(root,onSaved){
    if(selected.value===saved.id)baseline.value=archived.id
    comparison={...ProjectHistory.comparison(archived,saved),mode:'reference',numeric:ProjectReference.report(...pair)}
    panel.open=true
+   csvPair=pair
    showCsvFilters(comparison.numeric.cards,pair[1].outputs)
-   renderComparison(comparison);compareDownload.disabled=compareCsv.disabled=false
+   renderComparison(comparison);compareDownload.disabled=false
    updateControls()
   }catch{
    if(checking()){
@@ -795,6 +800,7 @@ function projectAudit(root,onSaved){
   csvColumn.value=''
   showCsvColumns()
   csvFilters.hidden=false
+  renderCsvPreview()
  }
  function showCsvColumns(){
   const selected=csvColumn.value
@@ -804,23 +810,40 @@ function projectAudit(root,onSaved){
    new Option(id+(unit?' ('+unit+')':''),id)))
   if(columns.has(selected))csvColumn.value=selected
  }
- csvMethod.onchange=showCsvColumns
- compareCsv.onclick=async()=>{
-  if(!comparison?.numeric||compareCsv.disabled)return
-  const report=comparison,ticket=compareId
-  const filters={method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value}
-  const current=()=>root.isConnected&&ticket===compareId
-  compareCsv.disabled=csvFilters.disabled=true
-  compareCsvStatus.textContent=t('Подготовка полного CSV…|Preparing complete CSV…|正在准备完整 CSV…')
+ const selectedCsvFilters=()=>({method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value})
+ function renderCsvPreview(){
+  compareCsv.disabled=true
+  csvPreviewRows.replaceChildren()
+  csvPreviewTable.hidden=true
+  delete csvPreviewCount.dataset.total
+  compareCsvStatus.textContent=''
+  if(!csvPair)return
   try{
-   const pair=await Promise.all([report.earlier.id,report.later.id].map(id=>loadRun(id).then(readReferenceOutputs)))
-   if(current()){
-    saveProjectFile(ProjectReference.comparisonCsv(...pair,report,filters),'analytics-studio-reference-comparison.csv')
-    compareCsvStatus.textContent=''
+   const {total,examples}=ProjectReference.filteredPreview(...csvPair,comparison,selectedCsvFilters())
+   csvPreviewCount.dataset.total=total
+   csvPreviewCount.textContent=t('Всего превышений|Total exceedances|超限总数')+' '+total+
+    (total>examples.length?' · '+t('Показаны первые|Showing the first|显示前')+' '+examples.length:'')
+   for(const sample of examples){
+    const row=csvPreviewRows.insertRow()
+    const delta=(sample.signedDelta>0?'+':'')+sample.signedDelta
+    for(const value of [t(projectMethods[sample.method])+' · '+sample.source,
+     sample.area==='map'?'RBS · '+sample.line:sample.line,sample.column,sample.unit??'—',
+     sample.reference,sample.computed,delta,sample.allowed])row.insertCell().textContent=value
    }
+   csvPreviewTable.hidden=!examples.length
+   compareCsv.disabled=false
   }catch{
-   if(current())compareCsvStatus.textContent=t('Не удалось создать полный CSV.|Could not create the complete CSV.|无法生成完整 CSV。')
-  }finally{if(current())compareCsv.disabled=csvFilters.disabled=false}
+   csvPreviewCount.textContent=t('Не удалось подготовить предпросмотр.|Could not prepare the preview.|无法生成预览。')
+  }
+ }
+ csvMethod.onchange=()=>{showCsvColumns();renderCsvPreview()}
+ csvColumn.onchange=csvDirection.onchange=renderCsvPreview
+ compareCsv.onclick=()=>{
+  if(!csvPair||compareCsv.disabled)return
+  try{
+   saveProjectFile(ProjectReference.comparisonCsv(...csvPair,comparison,selectedCsvFilters()),'analytics-studio-reference-comparison.csv')
+   compareCsvStatus.textContent=''
+  }catch{compareCsvStatus.textContent=t('Не удалось создать полный CSV.|Could not create the complete CSV.|无法生成完整 CSV。')}
  }
  function show(result,state='complete'){
   const table=document.createElement('table')
@@ -984,7 +1007,12 @@ function projectUI(){
   '<label class="stacked">'+t('Направление отклонения|Deviation direction|偏差方向')+'<select id="projectCsvDirection">'+
   '<option value="">'+t('Оба направления|Both directions|两个方向')+'</option>'+
   '<option value="up">'+t('Вверх|Up|向上')+'</option><option value="down">'+t('Вниз|Down|向下')+'</option></select></label>'+
-  '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></div></fieldset>'+
+  '</div><p id="projectCsvPreviewCount" role="status"></p>'+
+  '<div id="projectCsvPreviewTable" class="sample-result-table" hidden><table><thead><tr>'+
+  ['Результат|Result|结果','Строка|Row|行','Столбец|Column|列','Единица|Unit|单位','Эталон|Reference|基准',
+   'Результат расчёта|Computed|计算结果','Отклонение|Deviation|偏差','Предел|Limit|限值'].map(label=>'<th scope="col">'+t(label)+'</th>').join('')+
+  '</tr></thead><tbody id="projectCsvPreviewRows"></tbody></table></div>'+
+  '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></fieldset>'+
   '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
   '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'

@@ -179,7 +179,7 @@ label[hidden]{display:none}
 #projectToleranceForm,#projectRangeForm{align-items:flex-end}
 #projectToleranceRanges{margin-top:8px}
 #projectRangeStatus:empty,#projectTemplateStatus:empty{display:none}
-#projectTemplateScope,#projectTemplateChecks fieldset{min-width:0;border:1px solid var(--line);border-radius:6px;margin:8px 0}
+#projectCsvFilters,#projectTemplateScope,#projectTemplateChecks fieldset{min-width:0;border:1px solid var(--line);border-radius:6px;margin:8px 0}
 #projectTemplateChecks label{min-width:0;overflow-wrap:anywhere}
 #projectTemplateChecks input{width:auto}
 #projectTemplatePreview{margin:8px 0}

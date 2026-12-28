@@ -552,12 +552,15 @@ function assertChanged(comparison){
 }
 
 async function verifyReferenceCsv(page,app,comparison){
+ const total=comparison.numeric.cards.reduce((count,card)=>count+(card.exceeded??0),0)
+ assert.equal(await page.locator('#projectCsvPreviewCount').getAttribute('data-total'),String(total))
+ assert.equal(await page.locator('#projectCsvPreviewRows tr').count(),Math.min(total,50))
  const csv=await captureDownload(page,'#projectCompareCsv',app)
  assert.equal(csv.charCodeAt(0),0xfeff)
  const lines=csv.trimEnd().split('\r\n')
  assert.equal(lines.filter(line=>line.startsWith('1,"result",')).length,19)
  const exceedances=lines.filter(line=>line.startsWith('1,"exceedance",'))
- assert.equal(exceedances.length,comparison.numeric.cards.reduce((count,card)=>count+(card.exceeded??0),0))
+ assert.equal(exceedances.length,total)
  const scan=comparison.numeric.cards.find(card=>card.method==='scan')
  const scanRows=exceedances.filter(line=>line.includes(',"'+scan.id+'","scan",'))
  assert.equal(scanRows.length,scan.exceeded)
@@ -578,6 +581,9 @@ async function verifyFilteredCsv(page,app,full){
  await method.selectOption('petro')
  await column.selectOption('end_x_um')
  await direction.selectOption('down')
+ const count=page.locator('#projectCsvPreviewCount'),preview=page.locator('#projectCsvPreviewRows tr')
+ assert.equal(await count.getAttribute('data-total'),'0')
+ assert.equal(await preview.count(),0)
  const empty=await captureDownload(page,'#projectCompareCsv',app)
  assert.deepEqual(empty.trimEnd().split('\r\n'),[header,...lines.filter(line=>inspect(line,'petro','end_x_um','down'))])
  assert.equal(empty.trimEnd().split('\r\n').length,2)
@@ -585,9 +591,15 @@ async function verifyFilteredCsv(page,app,full){
  assert.equal(await column.inputValue(),'')
  await column.selectOption('intensity')
  await direction.selectOption('up')
- const filtered=await captureDownload(page,'#projectCompareCsv',app)
  const expected=lines.filter(line=>inspect(line,'scan','intensity','up'))
  assert(expected.length>51)
+ assert.equal(await count.getAttribute('data-total'),String(expected.length-1))
+ const sample=await preview.evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.textContent).slice(1)))
+ assert.deepEqual(sample,expected.slice(1,51).map(line=>{
+  const cells=line.split(',')
+  return [cells[13],JSON.parse(cells[14]),JSON.parse(cells[16]),cells[17],cells[18],'+'+cells[19],cells[21]]
+ }))
+ const filtered=await captureDownload(page,'#projectCompareCsv',app)
  assert.deepEqual(filtered.trimEnd().split('\r\n'),[header,...expected])
  return filtered
 }

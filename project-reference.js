@@ -384,7 +384,29 @@ const ProjectReference=(()=>{
   if(sample.area!=='map')return sample.column
   return sample.column.startsWith('counts [')?mapColumns[2]:sample.column.startsWith('E ')?mapColumns[0]:mapColumns[1]
  }
- function comparisonCsv(earlier,later,comparison,{method='',column='',direction=''}={}){
+ function visitFilteredExceedances(earlier,later,card,{column='',direction=''},visit){
+  if(!card.exceeded)return
+  const result=compareArchived(earlier,later,card,sample=>{
+   const signed=sample.signedDelta??sample.computed-sample.reference
+   const sign=sample.direction??(signed>0?'up':'down')
+   if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction))return
+   visit(sample,signed,sign)
+  })
+  if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
+ }
+ function filteredPreview(earlier,later,comparison,filters){
+  let total=0
+  const examples=[]
+  for(const card of comparison.numeric.cards){
+   if(filters.method&&card.method!==filters.method)continue
+   visitFilteredExceedances(earlier,later,card,filters,(sample,signedDelta,direction)=>{
+    total++
+    if(examples.length<sampleLimit)examples.push({...sample,signedDelta,direction,method:card.method,source:card.source})
+   })
+  }
+  return {total,examples}
+ }
+ function comparisonCsv(earlier,later,comparison,filters={}){
   const exampleFields=['area','line','column','column_id','unit','reference','computed','signed_delta','direction','allowed',
    'range_min','range_max','range_unit']
   const rows=[['schema_version','row_type','reference_run_id','run_id','result_id','method','status','checked','exceeded',
@@ -392,26 +414,21 @@ const ProjectReference=(()=>{
   const parts=['\uFEFF']
   const flush=()=>{if(rows.length){parts.push(measure.csv(rows));rows.length=0}}
   for(const card of comparison.numeric.cards){
-   if(method&&card.method!==method)continue
+   if(filters.method&&card.method!==filters.method)continue
    const context=[comparison.earlier.id,comparison.later.id,card.id,card.method]
    const examples=card.examples??[]
    rows.push([1,'result',...context,card.state,card.checked??'',card.exceeded??'',examples.length,card.categorical??'',
     card.issues?.join('|')??'',...exampleFields.map(()=>'')])
-   if(!card.exceeded)continue
-   const result=compareArchived(earlier,later,card,sample=>{
-    const signed=sample.signedDelta??sample.computed-sample.reference
-    const sign=sample.direction??(signed>0?'up':'down')
-    if((column&&csvColumn(sample)!==column)||(direction&&sign!==direction))return
+   visitFilteredExceedances(earlier,later,card,filters,(sample,signed,sign)=>{
     rows.push([1,'exceedance',...context,'','','','','','',sample.area,sample.line,sample.column,sample.columnId??'',
      sample.unit??'',sample.reference,sample.computed,signed,sign,sample.allowed,
      sample.range?.min??'',sample.range?.max??'',sample.range?.unit??''])
     if(rows.length>=512)flush()
    })
-   if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
   }
   flush()
   return new Blob(parts,{type:'text/csv;charset=utf-8'})
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,csvColumns,comparisonCsv}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,csvColumns,filteredPreview,comparisonCsv}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference
