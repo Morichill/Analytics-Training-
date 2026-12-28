@@ -57,6 +57,9 @@ const SampleProject=(()=>{
   if((project.version===2&&project.runs!==undefined)||(project.runs!==undefined&&
    (!Array.isArray(project.runs)||project.runs.length>240||!project.runs.every(validRun)||!unique(project.runs))))throw Error('invalid history')
   if(!reference.validProfile(project.referenceTolerances,methods))throw Error('invalid reference tolerances')
+  const undo=project.referenceTemplateUndo
+  if(undo!==undefined&&(!undo||!id(undo.id)||typeof undo.edited!=='boolean'||undo.profile===undefined||
+   !reference.validProfile(undo.profile,methods)))throw Error('invalid template undo')
   if(project.referenceRunId!==undefined&&!runs(project).some(run=>run.id===project.referenceRunId))throw Error('invalid reference run')
   content(project)
   return project
@@ -70,7 +73,9 @@ const SampleProject=(()=>{
    files:value.version===1?[]:Array.isArray(files)?files.map(({hash,name,size})=>({hash,name,size})):files
   }))
   return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results,runs:value.version>=3?value.runs:undefined,
-   referenceRunId:value.version>=3?value.referenceRunId:undefined,referenceTolerances:value.version===version?value.referenceTolerances:undefined})
+   referenceRunId:value.version>=3?value.referenceRunId:undefined,
+   referenceTolerances:value.version===version?value.referenceTolerances:undefined,
+   referenceTemplateUndo:value.version===version?value.referenceTemplateUndo:undefined})
  }
  function legacy(storage){
   let text=storage.getItem(key)

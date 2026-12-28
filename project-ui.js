@@ -212,6 +212,7 @@ function projectAudit(root,onSaved){
  const toleranceWrap=byId('projectReferenceToleranceReport')
  const templateExport=byId('projectTemplateExport'),templateInput=byId('projectTemplateInput')
  const templateApply=byId('projectTemplateApply'),templateStatus=byId('projectTemplateStatus')
+ const templateUndo=byId('projectTemplateUndo')
  const templateScope=byId('projectTemplateScope'),templateMode=byId('projectTemplateMode')
  const templateChecks=byId('projectTemplateChecks'),templateHint=byId('projectTemplateHint')
  const templatePreview=byId('projectTemplatePreview'),templateResult=byId('projectTemplateResult')
@@ -393,6 +394,8 @@ function projectAudit(root,onSaved){
   const messages={
    ready:'Шаблон проверен.|Template validated.|模板已验证。',
    saved:'Шаблон применён.|Template applied.|模板已应用。',
+   undone:'Прежние допуски восстановлены.|Previous tolerances restored.|已恢复原容差。',
+   undo_error:'Не удалось отменить импорт. Откройте проект заново.|Could not undo the import. Reopen the project.|无法撤销导入。请重新打开项目。',
    invalid:'Неверный шаблон допусков или неподдерживаемая версия.|Invalid tolerance template or unsupported version.|容差模板无效或版本不受支持。',
    size:'Шаблон превышает допустимый размер.|The template exceeds the size limit.|模板超过大小限制。',
    error:'Не удалось применить шаблон.|Could not apply the template.|无法应用模板。',
@@ -564,10 +567,21 @@ function projectAudit(root,onSaved){
    showTemplateStatus(state)
   })
  }
+ templateUndo.onclick=()=>{
+  const undo=project?.referenceTemplateUndo
+  if(templateUndo.disabled||!undo)return
+  if(undo.edited&&!window.confirm(t('Восстановить допуски до импорта и отменить последующие правки допусков?|Restore pre-import tolerances and discard subsequent tolerance edits?|恢复导入前的容差并撤销之后的容差编辑？')))return
+  const id=project.id
+  return saveTolerance(()=>ProjectStore.undoReferenceTemplate(id,undo),state=>{
+   if(state==='saved')showTemplateScope()
+   showTemplateStatus(state==='saved'?'undone':'undo_error')
+  })
+ }
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   templateExport.disabled=templateInput.disabled=busy||!project
+  templateUndo.disabled=busy||!project?.referenceTemplateUndo
   templateScope.disabled=templateInput.disabled||!pendingTemplate
   templateApply.disabled=templateScope.disabled||!previewChanges.length
   unit.disabled=busy||!project||!column.value
@@ -896,6 +910,7 @@ function projectUI(){
   '<p id="projectRangeStatus" role="status"></p></details>'+
   '<div class="row">'+
   '<button type="button" id="projectTemplateExport">'+t('Экспорт шаблона JSON|Export template JSON|导出 JSON 模板')+'</button>'+
+  '<button type="button" id="projectTemplateUndo" disabled>'+t('Отменить последний импорт шаблона|Undo last template import|撤销上次模板导入')+'</button>'+
   '<label class="stacked">'+t('Файл шаблона допусков|Tolerance template file|容差模板文件')+
   '<input id="projectTemplateInput" type="file" accept=".json,application/json"></label></div>'+
   '<p id="projectTemplateStatus" role="status"></p>'+

@@ -226,6 +226,20 @@ async function confirmTemplate(page){
  await page.waitForFunction(()=>document.querySelector('#projectTemplateStatus').dataset.state==='saved')
  assert(await apply.isDisabled())
 }
+async function undoTemplate(page,app,expected,edited=false){
+ await openTolerances(page)
+ const button=page.locator('#projectTemplateUndo')
+ assert(await button.isEnabled())
+ if(edited)page.once('dialog',dialog=>dialog.accept())
+ await button.press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectTemplateStatus').dataset.state==='undone')
+ assert(await button.isDisabled())
+ const archive=await exportProject(page,app)
+ const {project}=await unpack(archive)
+ assert.deepEqual(project.referenceTolerances,expected)
+ assert.equal(project.referenceTemplateUndo,undefined)
+ return archive
+}
 async function applySelectedTemplate(page,app,text,{checkInvalid=false}={}){
  const before=JSON.parse(await exportTemplate(page,app))
  assert.equal(before.profile.camera.absolute,9)
@@ -775,6 +789,14 @@ async function checkProject(page,report,app){
    destinationProfile.petro.ranges.end_x_um[0],...profiles.petro.ranges.end_x_um,retainedTail
   ]}
  }})
+ await setTolerance(page,'camera',{absolute:11,relativePercent:0})
+ const edited=JSON.parse(await exportTemplate(page,app)).profile
+ assert.equal(edited.camera.absolute,11)
+ page.once('dialog',dialog=>dialog.dismiss())
+ await page.locator('#projectTemplateUndo').press('Enter')
+ assert.deepEqual(JSON.parse(await exportTemplate(page,app)).profile,edited)
+ const restored=await undoTemplate(page,app,(await unpack(afterDelete)).project.referenceTolerances,true)
+ assert.deepEqual(await archiveHistory(restored),historyAfterDelete)
  console.log('Project replay offline: pinned reference, automatic comparison, changing and clearing the reference, and original file checksums passed.')
 }
 
@@ -813,13 +835,12 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
- await setTolerance(page,'lab',destinationProfile.lab)
- await setRange(page,'x_um',destinationProfile.petro.ranges.x_um[0],'saved','0')
- await selectRangeColumn(page,'end_x_um')
- await page.locator('#projectRangePick').selectOption('3')
- await page.locator('#projectRangeDelete').press('Enter')
- await page.waitForFunction(()=>document.querySelector('#projectRangeStatus').dataset.state==='saved')
- await setRange(page,'end_x_um',destinationProfile.petro.ranges.end_x_um[2],'saved','2')
+ const restored=await undoTemplate(page,app,destinationProfile)
+ const restoredProject=(await unpack(restored)).project
+ const transferred=(await unpack(mixedArchive)).project
+ assert.deepEqual(restoredProject.results,transferred.results)
+ assert.equal(restoredProject.referenceRunId,reference)
+ assert.deepEqual(await archiveHistory(restored),sourceMixed)
  const receivedTemplate=await applySelectedTemplate(page,app,template)
  const {report:mixed,archive:updated}=await verifyMixed(page,(await unpack(mixedArchive)).project,app)
  assert.equal(mixed.referenceRunId,reference)
@@ -836,7 +857,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assert.deepEqual(receivedProject.referenceTolerances,selectedProfile)
  assert.equal(await exportTemplate(page,app),receivedTemplate)
  console.log('Cross-host selective tolerance import: '+JSON.stringify({
-  previewMatchedSavedRanges:true,
+  previewMatchedSavedRanges:true,undoRestoredTransferredProfile:true,
   applied:receivedProject.referenceTolerances.petro.ranges.x_um[0],
   preserved:{method:receivedProject.referenceTolerances.camera,
    conflictKept:receivedProject.referenceTolerances.petro.columns.distance_um,

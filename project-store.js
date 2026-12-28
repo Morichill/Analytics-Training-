@@ -87,7 +87,10 @@ const ProjectStore=(()=>{
    if(ranges&&Object.keys(ranges).length)rule.ranges=ranges
    if(!rule.columns&&!rule.ranges&&absolute===defaults.absolute&&relativePercent===defaults.relativePercent)delete profile[method]
    else profile[method]=rule
-   return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined}
+   if(!ProjectReference.templateChanges(project.referenceTolerances,profile).length)return project
+   const undo=project.referenceTemplateUndo
+   return {...project,version:SampleProject.currentVersion,referenceTolerances:Object.keys(profile).length?profile:undefined,
+    referenceTemplateUndo:undo?{...undo,edited:true}:undefined}
   })
  }
  function importReferenceTemplate(projectId,expected,proposed,keep){
@@ -95,8 +98,17 @@ const ProjectStore=(()=>{
    if(ProjectReference.templateChanges(expected,project.referenceTolerances).length)throw Error('stale template preview')
    const changes=ProjectReference.templateChanges(project.referenceTolerances,proposed)
    const profile=ProjectReference.preserveTemplateChanges(proposed,changes,keep)
+   if(!ProjectReference.templateChanges(project.referenceTolerances,profile).length)return project
    return {...project,version:SampleProject.currentVersion,
-    referenceTolerances:Object.keys(profile).length?profile:undefined}
+    referenceTolerances:Object.keys(profile).length?profile:undefined,
+    referenceTemplateUndo:{id:crypto.randomUUID(),edited:false,profile:project.referenceTolerances??{}}}
+  })
+ }
+ function undoReferenceTemplate(projectId,expected){
+  return updateProject(projectId,project=>{
+   const undo=project.referenceTemplateUndo
+   if(undo?.id!==expected.id||undo.edited!==expected.edited)throw Error('stale template undo')
+   return {...project,referenceTolerances:Object.keys(undo.profile).length?undo.profile:undefined,referenceTemplateUndo:undefined}
   })
  }
  function setReferenceTolerance(projectId,method,column,value){
@@ -128,5 +140,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReference,importReferenceTemplate,setReferenceTolerance,setReferenceRanges}
+ return {read,change,file,appendRun,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
 })()
