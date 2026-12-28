@@ -558,8 +558,8 @@ async function verifyReferenceCsv(page,app,comparison){
  const csv=await captureDownload(page,'#projectCompareCsv',app)
  assert.equal(csv.charCodeAt(0),0xfeff)
  const lines=csv.trimEnd().split('\r\n')
- assert.equal(lines.filter(line=>line.startsWith('1,"result",')).length,19)
- const exceedances=lines.filter(line=>line.startsWith('1,"exceedance",'))
+ assert.equal(lines.filter(line=>line.startsWith('2,"result",')).length,19)
+ const exceedances=lines.filter(line=>line.startsWith('2,"exceedance",'))
  assert.equal(exceedances.length,total)
  const scan=comparison.numeric.cards.find(card=>card.method==='scan')
  const scanRows=exceedances.filter(line=>line.includes(',"'+scan.id+'","scan",'))
@@ -603,7 +603,7 @@ async function verifyFilteredCsv(page,app,full){
   const sample=await preview.evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.textContent).slice(1)))
   assert.deepEqual(sample,expected.slice(1+offset,51+offset).map(line=>{
    const cells=line.split(',')
-   return [cells[13],JSON.parse(cells[14]),JSON.parse(cells[16]),cells[17],cells[18],'+'+cells[19],cells[21]]
+   return [cells[13],JSON.parse(cells[14]),JSON.parse(cells[16]),cells[17],cells[18],'+'+cells[19],cells[21],cells[26]]
   }))
   assert.equal(await count.getAttribute('data-total'),String(expected.length-1))
  }
@@ -624,6 +624,46 @@ async function verifyFilteredCsv(page,app,full){
  await direction.selectOption('up')
  await checkPage(1)
  return filtered
+}
+function testExceedanceSorting(){
+ const results=[{id:'card',method:'petro',source:'sorting'}]
+ const report={results,referenceColumnVersion:3,referenceTolerances:{petro:{absolute:0,relativePercent:0,
+  columns:{x_um:{unit:'µm',absolute:10,relativePercent:0}}}}}
+ const run=(id,rows)=>({id,report,outputs:new Map([['card',{columns:['x_um','y_um'],rows}]])})
+ const earlier=run('before',[[0,0],[0,0]]),later=run('after',[[20,2],[-15,-3]])
+ const comparison={earlier,later,numeric:ProjectReference.report(earlier,later)}
+ const samples=sort=>ProjectReference.filteredPreview(earlier,later,comparison,{sort}).examples
+ assert.deepEqual(samples('absolute').map(row=>row.signedDelta),[20,-15,-3,2])
+ assert.deepEqual(samples('ratio').map(row=>row.signedDelta),[2,-3,20,-15])
+ assert.deepEqual(samples('ratio').map(row=>row.ratio),[Infinity,Infinity,2,1.5])
+}
+async function verifySortedCsv(page,app,full){
+ await page.locator('#projectCsvMethod').selectOption('')
+ await page.locator('#projectCsvColumn').selectOption('')
+ await page.locator('#projectCsvDirection').selectOption('')
+ const sort=page.locator('#projectCsvSort')
+ const pager=page.locator('#projectCsvPager')
+ const [header,...lines]=full.trimEnd().split('\r\n')
+ const summaries=lines.filter(line=>line.startsWith('2,"result",'))
+ const exceedances=lines.filter(line=>line.startsWith('2,"exceedance",'))
+ let csv
+ for(const [key,index] of [['absolute',25],['ratio',26]]){
+  await sort.selectOption(key)
+  assert.equal(await page.locator('#projectCsvPage').inputValue(),'1')
+  const ordered=exceedances.slice().sort((a,b)=>Number(b.split(',')[index])-Number(a.split(',')[index]))
+  const readPage=()=>page.locator('#projectCsvPreviewRows tr').evaluateAll(rows=>rows.map(row=>
+   [1,2,6,8].map(i=>row.cells[i].textContent)))
+  const expected=lines=>lines.map(line=>{
+   const fields=line.split(',')
+   return [fields[13],JSON.parse(fields[14]),(Number(fields[19])>0?'+':'')+fields[19],fields[26]]
+  })
+  assert.deepEqual(await readPage(),expected(ordered.slice(0,50)))
+  await pager.locator('[data-step=next]').click()
+  assert.deepEqual(await readPage(),expected(ordered.slice(50,100)))
+  csv=await captureDownload(page,'#projectCompareCsv',app)
+  assert.deepEqual(csv.trimEnd().split('\r\n'),[header,...summaries,...ordered])
+ }
+ return csv
 }
 async function verifyMixed(page,project,app){
  const report=await batchReport(page,project,app)
@@ -708,6 +748,7 @@ async function addOtherResults(page){
  await save(page,'labProject')
 }
 async function checkProject(page,report,app){
+ testExceedanceSorting()
  testToleranceBoundaries()
  await testTemplateFormat()
  await page.evaluate(()=>localStorage.setItem('analytics-studio-projects-v1',JSON.stringify({
@@ -828,6 +869,7 @@ async function checkProject(page,report,app){
  assert.deepEqual(await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0}),automatic)
  const referenceCsv=await verifyReferenceCsv(page,app,automatic)
  const filteredCsv=await verifyFilteredCsv(page,app,referenceCsv)
+ const sortedCsv=await verifySortedCsv(page,app,referenceCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  assert(await page.locator('#projectCompareCsv').isDisabled())
@@ -842,6 +884,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'reference-comparison.json'),JSON.stringify(automatic,null,2)+'\n')
   await fs.writeFile(path.join(report,'reference-comparison.csv'),referenceCsv)
   await fs.writeFile(path.join(report,'filtered-exceedances.csv'),filteredCsv)
+  await fs.writeFile(path.join(report,'sorted-exceedances.csv'),sortedCsv)
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -932,6 +975,7 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
  const savedReferenceCsv=await verifyReferenceCsv(page,app,savedAutomatic)
  const savedFilteredCsv=await verifyFilteredCsv(page,app,savedReferenceCsv)
+ const savedSortedCsv=await verifySortedCsv(page,app,savedReferenceCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
  const restored=await undoTemplate(page,app,destinationProfile)
@@ -972,5 +1016,5 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
- return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv}
+ return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv,savedSortedCsv}
 }

@@ -394,42 +394,65 @@ const ProjectReference=(()=>{
   })
   if(result.exceeded!==card.exceeded)throw Error('comparison snapshots changed')
  }
- function filteredPreview(earlier,later,comparison,filters,page=1){
+ const toleranceRatio=(delta,allowed)=>allowed===0?Infinity:Math.abs(delta)/allowed
+ function rankExceedances(earlier,later,comparison,filters){
+  if(!filters.sort)return undefined
+  const rows=[]
+  for(const card of comparison.numeric.cards){
+   if(filters.method&&card.method!==filters.method)continue
+   visitFilteredExceedances(earlier,later,card,filters,(sample,signed,direction)=>{
+    const score=filters.sort==='ratio'?toleranceRatio(signed,sample.allowed):Math.abs(signed)
+    rows.push({card,sample,signed,direction,score})
+   })
+  }
+  return rows.sort((a,b)=>a.score===b.score?0:a.score>b.score?-1:1)
+ }
+ function previewExample(card,sample,signedDelta,direction){
+  return {...sample,signedDelta,direction,method:card.method,source:card.source,
+   ratio:toleranceRatio(signedDelta,sample.allowed)}
+ }
+ function filteredPreview(earlier,later,comparison,filters,page=1,ranked=rankExceedances(earlier,later,comparison,filters)){
   const offset=(page-1)*sampleLimit
+  if(ranked){
+   const examples=ranked.slice(offset,offset+sampleLimit).map(({card,sample,signed,direction})=>previewExample(card,sample,signed,direction))
+   return {total:ranked.length,examples,offset,pages:Math.ceil(ranked.length/sampleLimit)}
+  }
   let total=0
   const examples=[]
   for(const card of comparison.numeric.cards){
    if(filters.method&&card.method!==filters.method)continue
    visitFilteredExceedances(earlier,later,card,filters,(sample,signedDelta,direction)=>{
     total++
-    if(total>offset&&examples.length<sampleLimit)examples.push({...sample,signedDelta,direction,method:card.method,source:card.source})
+    if(total>offset&&examples.length<sampleLimit)examples.push(previewExample(card,sample,signedDelta,direction))
    })
   }
   return {total,examples,offset,pages:Math.ceil(total/sampleLimit)}
  }
- function comparisonCsv(earlier,later,comparison,filters={}){
+ function comparisonCsv(earlier,later,comparison,filters={},ranked=rankExceedances(earlier,later,comparison,filters)){
   const exampleFields=['area','line','column','column_id','unit','reference','computed','signed_delta','direction','allowed',
-   'range_min','range_max','range_unit']
+   'range_min','range_max','range_unit','abs_delta','tolerance_ratio']
   const rows=[['schema_version','row_type','reference_run_id','run_id','result_id','method','status','checked','exceeded',
    'examples','categorical','issues',...exampleFields]]
   const parts=['\uFEFF']
   const flush=()=>{if(rows.length){parts.push(measure.csv(rows));rows.length=0}}
+  const context=card=>[comparison.earlier.id,comparison.later.id,card.id,card.method]
+  const emit=(card,sample,signed,sign)=>{
+   rows.push([2,'exceedance',...context(card),'','','','','','',sample.area,sample.line,sample.column,sample.columnId??'',
+    sample.unit??'',sample.reference,sample.computed,signed,sign,sample.allowed,
+    sample.range?.min??'',sample.range?.max??'',sample.range?.unit??'',Math.abs(signed),toleranceRatio(signed,sample.allowed)])
+   if(rows.length>=512)flush()
+  }
   for(const card of comparison.numeric.cards){
    if(filters.method&&card.method!==filters.method)continue
-   const context=[comparison.earlier.id,comparison.later.id,card.id,card.method]
    const examples=card.examples??[]
-   rows.push([1,'result',...context,card.state,card.checked??'',card.exceeded??'',examples.length,card.categorical??'',
+   rows.push([2,'result',...context(card),card.state,card.checked??'',card.exceeded??'',examples.length,card.categorical??'',
     card.issues?.join('|')??'',...exampleFields.map(()=>'')])
-   visitFilteredExceedances(earlier,later,card,filters,(sample,signed,sign)=>{
-    rows.push([1,'exceedance',...context,'','','','','','',sample.area,sample.line,sample.column,sample.columnId??'',
-     sample.unit??'',sample.reference,sample.computed,signed,sign,sample.allowed,
-     sample.range?.min??'',sample.range?.max??'',sample.range?.unit??''])
-    if(rows.length>=512)flush()
-   })
+   if(!ranked)visitFilteredExceedances(earlier,later,card,filters,(sample,signed,sign)=>emit(card,sample,signed,sign))
   }
+  if(ranked)for(const {card,sample,signed,direction} of ranked)emit(card,sample,signed,direction)
   flush()
   return new Blob(parts,{type:'text/csv;charset=utf-8'})
  }
- return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,csvColumns,filteredPreview,comparisonCsv}
+ return {capture,read,validTolerance,validProfile,validColumnRanges,tolerance,mergeProfile,templateChanges,templateImportChanges,preserveTemplateChanges,compareOutput,report,csvColumns,rankExceedances,filteredPreview,comparisonCsv}
 })()
 if(typeof module!=='undefined')module.exports=ProjectReference
