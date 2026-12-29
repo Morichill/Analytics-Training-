@@ -289,5 +289,35 @@
       "https://github.com/Morichill/Analytics-Training-/blob/main/tools/project-archive-capacity.cjs",
       "https://github.com/Morichill/Analytics-Training-/blob/main/docs/sample-project.md#проверка-размера-архива"
     ]
+  },
+  {
+    "release": "v0.70.0",
+    "steps": [
+      "QA-20.01",
+      "QA-20.05",
+      "QA-20.06",
+      "QA-20.10",
+      "QA-20.16",
+      "QA-20.26",
+      "QA-20.27",
+      "QA-20.35",
+      "QA-20.37",
+      "QA-20.41",
+      "QA-20.42",
+      "QA-20.43",
+      "QA-20.44",
+      "QA-20.45",
+      "QA-20.46",
+      "QA-20.47",
+      "QA-20.49",
+      "QA-20.50"
+    ],
+    "findings": "Для Windows x64, Windows ARM64, Linux x64 и Linux ARM64 опубликованы результаты нативных тестов со своей архитектурой, контрольными проектами и JSON. Перед выпуском завершён отдельный перенос Windows x64 → Linux ARM64. Четыре публичных файла релиза имеют контрольные суммы SHA-256, совпадающие с метаданными GitHub.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/releases/tag/v0.70.0",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162814313779",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#офлайн-пересчёт-из-командной-строки"
+    ]
   }
 ]
