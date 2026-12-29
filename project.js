@@ -40,15 +40,24 @@ const SampleProject=(()=>{
  function content(project){
   const files=new Map()
   let total=0
-  for(const file of [...project.results.flatMap(entry=>entry.files),...runs(project).flatMap(run=>run.outputs?[run,run.outputs]:[run])]){
-   if(files.has(file.hash)){
-    if(files.get(file.hash)!==file.size)throw Error('invalid size')
+  function add(file,source){
+   const {hash,name,size}=file
+   if(files.has(hash)){
+    if(files.get(hash).size!==size)throw Error('invalid size')
    }else{
-    files.set(file.hash,file.size);total+=file.size
+    files.set(hash,{hash,name,size,source});total+=size
    }
+  }
+  for(const entry of project.results)for(const file of entry.files)add(file,entry.source)
+  for(const run of runs(project)){
+   add(run,project.name)
+   if(run.outputs)add(run.outputs,project.name)
   }
   if(total>maxPayload||files.size>240)throw Error('size')
   return files
+ }
+ function fileError(code,file){
+  return Object.assign(Error(code),{code,file})
  }
  function validCsvSettings(settings){
   if(settings===undefined)return true
@@ -180,12 +189,41 @@ const SampleProject=(()=>{
   header.set(magic)
   new DataView(header.buffer).setUint32(magic.length,body.length,true)
   const blobs=[]
-  for(const [hash,size] of content(project)){
-   const blob=await readFile(hash)
-   if(!blob||blob.size!==size)throw Error('missing original')
+  for(const file of content(project).values()){
+   const blob=await readFile(file.hash)
+   if(!blob)throw fileError('missing_original',file)
+   if(blob.size!==file.size)throw fileError('invalid_original_size',file)
+   if(await digest(blob)!==file.hash)throw fileError('invalid_original_digest',file)
    blobs.push(blob)
   }
   return new Blob([header,body,...blobs],{type:'application/octet-stream'})
+ }
+ async function prepareRun(report,runId,outputFile){
+  const saved=await prepare(new File([JSON.stringify(report)],'recalculation-report.json',{type:'application/json'}))
+  const outputs=outputFile?await prepare(outputFile):null
+  const run={...saved.meta,id:runId,completedAt:report.completedAt,appVersion:report.appVersion,outputs:outputs?.meta}
+  await readReport(run,saved.blob)
+  return {run,files:outputs?[saved,outputs]:[saved]}
+ }
+ function reviewResult(project,report,resultId){
+  const entry=project.results.find(row=>row.id===resultId)
+  const result=report.results.find(row=>row.id===resultId)
+  if(!entry?.recipe||!result||!['different','shape'].includes(result.state))return null
+  return entry.method===result.method&&entry.source===result.source&&entry.appVersion===result.appVersion&&
+   entry.savedAt===result.savedAt&&entry.rows.length===result.savedRows?entry:null
+ }
+ async function packReview(project,report,resultId,readFile){
+  const entry=reviewResult(project,report,resultId)
+  if(!entry)throw Error('missing review result')
+  const result=report.results.find(row=>row.id===resultId)
+  const review={...create(crypto.randomUUID(),report.project.name,new Date().toISOString()),results:[entry]}
+  const summary={total:1,match:0,different:0,shape:0,error:0,legacy:0,
+   checkedRows:result.checkedRows,mapChannels:result.cells??0,[result.state]:1}
+  // The archived report measures the selected result against its saved rows.
+  // Reference runs and their tolerance settings belong to the full project.
+  const {referenceRunId,referenceTolerances,referenceColumnVersion,...replayReport}=report
+  const {run,files:[saved]}=await prepareRun({...replayReport,project:{id:review.id,name:review.name},results:[result],summary},crypto.randomUUID())
+  return pack({...review,runs:[run]},hash=>hash===run.hash?saved.blob:readFile(hash))
  }
  async function unpack(file){
   if(file.size>maximumBundle)throw Error('size')
@@ -202,10 +240,11 @@ const SampleProject=(()=>{
   const project=parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.slice(prefix,prefix+length).arrayBuffer()),start[6]-48)
   let offset=prefix+length
   const files=[]
-  for(const [hash,size] of content(project)){
-   if(offset+size>file.size)throw Error('truncated original')
+  for(const entry of content(project).values()){
+   const {hash,size}=entry
+   if(offset+size>file.size)throw fileError('missing_original',entry)
    const blob=file.slice(offset,offset+size)
-   if(await digest(blob)!==hash)throw Error('invalid digest')
+   if(await digest(blob)!==hash)throw fileError('invalid_original_digest',entry)
    files.push({meta:{hash},blob});offset+=size
   }
   if(offset!==file.size)throw Error('unexpected bytes')
@@ -223,6 +262,6 @@ const SampleProject=(()=>{
   }
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,packCsvPresets,unpackCsvPresets,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,packCsvPresets,unpackCsvPresets,readReport,prepareRun,reviewResult,packReview,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject

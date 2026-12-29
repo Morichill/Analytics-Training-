@@ -189,16 +189,12 @@ const ProjectStore=(()=>{
   })
  }
  async function appendRun(projectId,report,runId,outputFile){
-  const input=new File([JSON.stringify(report)],'recalculation-report.json',{type:'application/json'})
-  const saved=await SampleProject.prepare(input)
-  const outputs=outputFile?await SampleProject.prepare(outputFile):null
-  const run={...saved.meta,id:runId,completedAt:report.completedAt,appVersion:report.appVersion,outputs:outputs?.meta}
-  await SampleProject.readReport(run,saved.blob)
+  const {run,files}=await SampleProject.prepareRun(report,runId,outputFile)
   return updateProject(projectId,project=>{
    const runs=SampleProject.runs(project)
    if(report.referenceRunId!==undefined&&!runs.some(item=>item.id===report.referenceRunId))throw Error('invalid historical reference')
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
-  },outputs?[saved,outputs]:[saved])
+  },files)
  }
  return {read,change,file,appendRun,setReferenceCsvSettings,selectReferenceCsvPreset,manageReferenceCsvPreset,importReferenceCsvPresets,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
 })()

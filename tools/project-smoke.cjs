@@ -798,6 +798,69 @@ async function clearCsvDraft(page){
  for(const key of ['minAbs','maxAbs','minRatio','maxRatio'])await page.locator('#projectCsv'+csvFields[key]).fill('')
  for(const key of ['method','column','direction','sort'])await page.locator('#projectCsv'+csvFields[key]).selectOption('')
 }
+async function exportReview(page,app,project,report){
+ const target=project.results.find(r=>r.method==='camera')
+ const button='#projectBatchReport tr[data-result-id="'+target.id+'"] .project-review-export'
+ assert.equal(await page.locator('#projectBatchReport .project-review-export').count(),4)
+ const review=Buffer.from(await captureDownload(page,button,app,'base64'),'base64')
+ const unpacked=await unpack(review)
+ assert.notEqual(unpacked.project.id,project.id)
+ assert.equal(unpacked.project.referenceRunId,undefined)
+ assert.equal(unpacked.project.referenceTolerances,undefined)
+ assert.equal(unpacked.project.referenceCsvPresets,undefined)
+ assert.deepEqual(unpacked.project.results,[target])
+ const [{report:saved,record}]=await archiveHistory(review)
+ assert.equal(saved.referenceRunId,undefined)
+ assert.equal(saved.referenceTolerances,undefined)
+ assert.equal(saved.completedAt,report.completedAt)
+ assert.equal(saved.appVersion,report.appVersion)
+ assert.deepEqual(saved.results,report.results.filter(r=>r.id===target.id))
+ assert.deepEqual(new Set(unpacked.files.map(file=>file.meta.hash)),new Set([record.hash,...target.files.map(file=>file.hash)]))
+ return review
+}
+async function checkProjectSearch(page,reviewId,entryId){
+ const projects=page.locator('#projectSelect'),query=page.locator('#projectSearch')
+ const results=page.locator('#projectSearchResults button')
+ await page.locator('#projectName').fill('Review from Windows')
+ await page.locator('#projectRename').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#projectSelect').selectedOptions[0].textContent==='Review from Windows')
+ const other=await projects.locator('option').first().getAttribute('value')
+ assert.notEqual(other,reviewId)
+ await projects.selectOption(other)
+ await page.waitForFunction(()=>document.querySelector('#projectTitle').textContent!=='Review from Windows')
+ await query.fill('review nonexistent-phase')
+ assert.equal(await results.count(),0)
+ await query.fill('Review КАЛИБРОВКА пары.txt')
+ assert.equal(await results.count(),1)
+ await results.first().press('Enter')
+ await page.waitForFunction(({reviewId,entryId})=>document.querySelector('#projectSelect').value===reviewId&&
+  document.activeElement.parentElement.dataset.resultId===entryId&&document.activeElement.parentElement.open,{reviewId,entryId})
+ await query.fill('Anatase XRD')
+ assert((await results.allTextContents()).some(result=>result.includes('контроль.xy')))
+ await query.clear()
+}
+async function acceptReview(page,app,review,sourceProject,sourceReport){
+ const expected=sourceProject.results.find(r=>r.method==='camera')
+ const {project}=await unpack(review)
+ assert.deepEqual(project.results,[expected])
+ const offline=sourceReport.results.find(r=>r.id===expected.id)
+ const history=await archiveHistory(review)
+ assert.equal(history.length,1)
+ assert.deepEqual(history[0].report.results,[offline])
+ await importFile(page,bundleFile(review),'saved')
+ await page.reload()
+ await page.locator('#projectNav').click()
+ await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ assert.equal(await items(page).count(),1)
+ assert.deepEqual(JSON.parse(await captureDownload(page,'#projectReplayDownload',app)),history[0].report)
+ await verifyDownloads(page,project,app)
+ const recomputed=await batchReport(page,project,app)
+ assert.deepEqual(recomputed.results,[offline])
+ assert.deepEqual(recomputed.summary,history[0].report.summary)
+ await checkProjectSearch(page,await page.locator('#projectSelect').inputValue(),expected.id)
+ return recomputed
+}
+
 async function verifyMixed(page,project,app){
  const report=await batchReport(page,project,app)
  const byMethod=Object.fromEntries(report.results.map(r=>[r.method,r]))
@@ -934,7 +997,17 @@ async function checkProject(page,report,app){
  older[6]=50;older[versionOffset+10]=50
  const project=await verifyBundle(archive)
  const altered=Buffer.from(archive);altered[altered.length-1]^=1
+ const damaged=await unpack(archive)
+ const hashAtEnd=damaged.files.at(-1).meta.hash
+ const damagedEntry=project.results.find(r=>r.files.some(file=>file.hash===hashAtEnd))
+ const damagedFile=damagedEntry.files.find(file=>file.hash===hashAtEnd)
+ const diagnostic=page.locator('#projectStatus')
  await importFile(page,bundleFile(altered),'invalid')
+ assert.match(await diagnostic.textContent(),/Контрольная сумма/)
+ for(const text of [damagedFile.name,damagedEntry.source,damagedFile.size+' B'])assert((await diagnostic.textContent()).includes(text))
+ await importFile(page,bundleFile(archive.subarray(0,-1)),'invalid')
+ assert.match(await diagnostic.textContent(),/записан не полностью/)
+ assert((await diagnostic.textContent()).includes(damagedFile.name))
  assert.equal(await list.inputValue(),original)
  assert.equal(await list.locator('option').count(),2)
  await importFile(page,bundleFile(older),'saved')
@@ -985,6 +1058,7 @@ async function checkProject(page,report,app){
  const receivedTemplate=await applySelectedTemplate(page,app,template,{checkInvalid:true})
  if(report)await fs.writeFile(path.join(report,'selected-tolerances.json'),receivedTemplate)
  const {report:mixed,archive:mixedArchive}=await verifyMixed(page,fixture.project,app)
+ const review=await exportReview(page,app,fixture.project,mixed)
  const mixedHistory=await archiveHistory(mixedArchive)
  assert.equal(mixed.referenceRunId,reference)
  const automatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
@@ -1058,6 +1132,7 @@ async function checkProject(page,report,app){
  assert.deepEqual(coverage.summary,{same:18,changed:0,added:1,removed:1})
  if(report){
   await fs.writeFile(path.join(report,'mixed.asproj'),savedCsvArchive)
+  await fs.writeFile(path.join(report,'review.asproj'),review)
   await fs.writeFile(path.join(report,'history-comparison.json'),JSON.stringify(comparison,null,2)+'\n')
   await fs.writeFile(path.join(report,'reference-comparison.json'),JSON.stringify(automatic,null,2)+'\n')
   await fs.writeFile(path.join(report,'reference-comparison.csv'),referenceCsv)
@@ -1122,6 +1197,7 @@ async function checkProject(page,report,app){
 }
 
 module.exports=checkProject
+module.exports.acceptReview=acceptReview
 module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template,presetBundle)=>{
  const project=await verifyBundle(archive)
  const reference=project.referenceRunId

@@ -30,6 +30,16 @@ function saveProjectFile(blob,name){
  const a=document.createElement('a');a.href=url;a.download=name;a.click()
  setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
+function projectFileError(error){
+ if(!error.file)return ''
+ const label={
+  missing_original:'Файл отсутствует или записан не полностью|File is missing or incomplete|文件缺失或不完整',
+  invalid_original_size:'Размер файла не совпадает|File size mismatch|文件大小不匹配',
+  invalid_original_digest:'Контрольная сумма файла не совпадает|File checksum mismatch|文件校验和不匹配'
+ }[error.code]
+ const {name,source,size}=error.file
+ return t(label)+' · '+name+' · '+source+' · '+t('Ожидалось|Expected|预期')+' '+size+' B'
+}
 function projectCapture(container,id,capture,original=()=>null){
  const button=document.createElement('button'),message=document.createElement('span')
  button.type='button';button.id=id;button.disabled=true
@@ -1004,6 +1014,26 @@ function projectAudit(root,onSaved){
    compareCsvStatus.textContent=''
   }catch{compareCsvStatus.textContent=t('Не удалось создать полный CSV.|Could not create the complete CSV.|无法生成完整 CSV。')}
  }
+ function reviewButton(cell,auditedProject,report,entry){
+  if(!auditedProject||!SampleProject.reviewResult(auditedProject,report,entry.id))return
+  const button=document.createElement('button'),note=document.createElement('span')
+  button.type='button';button.className='project-review-export'
+  button.textContent=t('Скачать проверку · ASPROJ|Download review · ASPROJ|下载复核项目 · ASPROJ')
+  button.title=t('В архив войдут название образца, эта карточка со всеми исходниками и её отчёт.|The archive includes the sample name, this result with all attached sources, and its report.|归档包含样品名称、此结果及其全部源文件和报告。')
+  note.setAttribute('role','status')
+  button.onclick=async()=>{
+   button.disabled=true;note.textContent=''
+   try{
+    const archive=await SampleProject.packReview(auditedProject,report,entry.id,ProjectStore.file)
+    if(button.isConnected)saveProjectFile(archive,'analytics-studio-review.asproj')
+   }catch(error){
+    note.textContent=projectFileError(error)||(error.message==='size'?
+     t('Архив проверки превышает допустимый размер.|The review archive exceeds the size limit.|复核归档超过大小上限。'):
+     t('Не удалось создать архив проверки. Проверьте исходные файлы.|Could not create the review archive. Check the original files.|无法创建复核归档。请检查源文件。'))
+   }finally{button.disabled=false}
+  }
+  cell.append(button,note)
+ }
  function show(result,state='complete'){
   const table=document.createElement('table')
   const head=table.createTHead().insertRow()
@@ -1021,6 +1051,7 @@ function projectAudit(root,onSaved){
    row.insertCell().textContent=entry.differences===undefined?'—':entry.differences+' · Δmax '+entry.maxDelta.toExponential(2)
    const cell=row.insertCell()
    if(entry.reason)cell.textContent=t(replayReasons[entry.reason])
+   reviewButton(cell,project,result,entry)
    if(!entry.shape?.length&&!entry.samples?.length)continue
    const detail=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('ul')
    summary.textContent=t('Открыть|Open|展开')
@@ -1098,6 +1129,24 @@ function projectAudit(root,onSaved){
  }
  return {run,reset,start}
 }
+function projectSearchIndex(projects){
+ const fields=new Set(['phase','phase_a','phase_b','material','specimen'])
+ const normalize=value=>value.normalize('NFKC').toLowerCase()
+ return projects.flatMap(project=>project.results.map(entry=>{
+  const params=entry.recipe?.params
+  const values=new Set([project.name,entry.source,...projectMethods[entry.method].split('|'),...entry.files.map(file=>file.name)])
+  for(const key of ['phase','phaseA','phaseB','material','specimen']){
+   const value=params?.[key]??params?.options?.[key]
+   if(typeof value==='string')values.add(value)
+  }
+  for(const [index,column] of entry.columns.entries()){
+   if(!fields.has(column))continue
+   for(const row of entry.rows)if(typeof row[index]==='string')values.add(row[index])
+  }
+  return {project,entry,text:normalize([...values].join('\n'))}
+ }))
+}
+
 function projectUI(){
  left.innerHTML='<h2>'+t('Проекты образцов|Sample projects|样品项目')+'</h2>'+
   '<label class="stacked">'+t('Открытый проект|Active project|当前项目')+'<select id="projectSelect"></select></label>'+
@@ -1107,7 +1156,10 @@ function projectUI(){
   '<label class="stacked">'+t('Импортировать проект как копию|Import project as copy|将项目导入为副本')+
    '<input id="projectImport" type="file" accept=".asproj,.json,application/json,application/octet-stream"></label>'+
   '<button id="projectExport">'+t('Экспорт проекта|Export project|导出项目')+'</button>'+
-  '<p id="projectStatus" role="status"></p>'
+  '<p id="projectStatus" role="status"></p>'+
+  '<label class="stacked">'+t('Поиск по проектам|Search projects|搜索项目')+
+   '<input type="search" id="projectSearch" maxlength="160" placeholder="'+t('Образец, фаза, метод или файл|Sample, phase, method or file|样品、物相、方法或文件')+'"></label>'+
+  '<p id="projectSearchStatus" role="status"></p><ul id="projectSearchResults" hidden></ul>'
  right.innerHTML='<p>'+t('Сохраняйте результаты из инструментов анализа, затем экспортируйте проект вместе с исходниками и параметрами расчёта.|Save results from the analysis tools, then export the project with its inputs and calculation settings.|保存分析工具中的结果，再将项目连同原始数据和计算参数一并导出。')+'</p>'
  view.innerHTML='<h2 id="projectTitle"></h2><div id="projectAudit"><div class="row">'+
   '<button type="button" class="primary" id="projectReplayAll" disabled>'+t('Пересчитать проект|Recalculate project|重新计算项目')+'</button>'+
@@ -1212,7 +1264,42 @@ function projectUI(){
  audit.run.onclick=()=>audit.start(active)
  const select=$('#projectSelect'),name=$('#projectName'),message=$('#projectStatus'),items=$('#projectResults')
  const rename=$('#projectRename'),download=$('#projectExport'),picker=$('#projectImport')
- let active,importId=0,renderId=0
+ const query=$('#projectSearch'),hits=$('#projectSearchResults'),searchStatus=$('#projectSearchStatus')
+ let active,projects=[],searchIndex,importId=0,renderId=0
+ function showSearch(){
+  hits.replaceChildren();hits.hidden=true;searchStatus.textContent=''
+  const text=query.value.normalize('NFKC').trim().toLowerCase()
+  if(!text)return
+  const terms=text.split(/\s+/)
+  searchIndex??=projectSearchIndex(projects)
+  const found=searchIndex.filter(row=>terms.every(term=>row.text.includes(term)))
+  if(!found.length){
+   searchStatus.textContent=t('Подходящих результатов нет.|No matching results.|未找到匹配结果。')
+   return
+  }
+  const visible=found.slice(0,50)
+  searchStatus.textContent=t('Найдено|Found|找到')+' '+found.length+
+   (found.length>visible.length?' · '+t('Показано|Showing|显示')+' '+visible.length:'')
+  for(const {project,entry} of visible){
+   const item=document.createElement('li'),button=document.createElement('button')
+   button.type='button'
+   button.textContent=project.name+' · '+t(projectMethods[entry.method])+' · '+entry.source
+   button.onclick=async()=>{
+    if(active?.id!==project.id){
+     const changed=await change(state=>state.projects.some(row=>row.id===project.id)?{...state,active:project.id}:state)
+     if(!changed||active?.id!==project.id)return
+    }
+    const detail=[...items.children].find(row=>row.dataset.resultId===entry.id)
+    if(detail){
+     detail.open=true
+     detail.querySelector('summary').focus()
+    }
+   }
+   item.append(button);hits.append(item)
+  }
+  hits.hidden=false
+ }
+ query.oninput=showSearch
  function status(key){
   message.dataset.state=key
   message.textContent=t({
@@ -1228,6 +1315,7 @@ function projectUI(){
   const ticket=++renderId,state=await ProjectStore.read()
   if(!items.isConnected||ticket!==renderId)return
   active=state.projects.find(item=>item.id===state.active)
+  projects=state.projects;searchIndex=undefined
   select.replaceChildren(...state.projects.map(item=>new Option(item.name,item.id)))
   select.value=state.active||''
   audit.reset(active)
@@ -1237,7 +1325,7 @@ function projectUI(){
   items.replaceChildren()
   for(const entry of active?.results||[]){
    const detail=document.createElement('details'),summary=document.createElement('summary')
-   detail.className='sample-result';detail.dataset.method=entry.method
+   detail.className='sample-result';detail.dataset.method=entry.method;detail.dataset.resultId=entry.id
    summary.textContent=t(projectMethods[entry.method])+' · '+entry.source+' · '+entry.rows.length
    const projectId=active.id
    detail.append(summary)
@@ -1311,10 +1399,11 @@ function projectUI(){
    items.append(detail)
   }
   if(active&&!active.results.length)items.textContent=t('В проекте пока нет результатов.|No results in this project yet.|此项目尚无结果。')
+  showSearch()
  }
  async function change(operation,files=[]){
-  try{await ProjectStore.change(operation,files);await render();status('saved')}
-  catch(error){status(error.message==='size'?'size':'storage')}
+  try{await ProjectStore.change(operation,files);await render();status('saved');return true}
+  catch(error){status(error.message==='size'?'size':'storage');return false}
  }
  select.onchange=()=>{
   const selected=select.value
@@ -1338,8 +1427,12 @@ function projectUI(){
   picker.value=''
   status('working')
   let imported
-  try{imported=await SampleProject.unpack(file)}catch{
-   if(picker.isConnected&&ticket===importId)status('invalid')
+  try{imported=await SampleProject.unpack(file)}catch(error){
+   if(picker.isConnected&&ticket===importId){
+    status(error.message==='size'?'size':'invalid')
+    const diagnosis=projectFileError(error)
+    if(diagnosis)message.textContent=diagnosis
+   }
    return
   }
   if(!picker.isConnected||ticket!==importId)return
@@ -1349,8 +1442,11 @@ function projectUI(){
   if(!active)return
   download.disabled=true
   try{saveProjectFile(await SampleProject.pack(active,ProjectStore.file),'analytics-studio-sample.asproj')}
-  catch{status('storage')}
-  finally{download.disabled=!active}
+  catch(error){
+   status(error.message==='size'?'size':'storage')
+   const diagnosis=projectFileError(error)
+   if(diagnosis)message.textContent=diagnosis
+  }finally{download.disabled=!active}
  }
  render().catch(()=>{rename.disabled=download.disabled=select.disabled=true;status('storage')})
 }
