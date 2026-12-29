@@ -102,6 +102,21 @@ const stages=[
  ]]
 ]
 assert.equal(stages.reduce((sum,[,steps])=>sum+steps.length,0),50)
+const evidence=JSON.parse(fs.readFileSync(path.join(docs,'improvement-evidence.json'),'utf8'))
+assert(Array.isArray(evidence),'Evidence must be an array')
+const confirmed=new Set()
+for(const record of evidence){
+ assert(/^v\d+\.\d+\.\d+$/.test(record.release),'Invalid evidence release')
+ assert(typeof record.findings==='string'&&record.findings.trim(),'Missing evidence description')
+ assert(Array.isArray(record.proof)&&record.proof.length&&record.proof.every(url=>
+  typeof url==='string'&&url.startsWith('https://github.com/Morichill/Analytics-Training-/')),'Missing repository evidence')
+ assert(Array.isArray(record.steps)&&record.steps.length,'Evidence has no steps')
+ for(const id of record.steps){
+  assert(typeof id==='string'&&!confirmed.has(id),'Duplicate or invalid evidence step '+id)
+  confirmed.add(id)
+ }
+}
+
 const rows=[['ID','Волна','Направление','Возможность','Этап','Действие','Критерий шага','Критерий возможности','Зависимости','Статус']]
 for(const group of portfolios)for(const item of group.items){
  let prior
@@ -109,15 +124,17 @@ for(const group of portfolios)for(const item of group.items){
   const number=prior?Number(prior.split('.').at(-1))+1:1
   const id=item.code+'.'+String(number).padStart(2,'0')
   const deps=prior||group.requires.map(name=>name+'-01.50').join(', ')
-  rows.push([id,group.wave,group.title,item.capability,stage,action,proof,item.acceptance,deps,'Запланировано'])
+  rows.push([id,group.wave,group.title,item.capability,stage,action,proof,item.acceptance,deps,confirmed.has(id)?'Подтверждено':'Запланировано'])
   prior=id
  }
 }
 assert.equal(rows.length-1,15000)
-assert.equal(new Set(rows.slice(1).map(row=>row[0])).size,15000)
+const ids=new Set(rows.slice(1).map(row=>row[0]))
+assert.equal(ids.size,15000)
+for(const id of confirmed)assert(ids.has(id),'Unknown evidence step '+id)
 const output=rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(';')).join('\n')+'\n'
 const target=path.join(docs,'improvement-plan.csv')
 if(process.argv.includes('--check')){
  assert.equal(fs.readFileSync(target,'utf8').replace(/\r\n/g,'\n'),output,'Regenerate the improvement plan')
 }else fs.writeFileSync(target,output)
-console.log('Improvement plan: 15 portfolios, 300 capabilities, 15000 uniquely identified steps.')
+console.log('Improvement plan: 15 portfolios, 300 capabilities, 15000 steps; '+confirmed.size+' with recorded evidence.')

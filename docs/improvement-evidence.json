@@ -1,0 +1,21 @@
+[
+  {
+    "release": "v0.68.0",
+    "steps": [
+      "REPORT-11.36",
+      "REPORT-11.37",
+      "REPORT-11.40",
+      "REPORT-11.41",
+      "REPORT-11.42",
+      "REPORT-11.43",
+      "REPORT-11.44",
+      "REPORT-11.47"
+    ],
+    "findings": "Именованные наборы CSV перенесены в другой проект. При конфликте сохранены оба набора, повторный импорт не создал дубликатов, настройки и итоговые CSV совпали. Прогон проверил также отказ для неподдерживаемой версии JSON.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52602949420",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52602949420/job/162777853757",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52602949420/artifacts/18180960278"
+    ]
+  }
+]
