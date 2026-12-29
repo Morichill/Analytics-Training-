@@ -17,5 +17,109 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52602949420/job/162777853757",
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52602949420/artifacts/18180960278"
     ]
+  },
+  {
+    "release": "v0.69.0",
+    "steps": [
+      "REPORT-07.01",
+      "REPORT-07.04",
+      "REPORT-07.05",
+      "REPORT-07.06",
+      "REPORT-07.07",
+      "REPORT-07.10",
+      "REPORT-07.11",
+      "REPORT-07.15",
+      "REPORT-07.16",
+      "REPORT-07.17",
+      "REPORT-07.20",
+      "REPORT-07.26",
+      "REPORT-07.27",
+      "REPORT-07.30",
+      "REPORT-07.35",
+      "REPORT-07.36",
+      "REPORT-07.37",
+      "REPORT-07.39",
+      "REPORT-07.40",
+      "REPORT-07.41",
+      "REPORT-07.42",
+      "REPORT-07.43",
+      "REPORT-07.44",
+      "REPORT-07.45",
+      "REPORT-07.46",
+      "REPORT-07.47",
+      "REPORT-07.49",
+      "REPORT-07.50"
+    ],
+    "findings": "Одна карточка передаётся вместе с исходниками, контрольными суммами, параметрами и отчётом. Нативные прогоны проверили состав пакета; перенос Windows x64 → Linux ARM64 подтвердил те же два расхождения после импорта и автономного расчёта. Полные контрольные таблицы и карта RBS совпали на четырёх платформах.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.69.0/docs/sample-project.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162807995307",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18183896499"
+    ]
+  },
+  {
+    "release": "v0.69.0",
+    "steps": [
+      "PRO-13.01",
+      "PRO-13.04",
+      "PRO-13.05",
+      "PRO-13.06",
+      "PRO-13.07",
+      "PRO-13.16",
+      "PRO-13.17",
+      "PRO-13.26",
+      "PRO-13.27",
+      "PRO-13.35",
+      "PRO-13.36",
+      "PRO-13.40",
+      "PRO-13.44",
+      "PRO-13.46",
+      "PRO-13.49",
+      "PRO-13.50"
+    ],
+    "findings": "В новом профиле Linux ARM64 найдена карточка из другого проекта по названию образца, методу и имени файла. Отдельный запрос нашёл XRD-карточку по фазе anatase. Запрос без совпадений вернул пустой результат. Выбор совпадения переключил проект, открыл карточку и переместил фокус на неё.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.69.0/docs/sample-project.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162807995307",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18183896499"
+    ]
+  },
+  {
+    "release": "v0.69.0",
+    "steps": [
+      "PRO-20.01",
+      "PRO-20.04",
+      "PRO-20.05",
+      "PRO-20.06",
+      "PRO-20.07",
+      "PRO-20.10",
+      "PRO-20.13",
+      "PRO-20.14",
+      "PRO-20.16",
+      "PRO-20.17",
+      "PRO-20.18",
+      "PRO-20.23",
+      "PRO-20.26",
+      "PRO-20.27",
+      "PRO-20.35",
+      "PRO-20.36",
+      "PRO-20.37",
+      "PRO-20.40",
+      "PRO-20.41",
+      "PRO-20.42",
+      "PRO-20.43",
+      "PRO-20.44",
+      "PRO-20.46",
+      "PRO-20.47",
+      "PRO-20.49",
+      "PRO-20.50"
+    ],
+    "findings": "Изменённый байт и обрезанный исходник выявлены при импорте на четырёх платформах. Показаны имя файла, источник и ожидаемый размер. Загруженный проект и список проектов сохранились. Исправный архив с теми же данными открыт, а исходники совпали по SHA-256.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.69.0/docs/sample-project.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334",
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.69.0/tools/project-smoke.cjs"
+    ]
   }
 ]

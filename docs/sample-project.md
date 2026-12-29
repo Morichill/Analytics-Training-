@@ -117,6 +117,19 @@
 
 Сравнения с закреплённым эталонным запуском, его настройки допусков и остальные карточки остаются в полном архиве проекта. Ошибка расчёта или карточка без параметров пересчёта не создаёт архив проверки.
 
+## Приёмка v0.69.0
+
+В автономном прогоне Windows x64 → Linux ARM64 отдельный архив открылся с одной карточкой калибровки XRD–TEM. Исходный файл совпал по SHA‑256. Пересчёт воспроизвёл те же два расхождения, включая разницу длины камеры в 1 мм и различие метки семейства отражений. Поиск по фазе **anatase** нашёл XRD-карточку из другого проекта. [Журнал переноса](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162807995307) · [Архив проверки и отчёт](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18183896499)
+
+Четыре нативных прогона отклонили архивы с изменённым байтом и обрезанным файлом. Сохранённые результаты 19 методик сопоставлены по контрольным архивам. Все 7 680 строк и 625 каналов карты RBS совпали с Windows x64. Максимальная абсолютная разность составила 0.
+
+| Платформа | Журнал прогона | Контрольные архивы и отчёты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162805257176) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18183882613) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162805257569) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18182832771) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162805257085) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18181844144) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/job/162805257155) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334/artifacts/18183737793) |
+
 ## Приёмка v0.68.0
 
 На Windows x64 выгрузили именованные наборы CSV отдельным JSON. В Linux ARM64 импортировали файл в другой проект с собственным выбранным набором и конфликтующим именем. Некорректная версия файла была отклонена. При корректном импорте сохранились оба набора с разными настройками, а входящий получил суффикс (2). Повторный импорт дал тот же список.
