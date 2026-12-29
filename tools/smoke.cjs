@@ -57,7 +57,15 @@ async function checkPackagedReplay(executable,root){
    const win=app.waitForEvent('window')
    await page.click('.instrument')
    const w=await win
-   await w.setViewportSize({width:1500,height:950})
+   const viewport={width:1500,height:950}
+   await w.setViewportSize(viewport)
+   const actual=await w.evaluate(()=>({width:innerWidth,height:innerHeight}))
+   // Electron can apply system scaling to the requested viewport on Windows.
+   if(actual.width<viewport.width||actual.height<viewport.height){
+    const width=Math.ceil(viewport.width*(viewport.width/actual.width))
+    const height=Math.ceil(viewport.height*(viewport.height/actual.height))
+    await w.setViewportSize({width,height})
+   }
    w.on('pageerror',e=>failures.push([m,e.message]))
    w.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')failures.push([m,r.url(),r.failure()?.errorText])})
    await w.waitForLoadState('domcontentloaded')

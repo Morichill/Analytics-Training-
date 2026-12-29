@@ -40,4 +40,6 @@ python tools/build.py
 | Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495189) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185030322) |
 | Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495177) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18184706949) |
 
+Скачанные архивы v0.70.0 на всех четырёх платформах совпали с опубликованными SHA‑256. Из скачанной сборки Windows x64 контрольный проект пересчитан в GUI и CLI на Windows 11 Pro. В обоих случаях совпали все 1 243 строки. [Контрольные суммы](https://github.com/Morichill/Analytics-Training-/releases/download/v0.70.0/SHA256SUMS.txt)
+
 В поставку включены готовые словари. Для их пересборки используйте ctranslate2, sentencepiece и локальные модели [Argos Translate](https://github.com/argosopentech/argospm-index) en_ru и en_zh 1.9. Сохраните архивы как .cache/ru.model и .cache/zh.model и выполните python tools/translate.py. Ручные поправки находятся в scope/localize.js и scope/steps-local.js. В приложение не встроены сетевые сервисы перевода.
