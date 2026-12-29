@@ -103,6 +103,27 @@ const ProjectStore=(()=>{
    return update(items.map(preset=>preset===source?target:preset),active===name?newName:active)
   })
  }
+ function importReferenceCsvPresets(projectId,imported){
+  return updateProject(projectId,project=>{
+   const {items,active}=project.referenceCsvPresets??{items:[],active:''}
+   const names=new Map(items.map(preset=>[preset.name,preset.settings]))
+   const incomingNames=new Set(imported.map(preset=>preset.name))
+   // Match the source name first, then reuse a matching imported copy on subsequent imports.
+   for(const {name,settings} of imported){
+    let target=name,index=2
+    while((target!==name&&incomingNames.has(target))||
+     (names.has(target)&&!Object.keys(settings).every(key=>names.get(target)[key]===settings[key]))){
+     const suffix=' ('+index+')'
+     index++
+     target=name.slice(0,80-suffix.length).trimEnd()+suffix
+    }
+    if(!names.has(target)&&names.size>=SampleProject.csvPresetLimit)throw Error('CSV preset limit')
+    names.set(target,names.get(target)??settings)
+   }
+   return {...project,version:SampleProject.currentVersion,
+    referenceCsvPresets:{active,items:Array.from(names,([name,settings])=>({name,settings}))}}
+  })
+ }
  function selectReferenceCsvPreset(projectId,name){
   return updateProject(projectId,project=>{
    const items=project.referenceCsvPresets?.items??[]
@@ -179,5 +200,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReferenceCsvSettings,selectReferenceCsvPreset,manageReferenceCsvPreset,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
+ return {read,change,file,appendRun,setReferenceCsvSettings,selectReferenceCsvPreset,manageReferenceCsvPreset,importReferenceCsvPresets,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
 })()

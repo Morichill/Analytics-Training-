@@ -207,6 +207,8 @@ function projectAudit(root,onSaved){
  const csvMaxAbs=byId('projectCsvMaxAbs'),csvMaxRatio=byId('projectCsvMaxRatio')
  const csvThresholds={minAbs:csvMinAbs,maxAbs:csvMaxAbs,minRatio:csvMinRatio,maxRatio:csvMaxRatio}
  const csvSave=byId('projectCsvSave'),csvPreset=byId('projectCsvPreset')
+ const csvExchange=byId('projectCsvExchange'),csvPresetExport=byId('projectCsvPresetExport')
+ const csvPresetInput=byId('projectCsvPresetInput'),csvExchangeStatus=byId('projectCsvExchangeStatus')
  const csvPresetName=byId('projectCsvPresetName'),csvCreatePreset=byId('projectCsvCreatePreset')
  const csvRenamePreset=byId('projectCsvRenamePreset'),csvDuplicatePreset=byId('projectCsvDuplicatePreset'),csvDeletePreset=byId('projectCsvDeletePreset')
  const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
@@ -263,6 +265,8 @@ function projectAudit(root,onSaved){
   baseline.value=runs.find(r=>r.id!==selected.value)?.id??''
   panel.hidden=!runs.length
   tolerancePanel.hidden=!project
+  csvExchange.hidden=!project
+  csvExchangeStatus.textContent='';csvExchangeStatus.dataset.state=''
   showTolerance();showReference()
   updateControls()
  }
@@ -596,6 +600,8 @@ function projectAudit(root,onSaved){
  }
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
+  csvPresetInput.disabled=busy||!project
+  csvPresetExport.disabled=busy||!project?.referenceCsvPresets?.items.length
   csvFilters.disabled=busy
   csvSave.disabled=csvCreatePreset.disabled=busy||!csvPair||compareCsv.disabled
   csvRenamePreset.disabled=csvDuplicatePreset.disabled=csvDeletePreset.disabled=busy||!csvPair||!csvPreset.value
@@ -908,34 +914,36 @@ function projectAudit(root,onSaved){
  csvPage.onkeydown=event=>{
   if(event.key==='Enter'){event.preventDefault();goToCsvPage(csvPage.valueAsNumber)}
  }
- async function changeCsvSettings(change,{switching=false,clearName=false}={}){
+ async function changeCsvSettings(change,{switching=false,clearName=false,status=compareCsvStatus,importing=false}={}){
   if(!project||settingReference||run.hasAttribute('aria-busy'))return
   const ticket=generation,id=project.id
   const current=()=>root.isConnected&&generation===ticket
   settingReference=true;run.disabled=true;updateControls()
-  compareCsvStatus.dataset.state='working'
-  compareCsvStatus.textContent=t('Сохранение настроек CSV…|Saving CSV settings…|正在保存 CSV 设置…')
+  status.dataset.state='working'
+  status.textContent=t('Сохранение настроек CSV…|Saving CSV settings…|正在保存 CSV 设置…')
   try{
    const updated=await change(id)
    if(current()){
     project=updated;onSaved(updated);showCsvPresets()
     if(switching)restoreCsvPreset()
     if(clearName)csvPresetName.value=''
-    compareCsvStatus.dataset.state=switching?'selected':'saved'
-    compareCsvStatus.textContent=switching?
+    status.dataset.state=switching?'selected':importing?'imported':'saved'
+    status.textContent=importing?t('Наборы CSV импортированы.|CSV settings sets imported.|CSV 设置集已导入。'):switching?
      t('Набор настроек выбран.|Settings set selected.|已选择设置集。'):
      t('Настройки CSV сохранены в проекте.|CSV settings saved to the project.|CSV 设置已保存到项目。')
    }
   }catch(error){
    if(current()){
     showCsvPresets()
-    compareCsvStatus.dataset.state='error'
+    status.dataset.state='error'
     const message={
      'duplicate CSV preset':'Набор с таким названием уже есть.|A set with that name already exists.|同名设置集已存在。',
-     'CSV preset limit':'Достигнут предел числа наборов.|The set limit has been reached.|已达到设置集数量上限。'
+     'CSV preset limit':'Достигнут предел числа наборов.|The set limit has been reached.|已达到设置集数量上限。',
+     'size':'Файл наборов слишком большой.|The sets file is too large.|设置集文件过大。'
     }
-    compareCsvStatus.textContent=t(message[error.message]??
-     'Не удалось сохранить настройки CSV.|Could not save CSV settings.|无法保存 CSV 设置。')
+    status.textContent=t(message[error.message]??(importing?
+     'Не удалось импортировать наборы. Проверьте файл JSON.|Could not import the sets. Check the JSON file.|无法导入设置集，请检查 JSON 文件。':
+     'Не удалось сохранить настройки CSV.|Could not save CSV settings.|无法保存 CSV 设置。'))
    }
   }finally{
    if(current()){settingReference=false;run.disabled=!project?.results.length;updateControls()}
@@ -977,6 +985,17 @@ function projectAudit(root,onSaved){
   const name=csvPreset.value
   if(!window.confirm(t('Удалить набор настроек CSV?|Delete this CSV settings set?|删除此 CSV 设置集？')+' '+name))return
   return changeCsvSettings(id=>ProjectStore.manageReferenceCsvPreset(id,'delete',name),{switching:true})
+ }
+ csvPresetExport.onclick=()=>{
+  if(csvPresetExport.disabled)return
+  saveProjectFile(SampleProject.packCsvPresets(project.referenceCsvPresets.items),'analytics-studio-csv-presets.json')
+ }
+ csvPresetInput.onchange=()=>{
+  const file=csvPresetInput.files[0]
+  csvPresetInput.value=''
+  if(!file)return
+  return changeCsvSettings(async id=>ProjectStore.importReferenceCsvPresets(id,await SampleProject.unpackCsvPresets(file)),
+   {status:csvExchangeStatus,importing:true})
  }
  compareCsv.onclick=()=>{
   if(!csvPair||compareCsv.disabled)return
@@ -1135,6 +1154,12 @@ function projectUI(){
   '<th scope="col">'+t('Столбец|Column|列')+'</th><th scope="col">'+t('Границы и допуски|Bounds and tolerances|边界和容差')+'</th>'+
   '</tr></thead><tbody id="projectTemplateResultRows"></tbody></table></div></section>'+
   '<button type="button" id="projectTemplateApply" disabled>'+t('Применить шаблон|Apply template|应用模板')+'</button></fieldset></details>'+
+  '<details id="projectCsvExchange" hidden><summary>'+t('Перенос наборов CSV|Transfer CSV settings sets|迁移 CSV 设置集')+'</summary>'+
+  '<div class="row"><button id="projectCsvPresetExport" type="button" disabled>'+
+  t('Экспорт наборов · JSON|Export sets · JSON|导出设置集 · JSON')+'</button>'+
+  '<label class="stacked">'+t('Импорт наборов · JSON|Import sets · JSON|导入设置集 · JSON')+
+  '<input id="projectCsvPresetInput" type="file" accept=".json,application/json"></label></div>'+
+  '<p id="projectCsvExchangeStatus" role="status"></p></details>'+
   '<details id="projectHistory" hidden><summary>'+t('История пересчётов|Recalculation history|重新计算历史')+'</summary>'+
   '<label class="stacked">'+t(referenceLabel)+'<select id="projectReferenceSelect" disabled></select></label>'+
   '<div class="row"><label class="stacked">'+t('Открыть отчёт|Open report|打开报告')+'<select id="projectHistorySelect"></select></label>'+

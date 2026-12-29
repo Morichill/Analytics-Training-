@@ -747,6 +747,45 @@ async function manageCsvPreset(page,action,name,state){
  await page.locator('#projectCsv'+action+'Preset').click()
  await page.waitForFunction(state=>document.querySelector('#projectCompareCsvStatus').dataset.state===state,state)
 }
+async function openCsvExchange(page){
+ const panel=page.locator('#projectCsvExchange')
+ if(await panel.getAttribute('open')===null)await panel.locator(':scope > summary').click()
+}
+async function exportCsvPresets(page,app){
+ await openCsvExchange(page)
+ return captureDownload(page,'#projectCsvPresetExport',app)
+}
+async function importCsvPresets(page,presets,state){
+ await openCsvExchange(page)
+ await page.locator('#projectCsvPresetInput').setInputFiles(file('csv-presets.json','application/json',Buffer.from(presets)))
+ await page.waitForFunction(state=>document.querySelector('#projectCsvExchangeStatus').dataset.state===state,state)
+}
+async function verifyCsvPresetExchange(page,app,archive,presets,expectedCsv,petroCsv){
+ const {project,files}=await unpack(archive)
+ const saved=JSON.parse(presets)
+ const local='Набор проекта назначения'
+ const items=[{name:local,settings:csvSettings},{name:scanPreset,settings:petroCsvSettings}]
+ const target=await SampleProject.pack({...project,referenceCsvPresets:{active:local,items}},
+  hash=>files.find(entry=>entry.meta.hash===hash).blob)
+ await importFile(page,bundleFile(Buffer.from(await target.arrayBuffer())),'saved')
+ await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ const before=await exportCsvPresets(page,app)
+ await importCsvPresets(page,JSON.stringify({...saved,version:99}),'error')
+ assert.equal(await exportCsvPresets(page,app),before)
+ await importCsvPresets(page,presets,'imported')
+ const expected=[...items,...saved.items.map(entry=>entry.name===scanPreset?{...entry,name:scanPreset+' (2)'}:entry)]
+ const exported=await exportCsvPresets(page,app)
+ assert.deepEqual(JSON.parse(exported).items,expected)
+ assert.equal(await page.locator('#projectCsvPreset').inputValue(),local)
+ await importCsvPresets(page,presets,'imported')
+ assert.equal(await exportCsvPresets(page,app),exported)
+ await selectCsvPreset(page,scanPreset+' (2)')
+ assert.equal(await verifyRestoredCsvSettings(page,app),expectedCsv)
+ await selectCsvPreset(page,scanPreset)
+ assert.equal(await verifyRestoredCsvSettings(page,app,petroCsvSettings),petroCsv)
+ await selectCsvPreset(page,petroPreset)
+ assert.equal(await verifyRestoredCsvSettings(page,app,petroCsvSettings),petroCsv)
+}
 async function verifyRestoredCsvSettings(page,app,settings=csvSettings){
  for(const [key,value] of Object.entries(settings))
   assert.equal(await page.locator('#projectCsv'+csvFields[key]).inputValue(),String(value??''))
@@ -996,6 +1035,8 @@ async function checkProject(page,report,app){
  await selectCsvPreset(page,scanPreset)
  const savedCsvArchive=await exportProject(page,app)
  const savedCsvProject=(await unpack(savedCsvArchive)).project
+ const presetBundle=await exportCsvPresets(page,app)
+ assert.deepEqual(JSON.parse(presetBundle),{format:'analytics-studio-csv-presets',version:1,items:savedCsvProject.referenceCsvPresets.items})
  assert.deepEqual(savedCsvProject.referenceCsvSettings,csvSettings)
  assert.deepEqual(savedCsvProject.referenceCsvPresets,{active:scanPreset,items:[
   {name:scanPreset,settings:csvSettings},{name:petroPreset,settings:petroCsvSettings},
@@ -1024,6 +1065,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'sorted-exceedances.csv'),sortedCsv)
   await fs.writeFile(path.join(report,'threshold-exceedances.csv'),thresholdCsv)
   await fs.writeFile(path.join(report,'preset-petro.csv'),petroPresetCsv)
+  await fs.writeFile(path.join(report,'csv-presets.json'),presetBundle)
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -1080,7 +1122,7 @@ async function checkProject(page,report,app){
 }
 
 module.exports=checkProject
-module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
+module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template,presetBundle)=>{
  const project=await verifyBundle(archive)
  const reference=project.referenceRunId
  const sourceClean=await archiveHistory(archive)
@@ -1172,5 +1214,6 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
+ await verifyCsvPresetExchange(page,app,mixedArchive,presetBundle,savedThresholdCsv,savedPetroPresetCsv)
  return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv,savedSortedCsv,savedThresholdCsv,savedPetroPresetCsv}
 }

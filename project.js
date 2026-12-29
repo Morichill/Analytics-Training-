@@ -60,7 +60,22 @@ const SampleProject=(()=>{
    [minAbs,maxAbs,minRatio,maxRatio].every(threshold)&&
    (maxAbs===null||minAbs===null||minAbs<=maxAbs)&&(maxRatio===null||minRatio===null||minRatio<=maxRatio)
  }
- const csvPresetLimit=50
+ const csvPresetLimit=50,csvPresetFormat='analytics-studio-csv-presets'
+ const csvSettingKeys=['method','column','direction','sort','minAbs','maxAbs','minRatio','maxRatio']
+ function portableCsvPresets(items){
+  if(!validCsvPresets({active:'',items}))throw Error('invalid reference CSV presets')
+  return items.map(({name,settings})=>({name,settings:Object.fromEntries(csvSettingKeys.map(key=>[key,settings[key]]))}))
+ }
+ function packCsvPresets(items){
+  return new Blob([JSON.stringify({format:csvPresetFormat,version:1,items:portableCsvPresets(items)},null,2)+'\n'],
+   {type:'application/json'})
+ }
+ async function unpackCsvPresets(file){
+  if(file.size>limit)throw Error('size')
+  const value=JSON.parse(await file.text())
+  if(value?.format!==csvPresetFormat||value.version!==1)throw Error('invalid reference CSV presets')
+  return portableCsvPresets(value.items)
+ }
  function validCsvPresets(presets){
   if(presets===undefined)return true
   if(!presets||!Array.isArray(presets.items)||presets.items.length>csvPresetLimit)return false
@@ -208,6 +223,6 @@ const SampleProject=(()=>{
   }
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,packCsvPresets,unpackCsvPresets,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject
