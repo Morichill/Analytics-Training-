@@ -121,5 +121,53 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52611836334",
       "https://github.com/Morichill/Analytics-Training-/blob/v0.69.0/tools/project-smoke.cjs"
     ]
+  },
+  {
+    "release": "v0.70.0",
+    "steps": [
+      "REPORT-04.01",
+      "REPORT-04.04",
+      "REPORT-04.05",
+      "REPORT-04.06",
+      "REPORT-04.07",
+      "REPORT-04.10",
+      "REPORT-04.11",
+      "REPORT-04.13",
+      "REPORT-04.15",
+      "REPORT-04.16",
+      "REPORT-04.17",
+      "REPORT-04.18",
+      "REPORT-04.20",
+      "REPORT-04.21",
+      "REPORT-04.22",
+      "REPORT-04.23",
+      "REPORT-04.24",
+      "REPORT-04.26",
+      "REPORT-04.27",
+      "REPORT-04.35",
+      "REPORT-04.36",
+      "REPORT-04.37",
+      "REPORT-04.39",
+      "REPORT-04.40",
+      "REPORT-04.41",
+      "REPORT-04.42",
+      "REPORT-04.43",
+      "REPORT-04.44",
+      "REPORT-04.45",
+      "REPORT-04.46",
+      "REPORT-04.47",
+      "REPORT-04.48",
+      "REPORT-04.49",
+      "REPORT-04.50"
+    ],
+    "findings": "Три расчёта из архивов .asproj выполняются офлайн без интерфейса. Проверены JSON, повторный запуск с уже существующим выходным файлом, выбор методов, коды выхода и различие между изменёнными значениями и структурой. На четырёх архитектурах совпали 1222 строки расчёта. Отдельный проект подтверждает длину 375,23 мм для натролита и анатаз с рутилом в оцифрованном профиле P25.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185215757",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185075254",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185030322",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18184706949",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#офлайн-пересчёт-из-командной-строки"
+    ]
   }
 ]

@@ -31,4 +31,13 @@ python tools/build.py
 
 [Контрольный проект](../docs/acceptance/0.70.0/reference-project.asproj) объединяет три отдельных примера. CLI воспроизводит **375,23 мм** по 28 парам натролита и распознаёт анатаз и рутил на оцифрованном профиле P25 с 10 наблюдаемыми пиками. Для учебного расчёта RBS GaN/Si при 1,5 МэВ край Ga находится на 1191,34 кэВ. Расхождение с сохранённым выходом модели составляет до 7,11 × 10⁻¹⁵. [Исходные данные натролита](../docs/xrd-tem-natrolite.md) · [Источник профиля P25](../docs/tiox-xrd.md)
 
+Автономные нативные тесты дали одинаковые численные результаты на четырёх платформах. Сопоставлены 12 строк калибровки XRD–TEM, 6 строк TiOₓ и 1 204 строки двухслойного RBS. Максимальная абсолютная разность составила 0. Прогоны также проверили коды выхода 0, 1 и 2 и сохранность уже существующего файла отчёта. [Сборка и тесты](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441)
+
+| Платформа | Журнал прогона | JSON и исходный архив |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495181) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185215757) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495094) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185075254) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495189) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18185030322) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495177) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18184706949) |
+
 В поставку включены готовые словари. Для их пересборки используйте ctranslate2, sentencepiece и локальные модели [Argos Translate](https://github.com/argosopentech/argospm-index) en_ru и en_zh 1.9. Сохраните архивы как .cache/ru.model и .cache/zh.model и выполните python tools/translate.py. Ручные поправки находятся в scope/localize.js и scope/steps-local.js. В приложение не встроены сетевые сервисы перевода.
