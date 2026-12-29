@@ -262,5 +262,32 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495177",
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495181"
     ]
+  },
+  {
+    "release": "v0.70.0",
+    "steps": [
+      "QA-12.01",
+      "QA-12.04",
+      "QA-12.05",
+      "QA-12.06",
+      "QA-12.07",
+      "QA-12.10",
+      "QA-12.16",
+      "QA-12.17",
+      "QA-12.18",
+      "QA-12.36",
+      "QA-12.38",
+      "QA-12.40",
+      "QA-12.41",
+      "QA-12.46",
+      "QA-12.47",
+      "QA-12.49",
+      "QA-12.50"
+    ],
+    "findings": "Локальный прогон Windows 11 Pro x64 зафиксировал экспорт, импорт и пиковый RSS для архива 80 080 Б и архива с 256 МиБ исходников. Проверены отказ при превышении лимита на один байт, контроль целостности и сообщение об обрезанном файле.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/main/tools/project-archive-capacity.cjs",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/docs/sample-project.md#проверка-размера-архива"
+    ]
   }
 ]
