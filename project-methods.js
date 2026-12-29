@@ -224,7 +224,7 @@ const ProjectAnalysis=(()=>{
    ...p.marks.map(m=>['marker',m.frame*10,m.name,...m.point,null,null,null])]
   return table('kind,angle_deg,name,x_um,y_um,end_x_um,end_y_um,distance_um',rows)
  }
- function rbs(p,result=RBS.spectrum(p)){
+ function rbs(p,result=(typeof module==='undefined'?RBS:require('./rbs')).spectrum(p)){
   return table('kind,energy_keV,relative_yield_percent,layer,element,K,min_keV,max_keV',[
    ...result.points.map(([e,y])=>['spectrum',e,y,null,null,null,null,null]),
    ...result.edges.map(r=>['edge',null,null,r.layer,r.symbol,r.K,r.low,r.high])

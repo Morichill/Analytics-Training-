@@ -22,7 +22,7 @@ def runtime(t):
 def resources():
  files=set(Path(f) for f in subprocess.check_output(['git','ls-files','scope','atlas','petro-data'],text=True).splitlines())
  files.update(Path('scope',f) for f in Path('tools/data.txt').read_text().splitlines())
- files.update(Path(f) for f in 'index.html style.css app.js project-methods.js project-replay.js project-units.js project-reference.js project-history.js project.js project-store.js project-ui.js camera-ui.js camera-epidote.js camera-natrolite.js camera-series.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js screened.js stopping.js ion.js ion-benchmarks.js ion-ui.js transport.js transport-ui.js theory.js measure.js measure-ui.js petro.js petro-ui.js sic.js sic-ui.js grains.js grain-peaks.js grains-data.js grains-ui.js tin.js tin-ui.js tiox-data.js tiox-profile.js tiox.js tiox-ui.js gan.js gan-ui.js rings.js tem-azimuth.js rings-data.js rings-ui.js tem-markers.js au-twin.js au-penta.js au-star-sample.js au-star-reference.js blind.js blind-data.js blind-ui.js NOTICE.txt'.split())
+ files.update(Path(f) for f in 'index.html style.css app.js project-cli.cjs project-methods.js project-replay.js project-units.js project-reference.js project-history.js project.js project-store.js project-ui.js camera-ui.js camera-epidote.js camera-natrolite.js camera-series.js lessons.js catalog.js detect.js physics.js crystal.js published.js spots.js rbs.js screened.js stopping.js ion.js ion-benchmarks.js ion-ui.js transport.js transport-ui.js theory.js measure.js measure-ui.js petro.js petro-ui.js sic.js sic-ui.js grains.js grain-peaks.js grains-data.js grains-ui.js tin.js tin-ui.js tiox-data.js tiox-profile.js tiox.js tiox-ui.js gan.js gan-ui.js rings.js tem-azimuth.js rings-data.js rings-ui.js tem-markers.js au-twin.js au-penta.js au-star-sample.js au-star-reference.js blind.js blind-data.js blind-ui.js NOTICE.txt'.split())
  missing=[str(p) for p in files if not p.is_file() or not p.stat().st_size]
  if missing:raise ValueError(f'{len(missing)} files missing: {missing[:5]}')
  for line in Path('data.sha256').read_text().splitlines():
@@ -42,6 +42,8 @@ def package(t,files):
    for item in z.infolist():
     if item.filename!='resources/default_app.asar':z.extract(item,stage)
   (stage/('electron.exe' if windows else 'electron')).rename(stage/(root+('.exe' if windows else '')))
+  launcher='analytics-replay.cmd' if windows else 'analytics-replay'
+  shutil.copyfile(Path('desktop',launcher),stage/launcher)
   app=stage/'resources/app'
   app.mkdir(parents=True,exist_ok=True)
   for f in ['main.cjs','package.json']:shutil.copyfile(Path('desktop',f),app/f)
@@ -56,7 +58,7 @@ def package(t,files):
      if p.is_file():z.write(p,p.relative_to(tmp).as_posix())
   else:
    def perms(i):
-    i.mode=0o755 if i.isdir() or Path(i.name).name in (root,'chrome-sandbox','chrome_crashpad_handler') else 0o644
+    i.mode=0o755 if i.isdir() or Path(i.name).name in (root,'chrome-sandbox','chrome_crashpad_handler',launcher) else 0o644
     return i
    with tarfile.open(filename,'w:gz',compresslevel=2,dereference=True) as tar:tar.add(stage,arcname=root,filter=perms)
  print(filename,filename.stat().st_size,flush=True)

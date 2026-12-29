@@ -36,11 +36,12 @@ const ProjectReplay=(()=>{
   return {columns:cameraColumns,rows}
  }
  function xrd(textValue,p){
-  const profile=p.mode==='profile'?TiOx.parseProfile(textValue):null
+  const tiox=typeof module==='undefined'?TiOx:require('./tiox')
+  const profile=p.mode==='profile'?tiox.parseProfile(textValue):null
   const text=textValue.trim()
-  const peaks=p.mode==='profile'?(profile&&p.threshold>=.5&&p.threshold<=50?TiOx.detect(profile,p.threshold):null):
+  const peaks=p.mode==='profile'?(profile&&p.threshold>=.5&&p.threshold<=50?tiox.detect(profile,p.threshold):null):
    text?text.split(/[;,\s]+/).map(Number):[]
-  const result=peaks?TiOx.index(peaks,p):{status:'invalid'}
+  const result=peaks?tiox.index(peaks,p):{status:'invalid'}
   if(peaks?.length===0&&result.status!=='invalid')result.status='empty'
   return {result,profile}
  }
@@ -103,8 +104,9 @@ const ProjectReplay=(()=>{
    return result
   }
   if(entry.method==='camera'){
+   const geometry=typeof module==='undefined'?crystalGeometry:require('./physics')
    const pairs=p.pairs.map(({line,reference,radius})=>({line,[p.input==='spacing'?'d':'angle']:reference,radius}))
-   const result=crystalGeometry.calibrateCamera(pairs,p)
+   const result=geometry.calibrateCamera(pairs,p)
    if(result.status!=='calibrated')throw Error('calibration')
    return cameraTable(result,p)
   }

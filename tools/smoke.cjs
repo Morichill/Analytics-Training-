@@ -1,5 +1,43 @@
 const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright')
 const assert=require('node:assert')
+const {spawnSync}=require('node:child_process')
+const path=require('node:path')
+const fs=require('node:fs/promises')
+
+async function checkPackagedReplay(executable,root){
+ const directory=path.dirname(executable)
+ const bundle=path.join(directory,'resources','app','lab','project-cli.cjs')
+ const windows=process.platform==='win32'
+ const launcher=windows?executable:path.join(directory,'analytics-replay')
+ const env=windows?{...process.env,ELECTRON_RUN_AS_NODE:'1'}:process.env
+ const run=args=>spawnSync(launcher,windows?[bundle,...args]:args,{env,encoding:'utf8',timeout:30000,maxBuffer:8*1024*1024})
+ const archive=path.resolve(root,'sample.asproj')
+ const clean=run([archive])
+ assert.equal(clean.status,0,clean.stderr||String(clean.error??''))
+ const report=JSON.parse(clean.stdout)
+ assert.equal(report.format,'analytics-studio-cli-recalculation')
+ assert.equal(report.appVersion,require(path.join(directory,'resources','app','package.json')).version)
+ assert.deepEqual(report.results.map(result=>result.method),['camera','xrd','rbs'])
+ for(const result of report.results){
+  assert.equal(result.state,'match')
+  assert.equal(result.computed.rows.length,result.savedRows)
+  assert(result.computed.columns.length)
+ }
+ const divergent=run([path.resolve(root,'mixed.asproj'),'--method','camera','--method','xrd'])
+ assert.equal(divergent.status,1,divergent.stderr)
+ assert.deepEqual(JSON.parse(divergent.stdout).results.map(row=>[row.method,row.state]),[['camera','different'],['xrd','shape']])
+ const invalid=run([archive,'--method','rings'])
+ assert.equal(invalid.status,2,invalid.stderr)
+ assert.equal(invalid.stdout,'')
+ const destination=path.resolve(root,'cli-recalculation.json')
+ const write=run([archive,'--output',destination])
+ assert.equal(write.status,0,write.stderr)
+ assert.equal(write.stdout,'')
+ assert.equal(await fs.readFile(destination,'utf8'),clean.stdout)
+ assert.equal(run([archive,'--output',destination]).status,2)
+ console.log('Packaged CLI replayed XRD–TEM calibration, TiOx XRD and two-layer RBS. Exit codes and report output passed.')
+}
+
 ;(async()=>{
  const app=await _electron.launch({executablePath:require('node:path').resolve(process.argv[2]),args:['--disable-gpu',...(process.env.STUDIO_CI_LINUX?['--no-sandbox']:[])],timeout:45000})
  try{
@@ -110,7 +148,9 @@ const assert=require('node:assert')
   await require('./blind-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT,app)
   await require('./tem-spot-azimuth-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT)
   await require('./au-penta-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT,app)
-  await require('./project-smoke.cjs')(page,process.env.STUDIO_CAMERA_REPORT&&process.env.STUDIO_CAMERA_REPORT+'/sample-project',app)
+  const projectReports=process.env.STUDIO_CAMERA_REPORT&&path.join(process.env.STUDIO_CAMERA_REPORT,'sample-project')
+  await require('./project-smoke.cjs')(page,projectReports,app)
+  if(projectReports)await checkPackagedReplay(path.resolve(process.argv[2]),projectReports)
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 

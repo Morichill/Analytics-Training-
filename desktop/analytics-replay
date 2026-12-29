@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export ELECTRON_RUN_AS_NODE=1
+exec "$root/Analytics-Studio" "$root/resources/app/lab/project-cli.cjs" "$@"
