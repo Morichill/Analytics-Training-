@@ -206,7 +206,8 @@ function projectAudit(root,onSaved){
  const csvMinAbs=byId('projectCsvMinAbs'),csvMinRatio=byId('projectCsvMinRatio')
  const csvMaxAbs=byId('projectCsvMaxAbs'),csvMaxRatio=byId('projectCsvMaxRatio')
  const csvThresholds={minAbs:csvMinAbs,maxAbs:csvMaxAbs,minRatio:csvMinRatio,maxRatio:csvMaxRatio}
- const csvSave=byId('projectCsvSave')
+ const csvSave=byId('projectCsvSave'),csvPreset=byId('projectCsvPreset')
+ const csvPresetName=byId('projectCsvPresetName'),csvCreatePreset=byId('projectCsvCreatePreset')
  const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
  const csvPreviewTable=byId('projectCsvPreviewTable'),csvPager=byId('projectCsvPager')
  const csvPage=byId('projectCsvPage'),csvPageCount=byId('projectCsvPageCount')
@@ -246,7 +247,7 @@ function projectAudit(root,onSaved){
   csvFilters.hidden=true;csvFilters.disabled=false;csvColumnsByMethod.clear();csvPair=csvRanking=undefined
   csvPreviewCount.textContent='';delete csvPreviewCount.dataset.total
   csvPreviewRows.replaceChildren();csvPreviewTable.hidden=csvPager.hidden=true
-  comparison=null;compareDownload.disabled=compareCsv.disabled=csvSave.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
+  comparison=null;compareDownload.disabled=compareCsv.disabled=csvSave.disabled=csvCreatePreset.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
   compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent='';compareCsvStatus.dataset.state=''
  }
@@ -595,7 +596,7 @@ function projectAudit(root,onSaved){
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
   csvFilters.disabled=busy
-  csvSave.disabled=busy||!csvPair||compareCsv.disabled
+  csvSave.disabled=csvCreatePreset.disabled=busy||!csvPair||compareCsv.disabled
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   templateExport.disabled=templateInput.disabled=busy||!project
   templateUndo.disabled=busy||!project?.referenceTemplateUndo
@@ -802,7 +803,20 @@ function projectAudit(root,onSaved){
    const options=csvColumnsByMethod.get(card.method)
    for(const {id,unit} of ProjectReference.csvColumns(card,outputs.get(card.id)))options.set(id,unit)
   }
-  const saved=project?.referenceCsvSettings??{}
+  csvPresetName.value=''
+  showCsvPresets()
+  restoreCsvPreset()
+  csvFilters.hidden=false
+ }
+ function showCsvPresets(){
+  const presets=project?.referenceCsvPresets
+  csvPreset.replaceChildren(new Option(t('Настройки проекта|Project settings|项目设置'),''),...(presets?.items??[]).map(({name})=>
+   new Option(name,name)))
+  csvPreset.value=presets?.active??''
+ }
+ function restoreCsvPreset(){
+  const saved=(csvPreset.value?project.referenceCsvPresets.items.find(({name})=>name===csvPreset.value)?.settings:
+   project?.referenceCsvSettings)??{}
   csvMethod.replaceChildren(new Option(t('Все методики|All methods|所有方法'),''),...Array.from(csvColumnsByMethod.keys(),id=>
    new Option(t(projectMethods[id]),id)))
   if(saved.method&&!csvColumnsByMethod.has(saved.method))csvMethod.add(new Option(t(projectMethods[saved.method])+csvMissingOption(),saved.method))
@@ -811,8 +825,7 @@ function projectAudit(root,onSaved){
   csvSort.value=saved.sort??''
   for(const [key,field] of Object.entries(csvThresholds))field.value=saved[key]??''
   showCsvColumns(saved.column??'',true)
-  csvFilters.hidden=false
-  renderCsvPreview()
+  resetCsvPreview()
  }
  const csvMissingOption=()=>t(' (нет в запуске)| (absent from run)|（本次运行中无此项）')
  function showCsvColumns(selected=csvColumn.value,restore=false){
@@ -833,7 +846,7 @@ function projectAudit(root,onSaved){
    minRatio:settings.minRatio??0,maxRatio:settings.maxRatio??Infinity}
  }
  function renderCsvPreview(page=1){
-  compareCsv.disabled=csvSave.disabled=true
+  compareCsv.disabled=csvSave.disabled=csvCreatePreset.disabled=true
   csvPreviewRows.replaceChildren()
   csvPreviewTable.hidden=csvPager.hidden=true
   delete csvPreviewCount.dataset.total
@@ -893,23 +906,57 @@ function projectAudit(root,onSaved){
  csvPage.onkeydown=event=>{
   if(event.key==='Enter'){event.preventDefault();goToCsvPage(csvPage.valueAsNumber)}
  }
- csvSave.onclick=async()=>{
-  if(csvSave.disabled||!project)return
-  const ticket=generation,id=project.id,settings=selectedCsvSettings()
+ async function changeCsvSettings(change,{switching=false,creating=false}={}){
+  if(!project||settingReference||run.hasAttribute('aria-busy'))return
+  const ticket=generation,id=project.id
   const current=()=>root.isConnected&&generation===ticket
   settingReference=true;run.disabled=true;updateControls()
   try{
-   const updated=await ProjectStore.setReferenceCsvSettings(id,settings)
+   const updated=await change(id)
    if(current()){
-    project=updated;onSaved(updated)
-    compareCsvStatus.dataset.state='saved'
-    compareCsvStatus.textContent=t('Настройки CSV сохранены в проекте.|CSV settings saved to the project.|CSV 设置已保存到项目。')
+    project=updated;onSaved(updated);showCsvPresets()
+    if(switching)restoreCsvPreset()
+    if(creating)csvPresetName.value=''
+    compareCsvStatus.dataset.state=switching?'selected':'saved'
+    compareCsvStatus.textContent=switching?
+     t('Набор настроек выбран.|Settings set selected.|已选择设置集。'):
+     t('Настройки CSV сохранены в проекте.|CSV settings saved to the project.|CSV 设置已保存到项目。')
    }
-  }catch{
-   if(current())compareCsvStatus.textContent=t('Не удалось сохранить настройки CSV.|Could not save CSV settings.|无法保存 CSV 设置。')
+  }catch(error){
+   if(current()){
+    showCsvPresets()
+    compareCsvStatus.dataset.state='error'
+    const message={
+     'duplicate CSV preset':'Набор с таким названием уже есть.|A set with that name already exists.|同名设置集已存在。',
+     'CSV preset limit':'Достигнут предел числа наборов.|The set limit has been reached.|已达到设置集数量上限。'
+    }
+    compareCsvStatus.textContent=t(message[error.message]??
+     'Не удалось сохранить настройки CSV.|Could not save CSV settings.|无法保存 CSV 设置。')
+   }
   }finally{
    if(current()){settingReference=false;run.disabled=!project?.results.length;updateControls()}
   }
+ }
+ csvPreset.onchange=()=>{
+  const name=csvPreset.value
+  return changeCsvSettings(id=>ProjectStore.selectReferenceCsvPreset(id,name),{switching:true})
+ }
+ csvSave.onclick=()=>{
+  if(csvSave.disabled)return
+  const name=csvPreset.value,settings=selectedCsvSettings()
+  return changeCsvSettings(id=>ProjectStore.setReferenceCsvSettings(id,settings,name))
+ }
+ csvCreatePreset.onclick=()=>{
+  if(csvCreatePreset.disabled)return
+  const name=csvPresetName.value.trim()
+  if(!name){
+   compareCsvStatus.dataset.state='error'
+   compareCsvStatus.textContent=t('Введите название набора.|Enter a set name.|请输入设置集名称。')
+   csvPresetName.focus()
+   return
+  }
+  const settings=selectedCsvSettings()
+  return changeCsvSettings(id=>ProjectStore.setReferenceCsvSettings(id,settings,name,true),{creating:true})
  }
  compareCsv.onclick=()=>{
   if(!csvPair||compareCsv.disabled)return
@@ -1075,6 +1122,10 @@ function projectUI(){
   '<div class="row"><button id="projectCompare" type="button" disabled>'+t('Сравнить отчёты|Compare reports|比较报告')+'</button>'+
   '<button id="projectCompareDownload" type="button" disabled>'+t('Скачать сравнение · JSON|Download comparison · JSON|下载比较 · JSON')+'</button></div>'+
   '<fieldset id="projectCsvFilters" hidden><legend>'+t('Экспорт превышений|Export exceedances|导出超限项')+'</legend>'+
+  '<div class="row"><label class="stacked">'+t('Набор настроек CSV|CSV settings set|CSV 设置集')+
+  '<select id="projectCsvPreset"></select></label>'+
+  '<label class="stacked">'+t('Название нового набора|New set name|新设置集名称')+'<input id="projectCsvPresetName" maxlength="80"></label>'+
+  '<button id="projectCsvCreatePreset" type="button" disabled>'+t('Сохранить как набор|Save as set|另存为设置集')+'</button></div>'+
   '<div class="row"><label class="stacked">'+t('Методика|Method|方法')+'<select id="projectCsvMethod"></select></label>'+
   '<label class="stacked">'+t('Столбец|Column|列')+'<select id="projectCsvColumn"></select></label>'+
   '<label class="stacked">'+t('Направление отклонения|Deviation direction|偏差方向')+'<select id="projectCsvDirection">'+

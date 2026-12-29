@@ -71,8 +71,25 @@ const ProjectStore=(()=>{
   },files)
   return updated
  }
- function setReferenceCsvSettings(projectId,settings){
-  return updateProject(projectId,project=>({...project,version:SampleProject.currentVersion,referenceCsvSettings:settings}))
+ function setReferenceCsvSettings(projectId,settings,name='',create=false){
+  return updateProject(projectId,project=>{
+   if(!name)return {...project,version:SampleProject.currentVersion,referenceCsvSettings:settings}
+   const previous=project.referenceCsvPresets?.items??[]
+   const exists=previous.some(preset=>preset.name===name)
+   if(create&&exists)throw Error('duplicate CSV preset')
+   if(create&&previous.length>=SampleProject.csvPresetLimit)throw Error('CSV preset limit')
+   if(!create&&!exists)throw Error('missing CSV preset')
+   const saved={name,settings}
+   const items=create?[...previous,saved]:previous.map(preset=>preset.name===name?saved:preset)
+   return {...project,version:SampleProject.currentVersion,referenceCsvPresets:{active:name,items}}
+  })
+ }
+ function selectReferenceCsvPreset(projectId,name){
+  return updateProject(projectId,project=>{
+   const items=project.referenceCsvPresets?.items??[]
+   if(name&&!items.some(preset=>preset.name===name))throw Error('missing CSV preset')
+   return {...project,version:SampleProject.currentVersion,referenceCsvPresets:{active:name,items}}
+  })
  }
  function setReference(projectId,runId){
   return updateProject(projectId,project=>{
@@ -143,5 +160,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReferenceCsvSettings,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
+ return {read,change,file,appendRun,setReferenceCsvSettings,selectReferenceCsvPreset,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
 })()

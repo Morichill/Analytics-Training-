@@ -60,6 +60,15 @@ const SampleProject=(()=>{
    [minAbs,maxAbs,minRatio,maxRatio].every(threshold)&&
    (maxAbs===null||minAbs===null||minAbs<=maxAbs)&&(maxRatio===null||minRatio===null||minRatio<=maxRatio)
  }
+ const csvPresetLimit=50
+ function validCsvPresets(presets){
+  if(presets===undefined)return true
+  if(!presets||!Array.isArray(presets.items)||presets.items.length>csvPresetLimit)return false
+  if(!presets.items.every(item=>item&&clean(item.name,80)&&item.name===item.name.trim()&&
+   item.settings!==undefined&&validCsvSettings(item.settings)))return false
+  const names=new Set(presets.items.map(item=>item.name))
+  return names.size===presets.items.length&&(presets.active===''||names.has(presets.active))
+ }
  function validate(project){
   if(!(project&&project.format===format&&[2,3,version].includes(project.version)&&id(project.id)&&clean(project.name,120)&&
    time(project.createdAt)&&Array.isArray(project.results)&&project.results.length<=200&&project.results.every(validResult)&&unique(project.results)))
@@ -68,6 +77,7 @@ const SampleProject=(()=>{
    (!Array.isArray(project.runs)||project.runs.length>240||!project.runs.every(validRun)||!unique(project.runs))))throw Error('invalid history')
   if(!reference.validProfile(project.referenceTolerances,methods))throw Error('invalid reference tolerances')
   if(!validCsvSettings(project.referenceCsvSettings))throw Error('invalid reference CSV settings')
+  if(!validCsvPresets(project.referenceCsvPresets))throw Error('invalid reference CSV presets')
   const undo=project.referenceTemplateUndo
   if(undo!==undefined&&(!undo||!id(undo.id)||typeof undo.edited!=='boolean'||undo.profile===undefined||
    !reference.validProfile(undo.profile,methods)))throw Error('invalid template undo')
@@ -87,7 +97,8 @@ const SampleProject=(()=>{
    referenceRunId:value.version>=3?value.referenceRunId:undefined,
    referenceTolerances:value.version===version?value.referenceTolerances:undefined,
    referenceTemplateUndo:value.version===version?value.referenceTemplateUndo:undefined,
-   referenceCsvSettings:value.version===version?value.referenceCsvSettings:undefined})
+   referenceCsvSettings:value.version===version?value.referenceCsvSettings:undefined,
+   referenceCsvPresets:value.version===version?value.referenceCsvPresets:undefined})
  }
  function legacy(storage){
   let text=storage.getItem(key)
@@ -197,6 +208,6 @@ const SampleProject=(()=>{
   }
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection}
+ return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,readReport,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject

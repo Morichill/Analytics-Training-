@@ -729,9 +729,21 @@ const csvSettings={method:'scan',column:'intensity',direction:'up',sort:'ratio',
  minAbs:1000,maxAbs:5000,minRatio:500000000,maxRatio:800000000}
 const csvFields={method:'Method',column:'Column',direction:'Direction',sort:'Sort',
   minAbs:'MinAbs',maxAbs:'MaxAbs',minRatio:'MinRatio',maxRatio:'MaxRatio'}
-async function verifyRestoredCsvSettings(page,app){
- for(const [key,value] of Object.entries(csvSettings))
-  assert.equal(await page.locator('#projectCsv'+csvFields[key]).inputValue(),String(value))
+const scanPreset='XRD · интенсивность',petroPreset='Петрография · координата'
+const petroCsvSettings={method:'petro',column:'end_x_um',direction:'up',sort:'absolute',
+ minAbs:5,maxAbs:5,minRatio:2.5,maxRatio:null}
+async function selectCsvPreset(page,name){
+ await page.locator('#projectCsvPreset').selectOption(name)
+ await page.waitForFunction(()=>document.querySelector('#projectCompareCsvStatus').dataset.state==='selected')
+}
+async function createCsvPreset(page,name,state='saved'){
+ await page.locator('#projectCsvPresetName').fill(name)
+ await page.locator('#projectCsvCreatePreset').click()
+ await page.waitForFunction(state=>document.querySelector('#projectCompareCsvStatus').dataset.state===state,state)
+}
+async function verifyRestoredCsvSettings(page,app,settings=csvSettings){
+ for(const [key,value] of Object.entries(settings))
+  assert.equal(await page.locator('#projectCsv'+csvFields[key]).inputValue(),String(value??''))
  const csv=await captureDownload(page,'#projectCompareCsv',app)
  const count=await page.locator('#projectCsvPreviewCount').getAttribute('data-total')
  assert.equal(Number(count),csv.split('\r\n').filter(line=>line.startsWith('2,"exceedance",')).length)
@@ -949,13 +961,27 @@ async function checkProject(page,report,app){
  const thresholdCsv=await verifyThresholdCsv(page,app,referenceCsv)
  await page.locator('#projectCsvSave').click()
  await page.waitForFunction(()=>document.querySelector('#projectCompareCsvStatus').dataset.state==='saved')
+ await createCsvPreset(page,scanPreset)
+ await createCsvPreset(page,scanPreset,'error')
+ for(const key of ['method','column','direction','sort'])await page.locator('#projectCsv'+csvFields[key]).selectOption(petroCsvSettings[key])
+ for(const key of ['minAbs','maxAbs','minRatio','maxRatio'])await page.locator('#projectCsv'+csvFields[key]).fill(String(petroCsvSettings[key]??''))
+ await createCsvPreset(page,petroPreset)
+ const petroPresetCsv=await verifyRestoredCsvSettings(page,app,petroCsvSettings)
+ assert.match(petroPresetCsv,/"end_x_um","end_x_um","µm",3000,3005,5,"up",2/)
+ await selectCsvPreset(page,'')
+ assert.equal(await verifyRestoredCsvSettings(page,app),thresholdCsv)
+ await selectCsvPreset(page,scanPreset)
  const savedCsvArchive=await exportProject(page,app)
  const savedCsvProject=(await unpack(savedCsvArchive)).project
  assert.deepEqual(savedCsvProject.referenceCsvSettings,csvSettings)
+ assert.deepEqual(savedCsvProject.referenceCsvPresets,{active:scanPreset,items:[
+  {name:scanPreset,settings:csvSettings},{name:petroPreset,settings:petroCsvSettings}
+ ]})
  await assert.rejects(SampleProject.pack({...savedCsvProject,referenceCsvSettings:{...csvSettings,maxAbs:0}},()=>null),/invalid reference CSV settings/)
  await page.reload()
  await page.locator('#projectNav').click()
  await page.waitForFunction(()=>document.querySelector('#projectBatchStatus').dataset.state==='history')
+ assert.equal(await page.locator('#projectCsvPreset').inputValue(),scanPreset)
  assert.equal(await verifyRestoredCsvSettings(page,app),thresholdCsv)
  const comparison=await compareHistory(page,app,{same:13,changed:6,added:0,removed:0})
  assertChanged(comparison)
@@ -973,6 +999,7 @@ async function checkProject(page,report,app){
   await fs.writeFile(path.join(report,'filtered-exceedances.csv'),filteredCsv)
   await fs.writeFile(path.join(report,'sorted-exceedances.csv'),sortedCsv)
   await fs.writeFile(path.join(report,'threshold-exceedances.csv'),thresholdCsv)
+  await fs.writeFile(path.join(report,'preset-petro.csv'),petroPresetCsv)
   await fs.writeFile(path.join(report,'differences.json'),JSON.stringify(mixed,null,2)+'\n')
   await page.screenshot({path:path.join(report,'project-differences.png'),fullPage:true})
  }
@@ -1061,7 +1088,12 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  assert.equal(await page.locator('#projectReferenceSelect').inputValue(),reference)
  const savedAutomatic=await automaticComparison(page,app,reference,{same:13,changed:6,added:0,removed:0})
  assertChanged(savedAutomatic);assertNumericalControls(savedAutomatic)
+ assert.equal(await page.locator('#projectCsvPreset').inputValue(),scanPreset)
  const restoredSettingsCsv=await verifyRestoredCsvSettings(page,app)
+ await selectCsvPreset(page,petroPreset)
+ const savedPetroPresetCsv=await verifyRestoredCsvSettings(page,app,petroCsvSettings)
+ await selectCsvPreset(page,scanPreset)
+ assert.equal(await verifyRestoredCsvSettings(page,app),restoredSettingsCsv)
  await clearCsvDraft(page)
  const savedReferenceCsv=await verifyReferenceCsv(page,app,savedAutomatic)
  const savedFilteredCsv=await verifyFilteredCsv(page,app,savedReferenceCsv)
@@ -1111,5 +1143,5 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
   controlled:automatic.summary,retainedReports:sourceMixed.length,totalReports:receivedMixed.length,
   checkedRows:batch.summary.checkedRows,mapChannels:batch.summary.mapChannels,numeric:automatic.numeric.summary,
   exceedances:automatic.numeric.cards.filter(card=>card.exceeded).flatMap(card=>card.examples)}))
- return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv,savedSortedCsv,savedThresholdCsv}
+ return {batch,mixed,comparison,savedAutomatic,automatic,receivedTemplate,savedReferenceCsv,referenceCsv,savedFilteredCsv,savedSortedCsv,savedThresholdCsv,savedPetroPresetCsv}
 }
