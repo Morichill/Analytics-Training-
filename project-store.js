@@ -71,6 +71,9 @@ const ProjectStore=(()=>{
   },files)
   return updated
  }
+ function setReferenceCsvSettings(projectId,settings){
+  return updateProject(projectId,project=>({...project,version:SampleProject.currentVersion,referenceCsvSettings:settings}))
+ }
  function setReference(projectId,runId){
   return updateProject(projectId,project=>{
    if(runId&&!SampleProject.runs(project).some(item=>item.id===runId))throw Error('invalid reference run')
@@ -140,5 +143,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
+ return {read,change,file,appendRun,setReferenceCsvSettings,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
 })()

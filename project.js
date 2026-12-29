@@ -50,6 +50,16 @@ const SampleProject=(()=>{
   if(total>maxPayload||files.size>240)throw Error('size')
   return files
  }
+ function validCsvSettings(settings){
+  if(settings===undefined)return true
+  if(!settings||typeof settings!=='object'||Array.isArray(settings))return false
+  const {method,column,direction,sort,minAbs,maxAbs,minRatio,maxRatio}=settings
+  const threshold=value=>value===null||Number.isFinite(value)&&value>=0
+  return (method===''||methods.includes(method))&&typeof column==='string'&&column.length<=80&&
+   ['','up','down'].includes(direction)&&['','absolute','ratio'].includes(sort)&&
+   [minAbs,maxAbs,minRatio,maxRatio].every(threshold)&&
+   (maxAbs===null||minAbs===null||minAbs<=maxAbs)&&(maxRatio===null||minRatio===null||minRatio<=maxRatio)
+ }
  function validate(project){
   if(!(project&&project.format===format&&[2,3,version].includes(project.version)&&id(project.id)&&clean(project.name,120)&&
    time(project.createdAt)&&Array.isArray(project.results)&&project.results.length<=200&&project.results.every(validResult)&&unique(project.results)))
@@ -57,6 +67,7 @@ const SampleProject=(()=>{
   if((project.version===2&&project.runs!==undefined)||(project.runs!==undefined&&
    (!Array.isArray(project.runs)||project.runs.length>240||!project.runs.every(validRun)||!unique(project.runs))))throw Error('invalid history')
   if(!reference.validProfile(project.referenceTolerances,methods))throw Error('invalid reference tolerances')
+  if(!validCsvSettings(project.referenceCsvSettings))throw Error('invalid reference CSV settings')
   const undo=project.referenceTemplateUndo
   if(undo!==undefined&&(!undo||!id(undo.id)||typeof undo.edited!=='boolean'||undo.profile===undefined||
    !reference.validProfile(undo.profile,methods)))throw Error('invalid template undo')
@@ -75,7 +86,8 @@ const SampleProject=(()=>{
   return validate({format:value.format,version,id:value.id,name:value.name,createdAt:value.createdAt,results,runs:value.version>=3?value.runs:undefined,
    referenceRunId:value.version>=3?value.referenceRunId:undefined,
    referenceTolerances:value.version===version?value.referenceTolerances:undefined,
-   referenceTemplateUndo:value.version===version?value.referenceTemplateUndo:undefined})
+   referenceTemplateUndo:value.version===version?value.referenceTemplateUndo:undefined,
+   referenceCsvSettings:value.version===version?value.referenceCsvSettings:undefined})
  }
  function legacy(storage){
   let text=storage.getItem(key)

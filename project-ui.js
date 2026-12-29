@@ -205,7 +205,8 @@ function projectAudit(root,onSaved){
  const csvColumn=byId('projectCsvColumn'),csvDirection=byId('projectCsvDirection'),csvSort=byId('projectCsvSort')
  const csvMinAbs=byId('projectCsvMinAbs'),csvMinRatio=byId('projectCsvMinRatio')
  const csvMaxAbs=byId('projectCsvMaxAbs'),csvMaxRatio=byId('projectCsvMaxRatio')
- const csvThresholds=[csvMinAbs,csvMaxAbs,csvMinRatio,csvMaxRatio]
+ const csvThresholds={minAbs:csvMinAbs,maxAbs:csvMaxAbs,minRatio:csvMinRatio,maxRatio:csvMaxRatio}
+ const csvSave=byId('projectCsvSave')
  const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
  const csvPreviewTable=byId('projectCsvPreviewTable'),csvPager=byId('projectCsvPager')
  const csvPage=byId('projectCsvPage'),csvPageCount=byId('projectCsvPageCount')
@@ -245,9 +246,9 @@ function projectAudit(root,onSaved){
   csvFilters.hidden=true;csvFilters.disabled=false;csvColumnsByMethod.clear();csvPair=csvRanking=undefined
   csvPreviewCount.textContent='';delete csvPreviewCount.dataset.total
   csvPreviewRows.replaceChildren();csvPreviewTable.hidden=csvPager.hidden=true
-  comparison=null;compareDownload.disabled=compareCsv.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
+  comparison=null;compareDownload.disabled=compareCsv.disabled=csvSave.disabled=true;compareWrap.replaceChildren();compareWrap.hidden=true
   toleranceWrap.replaceChildren();toleranceWrap.hidden=true
-  compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent=''
+  compareStatus.textContent='';compareStatus.dataset.state='';compareStatus.dataset.mode='';compareCsvStatus.textContent='';compareCsvStatus.dataset.state=''
  }
  function options(current,latest){
   project=current
@@ -593,6 +594,8 @@ function projectAudit(root,onSaved){
  }
  function updateControls(){
   const busy=run.hasAttribute('aria-busy')||settingReference
+  csvFilters.disabled=busy
+  csvSave.disabled=busy||!csvPair||compareCsv.disabled
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   templateExport.disabled=templateInput.disabled=busy||!project
   templateUndo.disabled=busy||!project?.referenceTemplateUndo
@@ -799,35 +802,45 @@ function projectAudit(root,onSaved){
    const options=csvColumnsByMethod.get(card.method)
    for(const {id,unit} of ProjectReference.csvColumns(card,outputs.get(card.id)))options.set(id,unit)
   }
+  const saved=project?.referenceCsvSettings??{}
   csvMethod.replaceChildren(new Option(t('Все методики|All methods|所有方法'),''),...Array.from(csvColumnsByMethod.keys(),id=>
    new Option(t(projectMethods[id]),id)))
-  csvDirection.value=csvSort.value=''
-  for(const field of csvThresholds)field.value=''
-  csvColumn.value=''
-  showCsvColumns()
+  if(saved.method&&!csvColumnsByMethod.has(saved.method))csvMethod.add(new Option(t(projectMethods[saved.method])+csvMissingOption(),saved.method))
+  csvMethod.value=saved.method??''
+  csvDirection.value=saved.direction??''
+  csvSort.value=saved.sort??''
+  for(const [key,field] of Object.entries(csvThresholds))field.value=saved[key]??''
+  showCsvColumns(saved.column??'',true)
   csvFilters.hidden=false
   renderCsvPreview()
  }
- function showCsvColumns(){
-  const selected=csvColumn.value
-  const matching=csvMethod.value?[csvColumnsByMethod.get(csvMethod.value)]:[...csvColumnsByMethod.values()]
+ const csvMissingOption=()=>t(' (нет в запуске)| (absent from run)|（本次运行中无此项）')
+ function showCsvColumns(selected=csvColumn.value,restore=false){
+  const matching=csvMethod.value?[csvColumnsByMethod.get(csvMethod.value)??new Map()]:[...csvColumnsByMethod.values()]
   const columns=new Map(matching.flatMap(options=>[...options]))
   csvColumn.replaceChildren(new Option(t('Все столбцы|All columns|所有列'),''),...Array.from(columns,([id,unit])=>
    new Option(id+(unit?' ('+unit+')':''),id)))
-  if(columns.has(selected))csvColumn.value=selected
+  if(restore&&selected&&!columns.has(selected))csvColumn.add(new Option(selected+csvMissingOption(),selected))
+  if(restore||columns.has(selected))csvColumn.value=selected
  }
- const selectedCsvFilters=()=>({method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value,sort:csvSort.value,
-  minAbs:csvMinAbs.valueAsNumber||0,maxAbs:csvMaxAbs.value===''?Infinity:csvMaxAbs.valueAsNumber,
-  minRatio:csvMinRatio.valueAsNumber||0,maxRatio:csvMaxRatio.value===''?Infinity:csvMaxRatio.valueAsNumber})
+ function selectedCsvSettings(){
+  const thresholds=Object.fromEntries(Object.entries(csvThresholds).map(([key,field])=>[key,field.value===''?null:field.valueAsNumber]))
+  return {method:csvMethod.value,column:csvColumn.value,direction:csvDirection.value,sort:csvSort.value,...thresholds}
+ }
+ function selectedCsvFilters(){
+  const settings=selectedCsvSettings()
+  return {...settings,minAbs:settings.minAbs??0,maxAbs:settings.maxAbs??Infinity,
+   minRatio:settings.minRatio??0,maxRatio:settings.maxRatio??Infinity}
+ }
  function renderCsvPreview(page=1){
-  compareCsv.disabled=true
+  compareCsv.disabled=csvSave.disabled=true
   csvPreviewRows.replaceChildren()
   csvPreviewTable.hidden=csvPager.hidden=true
   delete csvPreviewCount.dataset.total
-  compareCsvStatus.textContent=''
+  compareCsvStatus.textContent='';compareCsvStatus.dataset.state=''
   if(!csvPair)return
   const filters=selectedCsvFilters()
-  if(csvThresholds.some(field=>!field.validity.valid)){
+  if(Object.values(csvThresholds).some(field=>!field.validity.valid)){
    csvPreviewCount.textContent=t('Введите неотрицательные числовые пороги.|Enter nonnegative numeric thresholds.|请输入非负数阈值。')
    return
   }
@@ -856,6 +869,7 @@ function projectAudit(root,onSaved){
    csvPreviewTable.scrollTop=0
    csvPager.hidden=pages<=1
    compareCsv.disabled=false
+   updateControls()
   }catch{
    csvPreviewCount.textContent=t('Не удалось подготовить предпросмотр.|Could not prepare the preview.|无法生成预览。')
   }
@@ -866,7 +880,7 @@ function projectAudit(root,onSaved){
  }
  csvMethod.onchange=()=>{showCsvColumns();resetCsvPreview()}
  csvColumn.onchange=csvDirection.onchange=csvSort.onchange=resetCsvPreview
- for(const field of csvThresholds)field.oninput=resetCsvPreview
+ for(const field of Object.values(csvThresholds))field.oninput=resetCsvPreview
  function goToCsvPage(value){
   const page=Number.isSafeInteger(value)?Math.min(pageCount,Math.max(1,value)):currentCsvPage
   if(page!==currentCsvPage)renderCsvPreview(page)
@@ -878,6 +892,24 @@ function projectAudit(root,onSaved){
  csvPage.onchange=()=>goToCsvPage(csvPage.valueAsNumber)
  csvPage.onkeydown=event=>{
   if(event.key==='Enter'){event.preventDefault();goToCsvPage(csvPage.valueAsNumber)}
+ }
+ csvSave.onclick=async()=>{
+  if(csvSave.disabled||!project)return
+  const ticket=generation,id=project.id,settings=selectedCsvSettings()
+  const current=()=>root.isConnected&&generation===ticket
+  settingReference=true;run.disabled=true;updateControls()
+  try{
+   const updated=await ProjectStore.setReferenceCsvSettings(id,settings)
+   if(current()){
+    project=updated;onSaved(updated)
+    compareCsvStatus.dataset.state='saved'
+    compareCsvStatus.textContent=t('Настройки CSV сохранены в проекте.|CSV settings saved to the project.|CSV 设置已保存到项目。')
+   }
+  }catch{
+   if(current())compareCsvStatus.textContent=t('Не удалось сохранить настройки CSV.|Could not save CSV settings.|无法保存 CSV 设置。')
+  }finally{
+   if(current()){settingReference=false;run.disabled=!project?.results.length;updateControls()}
+  }
  }
  compareCsv.onclick=()=>{
   if(!csvPair||compareCsv.disabled)return
@@ -1072,6 +1104,7 @@ function projectUI(){
   '<span id="projectCsvPageCount"></span>'+
   '<button type="button" data-step="next">'+t('Далее|Next|下一页')+'</button>'+
   '<button type="button" data-step="last">'+t('Последняя|Last|末页')+'</button></div></div>'+
+  '<button id="projectCsvSave" type="button" disabled>'+t('Сохранить настройки CSV|Save CSV settings|保存 CSV 设置')+'</button>'+
   '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></fieldset>'+
   '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
