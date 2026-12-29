@@ -169,5 +169,98 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/artifacts/18184706949",
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#офлайн-пересчёт-из-командной-строки"
     ]
+  },
+  {
+    "release": "v0.70.0",
+    "steps": [
+      "TEM-06.06",
+      "TEM-06.08",
+      "TEM-06.09",
+      "TEM-06.10",
+      "TEM-06.12",
+      "TEM-06.16",
+      "TEM-06.21",
+      "TEM-06.22",
+      "TEM-06.24",
+      "TEM-06.26",
+      "TEM-06.29",
+      "TEM-06.30",
+      "TEM-06.37",
+      "TEM-06.40",
+      "TEM-06.41",
+      "TEM-06.42",
+      "TEM-06.43",
+      "TEM-06.44",
+      "TEM-06.45",
+      "TEM-06.49",
+      "TEM-06.50"
+    ],
+    "findings": "Четыре нативных теста повторили сравнение на 16 исходных кадрах CBED Al. При неизменном пороге 3% число подтверждённых hkl выросло с 80/94 до 90/94. RMS 79 общих отражений снизился с 1,868% до 1,549%. Использован профиль, измеренный на отдельном образце того же прибора.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.70.0/docs/tem-spot-azimuth-validation.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495177",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495181"
+    ]
+  },
+  {
+    "release": "v0.70.0",
+    "steps": [
+      "TEM-07.06",
+      "TEM-07.08",
+      "TEM-07.09",
+      "TEM-07.10",
+      "TEM-07.12",
+      "TEM-07.16",
+      "TEM-07.22",
+      "TEM-07.24",
+      "TEM-07.26",
+      "TEM-07.31",
+      "TEM-07.32",
+      "TEM-07.33",
+      "TEM-07.37",
+      "TEM-07.40",
+      "TEM-07.41",
+      "TEM-07.42",
+      "TEM-07.43",
+      "TEM-07.44",
+      "TEM-07.45",
+      "TEM-07.49",
+      "TEM-07.50"
+    ],
+    "findings": "В нативных сборках подтверждены калибровки 342,73 мм для эпидота и 375,23 мм для натролита. При направленной проверке в допуск 2% попали 13/13 и 27/27 удержанных отражений. Проверены единицы мм и пиксели, CSV, русский, английский и китайский интерфейсы, клавиатура и масштаб 150%.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.70.0/docs/xrd-tem-natrolite.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495177",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495181"
+    ]
+  },
+  {
+    "release": "v0.70.0",
+    "steps": [
+      "QA-06.06",
+      "QA-06.07",
+      "QA-06.10",
+      "QA-06.16",
+      "QA-06.22",
+      "QA-06.23",
+      "QA-06.26",
+      "QA-06.37",
+      "QA-06.40",
+      "QA-06.41",
+      "QA-06.42",
+      "QA-06.43",
+      "QA-06.44",
+      "QA-06.49",
+      "QA-06.50"
+    ],
+    "findings": "Нативные прогоны подтверждают фазовый поиск по опубликованным спискам и оцифрованному профилю P25. CLI повторил обработку того же XY-профиля, найдено 10 пиков и подтверждены анатаз и рутил. Контроль с одним общим пиком возвращает недостаточно данных.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.70.0/docs/tiox-xrd.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495177",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441/job/162811495181"
+    ]
   }
 ]
