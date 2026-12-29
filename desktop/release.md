@@ -1,4 +1,4 @@
-## Analytics Studio 0.66.0
+## Analytics Studio 0.66.1
 
 - Фильтры, четыре порога и сортировку CSV можно сохранить в нескольких именованных наборах.
 - Переключение набора сразу меняет предпросмотр и экспорт. Выбранный набор и остальные настройки переносятся с архивом проекта.
@@ -6,4 +6,4 @@
 
 Для Windows и Linux доступны архивы x64 и ARM64 с SHA‑256.
 
-[Руководство](https://github.com/Morichill/Analytics-Training-/blob/v0.66.0/docs/sample-project.md)
+[Руководство](https://github.com/Morichill/Analytics-Training-/blob/v0.66.1/docs/sample-project.md)

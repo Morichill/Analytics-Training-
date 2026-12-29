@@ -911,6 +911,8 @@ function projectAudit(root,onSaved){
   const ticket=generation,id=project.id
   const current=()=>root.isConnected&&generation===ticket
   settingReference=true;run.disabled=true;updateControls()
+  compareCsvStatus.dataset.state='working'
+  compareCsvStatus.textContent=t('Сохранение настроек CSV…|Saving CSV settings…|正在保存 CSV 设置…')
   try{
    const updated=await change(id)
    if(current()){
