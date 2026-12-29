@@ -71,17 +71,36 @@ const ProjectStore=(()=>{
   },files)
   return updated
  }
+ function requireNewCsvPreset(items,name){
+  if(items.some(preset=>preset.name===name))throw Error('duplicate CSV preset')
+  if(items.length>=SampleProject.csvPresetLimit)throw Error('CSV preset limit')
+ }
  function setReferenceCsvSettings(projectId,settings,name='',create=false){
   return updateProject(projectId,project=>{
    if(!name)return {...project,version:SampleProject.currentVersion,referenceCsvSettings:settings}
    const previous=project.referenceCsvPresets?.items??[]
-   const exists=previous.some(preset=>preset.name===name)
-   if(create&&exists)throw Error('duplicate CSV preset')
-   if(create&&previous.length>=SampleProject.csvPresetLimit)throw Error('CSV preset limit')
-   if(!create&&!exists)throw Error('missing CSV preset')
+   if(create)requireNewCsvPreset(previous,name)
+   else if(!previous.some(preset=>preset.name===name))throw Error('missing CSV preset')
    const saved={name,settings}
    const items=create?[...previous,saved]:previous.map(preset=>preset.name===name?saved:preset)
    return {...project,version:SampleProject.currentVersion,referenceCsvPresets:{active:name,items}}
+  })
+ }
+ function manageReferenceCsvPreset(projectId,action,name,newName){
+  return updateProject(projectId,project=>{
+   const {items,active}=project.referenceCsvPresets??{items:[],active:''}
+   const source=items.find(preset=>preset.name===name)
+   if(!source)throw Error('missing CSV preset')
+   const update=(items,active)=>({...project,referenceCsvPresets:{active,items}})
+   if(action==='delete')return update(items.filter(preset=>preset!==source),active===name?'':active)
+   const target={name:newName,settings:source.settings}
+   if(action==='duplicate'){
+    requireNewCsvPreset(items,newName)
+    return update([...items,target],newName)
+   }
+   if(action!=='rename')throw Error('invalid CSV preset action')
+   if(items.some(preset=>preset!==source&&preset.name===newName))throw Error('duplicate CSV preset')
+   return update(items.map(preset=>preset===source?target:preset),active===name?newName:active)
   })
  }
  function selectReferenceCsvPreset(projectId,name){
@@ -160,5 +179,5 @@ const ProjectStore=(()=>{
    return {...project,version:SampleProject.currentVersion,runs:[...runs,run]}
   },outputs?[saved,outputs]:[saved])
  }
- return {read,change,file,appendRun,setReferenceCsvSettings,selectReferenceCsvPreset,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
+ return {read,change,file,appendRun,setReferenceCsvSettings,selectReferenceCsvPreset,manageReferenceCsvPreset,setReference,importReferenceTemplate,undoReferenceTemplate,setReferenceTolerance,setReferenceRanges}
 })()

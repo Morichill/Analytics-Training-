@@ -208,6 +208,7 @@ function projectAudit(root,onSaved){
  const csvThresholds={minAbs:csvMinAbs,maxAbs:csvMaxAbs,minRatio:csvMinRatio,maxRatio:csvMaxRatio}
  const csvSave=byId('projectCsvSave'),csvPreset=byId('projectCsvPreset')
  const csvPresetName=byId('projectCsvPresetName'),csvCreatePreset=byId('projectCsvCreatePreset')
+ const csvRenamePreset=byId('projectCsvRenamePreset'),csvDuplicatePreset=byId('projectCsvDuplicatePreset'),csvDeletePreset=byId('projectCsvDeletePreset')
  const csvPreviewCount=byId('projectCsvPreviewCount'),csvPreviewRows=byId('projectCsvPreviewRows')
  const csvPreviewTable=byId('projectCsvPreviewTable'),csvPager=byId('projectCsvPager')
  const csvPage=byId('projectCsvPage'),csvPageCount=byId('projectCsvPageCount')
@@ -597,6 +598,7 @@ function projectAudit(root,onSaved){
   const busy=run.hasAttribute('aria-busy')||settingReference
   csvFilters.disabled=busy
   csvSave.disabled=csvCreatePreset.disabled=busy||!csvPair||compareCsv.disabled
+  csvRenamePreset.disabled=csvDuplicatePreset.disabled=csvDeletePreset.disabled=busy||!csvPair||!csvPreset.value
   method.disabled=column.disabled=absolute.disabled=relative.disabled=toleranceReset.disabled=toleranceSave.disabled=busy||!project
   templateExport.disabled=templateInput.disabled=busy||!project
   templateUndo.disabled=busy||!project?.referenceTemplateUndo
@@ -906,7 +908,7 @@ function projectAudit(root,onSaved){
  csvPage.onkeydown=event=>{
   if(event.key==='Enter'){event.preventDefault();goToCsvPage(csvPage.valueAsNumber)}
  }
- async function changeCsvSettings(change,{switching=false,creating=false}={}){
+ async function changeCsvSettings(change,{switching=false,clearName=false}={}){
   if(!project||settingReference||run.hasAttribute('aria-busy'))return
   const ticket=generation,id=project.id
   const current=()=>root.isConnected&&generation===ticket
@@ -918,7 +920,7 @@ function projectAudit(root,onSaved){
    if(current()){
     project=updated;onSaved(updated);showCsvPresets()
     if(switching)restoreCsvPreset()
-    if(creating)csvPresetName.value=''
+    if(clearName)csvPresetName.value=''
     compareCsvStatus.dataset.state=switching?'selected':'saved'
     compareCsvStatus.textContent=switching?
      t('Набор настроек выбран.|Settings set selected.|已选择设置集。'):
@@ -948,17 +950,33 @@ function projectAudit(root,onSaved){
   const name=csvPreset.value,settings=selectedCsvSettings()
   return changeCsvSettings(id=>ProjectStore.setReferenceCsvSettings(id,settings,name))
  }
- csvCreatePreset.onclick=()=>{
-  if(csvCreatePreset.disabled)return
+ function readCsvPresetName(){
   const name=csvPresetName.value.trim()
   if(!name){
    compareCsvStatus.dataset.state='error'
    compareCsvStatus.textContent=t('Введите название набора.|Enter a set name.|请输入设置集名称。')
    csvPresetName.focus()
-   return
   }
-  const settings=selectedCsvSettings()
-  return changeCsvSettings(id=>ProjectStore.setReferenceCsvSettings(id,settings,name,true),{creating:true})
+  return name
+ }
+ csvCreatePreset.onclick=()=>{
+  if(csvCreatePreset.disabled)return
+  const name=readCsvPresetName(),settings=selectedCsvSettings()
+  if(name)return changeCsvSettings(id=>ProjectStore.setReferenceCsvSettings(id,settings,name,true),{clearName:true})
+ }
+ function changeCsvPresetName(action,button){
+  if(button.disabled)return
+  const name=csvPreset.value,newName=readCsvPresetName()
+  if(newName)return changeCsvSettings(id=>ProjectStore.manageReferenceCsvPreset(id,action,name,newName),
+   {switching:action==='duplicate',clearName:true})
+ }
+ csvRenamePreset.onclick=()=>changeCsvPresetName('rename',csvRenamePreset)
+ csvDuplicatePreset.onclick=()=>changeCsvPresetName('duplicate',csvDuplicatePreset)
+ csvDeletePreset.onclick=()=>{
+  if(csvDeletePreset.disabled)return
+  const name=csvPreset.value
+  if(!window.confirm(t('Удалить набор настроек CSV?|Delete this CSV settings set?|删除此 CSV 设置集？')+' '+name))return
+  return changeCsvSettings(id=>ProjectStore.manageReferenceCsvPreset(id,'delete',name),{switching:true})
  }
  compareCsv.onclick=()=>{
   if(!csvPair||compareCsv.disabled)return
@@ -1126,8 +1144,11 @@ function projectUI(){
   '<fieldset id="projectCsvFilters" hidden><legend>'+t('Экспорт превышений|Export exceedances|导出超限项')+'</legend>'+
   '<div class="row"><label class="stacked">'+t('Набор настроек CSV|CSV settings set|CSV 设置集')+
   '<select id="projectCsvPreset"></select></label>'+
-  '<label class="stacked">'+t('Название нового набора|New set name|新设置集名称')+'<input id="projectCsvPresetName" maxlength="80"></label>'+
-  '<button id="projectCsvCreatePreset" type="button" disabled>'+t('Сохранить как набор|Save as set|另存为设置集')+'</button></div>'+
+  '<label class="stacked">'+t('Название набора|Set name|设置集名称')+'<input id="projectCsvPresetName" maxlength="80"></label>'+
+  '<button id="projectCsvCreatePreset" type="button" disabled>'+t('Сохранить как набор|Save as set|另存为设置集')+'</button>'+
+  '<button id="projectCsvRenamePreset" type="button" disabled>'+t('Переименовать|Rename|重命名')+'</button>'+
+  '<button id="projectCsvDuplicatePreset" type="button" disabled>'+t('Дублировать|Duplicate|复制')+'</button>'+
+  '<button id="projectCsvDeletePreset" type="button" disabled>'+t('Удалить набор|Delete set|删除设置集')+'</button></div>'+
   '<div class="row"><label class="stacked">'+t('Методика|Method|方法')+'<select id="projectCsvMethod"></select></label>'+
   '<label class="stacked">'+t('Столбец|Column|列')+'<select id="projectCsvColumn"></select></label>'+
   '<label class="stacked">'+t('Направление отклонения|Deviation direction|偏差方向')+'<select id="projectCsvDirection">'+

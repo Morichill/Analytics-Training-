@@ -729,7 +729,8 @@ const csvSettings={method:'scan',column:'intensity',direction:'up',sort:'ratio',
  minAbs:1000,maxAbs:5000,minRatio:500000000,maxRatio:800000000}
 const csvFields={method:'Method',column:'Column',direction:'Direction',sort:'Sort',
   minAbs:'MinAbs',maxAbs:'MaxAbs',minRatio:'MinRatio',maxRatio:'MaxRatio'}
-const scanPreset='XRD · интенсивность',petroPreset='Петрография · координата'
+const scanPreset='XRD · интенсивность',oldPetroPreset='Петрография · координата',petroPreset='Петрография · проверка'
+const copiedPreset='Петрография · строгий порог',discardedPreset='Временная копия'
 const petroCsvSettings={method:'petro',column:'end_x_um',direction:'up',sort:'absolute',
  minAbs:5,maxAbs:5,minRatio:2.5,maxRatio:null}
 async function selectCsvPreset(page,name){
@@ -739,6 +740,11 @@ async function selectCsvPreset(page,name){
 async function createCsvPreset(page,name,state='saved'){
  await page.locator('#projectCsvPresetName').fill(name)
  await page.locator('#projectCsvCreatePreset').click()
+ await page.waitForFunction(state=>document.querySelector('#projectCompareCsvStatus').dataset.state===state,state)
+}
+async function manageCsvPreset(page,action,name,state){
+ await page.locator('#projectCsvPresetName').fill(name)
+ await page.locator('#projectCsv'+action+'Preset').click()
  await page.waitForFunction(state=>document.querySelector('#projectCompareCsvStatus').dataset.state===state,state)
 }
 async function verifyRestoredCsvSettings(page,app,settings=csvSettings){
@@ -965,17 +971,35 @@ async function checkProject(page,report,app){
  await createCsvPreset(page,scanPreset,'error')
  for(const key of ['method','column','direction','sort'])await page.locator('#projectCsv'+csvFields[key]).selectOption(petroCsvSettings[key])
  for(const key of ['minAbs','maxAbs','minRatio','maxRatio'])await page.locator('#projectCsv'+csvFields[key]).fill(String(petroCsvSettings[key]??''))
- await createCsvPreset(page,petroPreset)
+ await createCsvPreset(page,oldPetroPreset)
+ await manageCsvPreset(page,'Rename',scanPreset,'error')
+ await manageCsvPreset(page,'Rename',petroPreset,'saved')
+ assert.equal(await page.locator('#projectCsvPreset').inputValue(),petroPreset)
  const petroPresetCsv=await verifyRestoredCsvSettings(page,app,petroCsvSettings)
+ await manageCsvPreset(page,'Duplicate',copiedPreset,'selected')
+ assert.equal(await verifyRestoredCsvSettings(page,app,petroCsvSettings),petroPresetCsv)
+ await page.locator('#projectCsvMinRatio').fill('2.51')
+ await page.locator('#projectCsvSave').click()
+ await page.waitForFunction(()=>document.querySelector('#projectCompareCsvStatus').dataset.state==='saved')
+ await selectCsvPreset(page,petroPreset)
+ assert.equal(await verifyRestoredCsvSettings(page,app,petroCsvSettings),petroPresetCsv)
+ await manageCsvPreset(page,'Duplicate',discardedPreset,'selected')
+ page.once('dialog',dialog=>dialog.dismiss())
+ await page.locator('#projectCsvDeletePreset').click()
+ assert.equal(await page.locator('#projectCsvPreset').inputValue(),discardedPreset)
+ page.once('dialog',dialog=>dialog.accept())
+ await page.locator('#projectCsvDeletePreset').click()
+ await page.waitForFunction(()=>document.querySelector('#projectCsvPreset').value==='')
+ assert.equal(await page.locator('#projectCsvPreset option').count(),4)
  assert.match(petroPresetCsv,/"end_x_um","end_x_um","µm",3000,3005,5,"up",2/)
- await selectCsvPreset(page,'')
  assert.equal(await verifyRestoredCsvSettings(page,app),thresholdCsv)
  await selectCsvPreset(page,scanPreset)
  const savedCsvArchive=await exportProject(page,app)
  const savedCsvProject=(await unpack(savedCsvArchive)).project
  assert.deepEqual(savedCsvProject.referenceCsvSettings,csvSettings)
  assert.deepEqual(savedCsvProject.referenceCsvPresets,{active:scanPreset,items:[
-  {name:scanPreset,settings:csvSettings},{name:petroPreset,settings:petroCsvSettings}
+  {name:scanPreset,settings:csvSettings},{name:petroPreset,settings:petroCsvSettings},
+  {name:copiedPreset,settings:{...petroCsvSettings,minRatio:2.51}}
  ]})
  await assert.rejects(SampleProject.pack({...savedCsvProject,referenceCsvSettings:{...csvSettings,maxAbs:0}},()=>null),/invalid reference CSV settings/)
  await page.reload()
@@ -1092,6 +1116,11 @@ module.exports.acceptTransfer=async(page,archive,mixedArchive,app,template)=>{
  const restoredSettingsCsv=await verifyRestoredCsvSettings(page,app)
  await selectCsvPreset(page,petroPreset)
  const savedPetroPresetCsv=await verifyRestoredCsvSettings(page,app,petroCsvSettings)
+ const presets=page.locator('#projectCsvPreset')
+ assert.deepEqual(await presets.locator('option').evaluateAll(options=>options.map(option=>option.value)),['',scanPreset,petroPreset,copiedPreset])
+ await selectCsvPreset(page,copiedPreset)
+ const copyCsv=await verifyRestoredCsvSettings(page,app,{...petroCsvSettings,minRatio:2.51})
+ assert(!copyCsv.includes('"exceedance"'))
  await selectCsvPreset(page,scanPreset)
  assert.equal(await verifyRestoredCsvSettings(page,app),restoredSettingsCsv)
  await clearCsvDraft(page)
