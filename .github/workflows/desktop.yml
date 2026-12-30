@@ -4,11 +4,32 @@ on:
 permissions:
   actions: read
   contents: write
+env:
+  PYTHONUTF8: "1"
 jobs:
-  build:
-    runs-on: ubuntu-22.04
+  smoke:
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x64
+            python_arch: x64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+            python_arch: arm64
+          - runner: windows-2025
+            target: win32-x64
+            python_arch: x64
+          - runner: windows-11-arm
+            target: win32-arm64
+            python_arch: x64
     steps:
+      - name: Preserve data file bytes at checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
           ref: 19c330b24258b792d86dd67cfffb7990f277149f
@@ -16,6 +37,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          architecture: ${{ matrix.python_arch }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -27,6 +49,7 @@ jobs:
           github-token: ${{ github.token }}
           path: .cache/source
       - name: Restore and verify instrument data
+        shell: bash
         run: |
           if [ -d .cache/source/scope ]; then
             while read -r p; do
@@ -40,60 +63,19 @@ jobs:
           python tools/fetch.py
           sha256sum --quiet -c expected.sha256
       - run: node test.cjs
-      - run: python tools/build.py
+      - run: python tools/build.py ${{ matrix.target }}
       - run: python tools/verify.py
+      - name: Give the checksum fragment a unique name
+        shell: bash
+        run: mv dist/SHA256SUMS.txt dist/SHA256SUMS-${{ matrix.target }}.txt
       - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-linux-x64
-          path: dist/Analytics-Studio-linux-x64.tar.gz
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-linux-arm64
-          path: dist/Analytics-Studio-linux-arm64.tar.gz
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-win32-x64
-          path: dist/Analytics-Studio-win32-x64.zip
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-win32-arm64
-          path: dist/Analytics-Studio-win32-arm64.zip
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-sha256
-          path: dist/SHA256SUMS.txt
-
-  smoke:
-    needs: build
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            target: linux-x64
-          - runner: ubuntu-24.04-arm
-            target: linux-arm64
-          - runner: windows-2025
-            target: win32-x64
-          - runner: windows-11-arm
-            target: win32-arm64
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 19c330b24258b792d86dd67cfffb7990f277149f
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - uses: actions/download-artifact@v4
         with:
           name: desktop-${{ matrix.target }}
-          path: dist
+          path: |
+            dist/Analytics-Studio-${{ matrix.target }}.*
+            dist/SHA256SUMS-${{ matrix.target }}.txt
+          compression-level: 0
+          if-no-files-found: error
       - name: Install test dependencies
         run: npm install --no-save playwright-core@1.62.1
       - name: Fetch and verify published GaN test image
@@ -238,7 +220,7 @@ jobs:
   release:
     if: github.event_name == 'workflow_dispatch'
     needs: [smoke, transfer]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -253,5 +235,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd dist && sha256sum --check SHA256SUMS.txt)
+          (
+            cd dist
+            test "$(find . -maxdepth 1 -name 'SHA256SUMS-*.txt' | wc -l)" -eq 4
+            sed 's/\r$//' SHA256SUMS-*.txt > SHA256SUMS.txt
+            sha256sum --check --strict SHA256SUMS.txt
+            rm -- SHA256SUMS-*.txt
+          )
           gh release create "v0.74.1" dist/* --verify-tag --title "Analytics Studio v0.74.1" --notes-file desktop/release.md
