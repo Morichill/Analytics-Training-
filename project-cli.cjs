@@ -1,13 +1,15 @@
 const {constants,createReadStream,existsSync,openAsBlob}=require('node:fs')
 const {spawn}=require('node:child_process')
+const {randomUUID}=require('node:crypto')
 const {once}=require('node:events')
 const os=require('node:os')
 const path=require('node:path')
-const {copyFile,mkdir,mkdtemp,readdir,rename,rm,writeFile}=require('node:fs/promises')
+const {copyFile,mkdir,mkdtemp,readFile,readdir,rename,rm,writeFile}=require('node:fs/promises')
 const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
 const ProjectReplay=require('./project-replay')
+const folderRun=require('./project-folder-state.cjs')
 
 const manifest=path.join(__dirname,'desktop','package.json')
 const appVersion=require(existsSync(manifest)?manifest:'../package.json').version
@@ -15,13 +17,14 @@ const {methods}=SampleProject
 const nodeMethods=new Set(['camera','xrd','rbs'])
 const usage=`Usage: analytics-replay <project.asproj> [--method METHOD] [--output report.json]
        analytics-replay --batch <project.asproj>... --output-dir DIRECTORY [--method METHOD]
-       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD]
+       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--resume]
 Recalculate saved analysis cards offline.
 Methods: ${methods.join(', ')}
 Repeat --method to select multiple methods. The default runs all supported cards.
 Single project: JSON is printed to stdout unless --output creates a new file.
 Batch: each report and summary.json are written to a new directory. The summary is also printed to stdout.
 Folder batch: archives in subdirectories are included. Their relative paths are mirrored under reports/.
+Use --resume with the same input tree and output directory to reuse verified folder reports.
 Exit codes: 0 all matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
 `
 
@@ -110,32 +113,42 @@ async function folderJobs(root){
  return jobs
 }
 
+async function processJob({input,source,report},selected,output,replay){
+ let project,exitCode,error
+ try{
+  ({project,exitCode}=await recalculate(input,selected,output,replay))
+ }catch(failure){
+  exitCode=2
+  error={message:failure.message,code:failure.code,file:failure.file}
+  const failureReport={format:'analytics-studio-cli-project-failure',version:1,appVersion,source,error}
+  await writeFile(output,jsonLine(failureReport),{flag:'wx'})
+ }
+ return {source,report,status:batchStates[exitCode],exitCode,project,error}
+}
+
 async function batch(jobs,selected,directory,replay){
  await mkdir(directory)
  const projects=[]
- for(const {input,source,report} of jobs){
-  const output=path.join(directory,report)
-  await mkdir(path.dirname(output),{recursive:true})
-  let project,exitCode,error
-  try{
-   ({project,exitCode}=await recalculate(input,selected,output,replay))
-  }catch(failure){
-   exitCode=2
-   error={message:failure.message,code:failure.code,file:failure.file}
-   const failureReport={format:'analytics-studio-cli-project-failure',version:1,appVersion,source,error}
-   await writeFile(output,jsonLine(failureReport),{flag:'wx'})
-  }
-  projects.push({source,report,status:batchStates[exitCode],exitCode,project,error})
- }
+ for(const job of jobs)projects.push(await processJob(job,selected,path.join(directory,job.report),replay))
+ return finishBatch(projects,selected,directory)
+}
 
+async function finishBatch(projects,selected,directory){
  const totals={total:projects.length,match:0,needs_review:0,error:0}
  for(const project of projects)totals[project.status]++
  const exitCode=totals.error?2:totals.needs_review?1:0
  const summary={format:'analytics-studio-cli-batch-summary',version:1,appVersion,methods:selected,totals,exitCode,projects}
  const json=jsonLine(summary)
- const pending=path.join(directory,'.summary.json.tmp')
- await writeFile(pending,json,{flag:'wx'})
- await rename(pending,path.join(directory,'summary.json'))
+ const target=path.join(directory,'summary.json')
+ const previous=await readFile(target,'utf8').catch(error=>{if(error.code!=='ENOENT')throw error})
+ if(previous!==undefined&&previous!==json)throw Error('Existing batch summary differs from its checkpoints.')
+ if(previous===undefined){
+  const pending=path.join(directory,'.summary-'+randomUUID()+'.tmp')
+  try{
+   await writeFile(pending,json,{flag:'wx'})
+   await rename(pending,target)
+  }finally{await rm(pending,{force:true})}
+ }
  await print(json)
  return exitCode
 }
@@ -143,7 +156,7 @@ async function batch(jobs,selected,directory,replay){
 async function main(args,replay){
  const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
   help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'},
-  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'}
+  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'},resume:{type:'boolean'}
  }})
  if(values.help){await print(usage);return 0}
  const selected=values.method?[...new Set(values.method)]:methods
@@ -153,8 +166,13 @@ async function main(args,replay){
    throw Error('Provide --batch-dir and --output-dir for folder batch mode. See --help.')
   const jobs=await folderJobs(path.resolve(values['batch-dir']))
   if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
-  return batch(jobs,selected,values['output-dir'],replay)
+  const directory=values['output-dir']
+  const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,explicitMethods:values.method!==undefined},
+   (job,chosen,output)=>processJob(job,chosen,output,replay))
+  if(values.resume)await print('Reused '+result.reused+' verified project report(s).\n',process.stderr)
+  return finishBatch(result.projects,result.selected,directory)
  }
+ if(values.resume)throw Error('--resume is only available with --batch-dir.')
  if(values.batch){
   if(!positionals.length||!values['output-dir']||values.output!==undefined)
    throw Error('Provide at least one project archive and --output-dir for batch mode. See --help.')

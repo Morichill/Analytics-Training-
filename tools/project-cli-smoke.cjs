@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict')
-const {spawnSync}=require('node:child_process')
+const {spawn,spawnSync}=require('node:child_process')
+const {once}=require('node:events')
+const {setTimeout:delay}=require('node:timers/promises')
 const path=require('node:path')
 const fs=require('node:fs/promises')
 const SampleProject=require('../project')
@@ -7,7 +9,7 @@ const ProjectReplay=require('../project-replay')
 
 const methods=['camera','xrd','rings','powder','pattern','spots','grains','blind','penta','gan','sic','tin','measure','petro','rbs','ion','transport','scan','lab']
 
-function launcher(executable){
+function invocation(executable,args){
  const directory=path.dirname(executable)
  const bundle=path.join(directory,'resources','app','lab','project-cli.cjs')
  const windows=process.platform==='win32'
@@ -16,10 +18,14 @@ function launcher(executable){
  if(windows)env.ELECTRON_RUN_AS_NODE='1'
  delete env.DISPLAY
  delete env.WAYLAND_DISPLAY
+ return {command,args:windows?[bundle,...args]:args,env}
+}
+
+function launcher(executable){
  return (args,status)=>{
-  const invocation=windows?[bundle,...args]:args
+  const command=invocation(executable,args)
   const timeout=['--batch','--batch-dir'].includes(args[0])?360000:120000
-  const result=spawnSync(command,invocation,{env,encoding:'utf8',timeout,maxBuffer:16*1024*1024})
+  const result=spawnSync(command.command,command.args,{env:command.env,encoding:'utf8',timeout,maxBuffer:16*1024*1024})
   assert.equal(result.status,status,result.stderr||String(result.error??''))
   return result.stdout
  }
@@ -138,10 +144,82 @@ async function checkFolderBatch(run,root,archive,mixed,raw,mixedRaw){
  assert.equal(await read('summary.json'),rawSummary)
  assert.equal(run(args,2),'')
  assert.equal(await read('summary.json'),rawSummary)
- assert.deepEqual((await fs.readdir(output)).sort(),['reports','summary.json'])
+ assert.deepEqual((await fs.readdir(output)).sort(),['batch-state','reports','summary.json'])
  assert.equal(run(folderArgs(path.join(input,'пустая папка'),path.join(root,'no-reports')),2),'')
  await assert.rejects(fs.stat(path.join(root,'no-reports')),error=>error.code==='ENOENT')
  console.log('Folder batch preserved relative paths, duplicate names, and a conflicting folder name. The damaged archive got a diagnostic report.')
+}
+
+async function interruptFolder(executable,input,output,firstReport){
+ const call=invocation(executable,[...folderArgs(input,output),'--method','camera'])
+ const child=spawn(call.command,call.args,{env:call.env,stdio:['ignore','ignore','pipe']})
+ let diagnostic=''
+ child.stderr.setEncoding('utf8').on('data',chunk=>{diagnostic+=chunk})
+ const closed=once(child,'close')
+ try{
+  const until=Date.now()+30000
+  while(!await fs.stat(firstReport).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error})){
+   assert.equal(child.exitCode,null,diagnostic)
+   assert(Date.now()<until,'No report was committed before the interruption deadline')
+   await delay(5)
+  }
+  assert(child.kill(),'The batch finished before interruption')
+ }finally{
+  if(!child.killed&&child.exitCode===null&&child.signalCode===null)child.kill()
+  await closed
+ }
+ await assert.rejects(fs.stat(path.join(output,'summary.json')),error=>error.code==='ENOENT')
+}
+
+async function compareFolderReports(actual,expected){
+ const filename='summary.json'
+ const bytes=await fs.readFile(path.join(expected,filename),'utf8')
+ const summary=JSON.parse(bytes)
+ assert.equal(await fs.readFile(path.join(actual,filename),'utf8'),bytes)
+ for(const {report} of summary.projects)assert.deepEqual(await fs.readFile(path.join(actual,report)),await fs.readFile(path.join(expected,report)),report)
+}
+
+async function checkInterruptedFolder(executable,root){
+ const run=launcher(executable)
+ const input=path.resolve(root,'resume-input'),partial=path.resolve(root,'cli-folder-interrupted')
+ const resumed=path.resolve(root,'cli-folder-resumed'),fresh=path.resolve(root,'cli-folder-fresh')
+ const first='reports/серия/01.json'
+ const control=path.resolve(__dirname,'../docs/acceptance/0.70.0/reference-project.asproj')
+ await fs.mkdir(path.join(input,'серия'),{recursive:true})
+ for(let i=1;i<=24;i++)await fs.copyFile(control,path.join(input,'серия',String(i).padStart(2,'0')+'.asproj'))
+ await fs.copyFile(path.resolve(root,'invalid.asproj'),path.join(input,'повреждён.asproj'))
+ const firstReport=path.join(partial,first)
+ await interruptFolder(executable,input,partial,firstReport)
+ const marker=new Date('2001-01-01T00:00:00Z')
+ await fs.utimes(firstReport,marker,marker)
+ const old=(await fs.stat(firstReport)).mtimeMs
+ const receipts=(await fs.readdir(path.join(partial,'batch-state'))).filter(name=>name.startsWith('job-')).length
+ assert(receipts>0&&receipts<25)
+
+ await fs.cp(partial,resumed,{recursive:true,preserveTimestamps:true})
+ const stable=path.join(resumed,first)
+ const previous=(await fs.stat(stable)).mtimeMs
+ const summary=JSON.parse(run([...folderArgs(input,resumed),'--resume'],2))
+ assert.deepEqual(summary.totals,{total:25,match:24,needs_review:0,error:1})
+ assert.deepEqual(summary.methods,['camera'])
+ assert.equal((await fs.stat(stable)).mtimeMs,previous)
+ assert.equal((await fs.stat(firstReport)).mtimeMs,old)
+
+ run([...folderArgs(input,fresh),'--method','camera'],2)
+ await compareFolderReports(resumed,fresh)
+ // Move one committed report back into staging to reproduce interruption after the receipt.
+ const staged=path.join(resumed,'batch-state','job-1','report.json')
+ await fs.rename(stable,staged)
+ run([...folderArgs(input,resumed),'--resume'],2)
+ assert.equal((await fs.stat(stable)).mtimeMs,previous)
+ await compareFolderReports(resumed,fresh)
+ assert.equal(run([...folderArgs(input,resumed),'--method','rings','--resume'],2),'')
+ const altered=path.resolve(root,'resume-altered-input')
+ await fs.cp(input,altered,{recursive:true})
+ await fs.appendFile(path.join(altered,'серия','01.asproj'),'changed')
+ assert.equal(run([...folderArgs(altered,resumed),'--resume'],2),'')
+ await compareFolderReports(resumed,fresh)
+ console.log('Folder restart skipped committed reports, recovered staged output, and rejected changed inputs and filters.')
 }
 
 async function checkPackagedReplay(executable,root){
@@ -179,6 +257,7 @@ async function checkPackagedReplay(executable,root){
  console.log('Packaged CLI matched the GUI for all 19 methods, including image inputs and all RBS map channels.')
  await checkBatch(run,root,archive,mixed,raw,mixedRaw)
  await checkFolderBatch(run,root,archive,mixed,raw,mixedRaw)
+ await checkInterruptedFolder(executable,root)
 }
 
 async function checkTransferredReplay(executable,archive,mixedArchive,destination){
@@ -208,6 +287,16 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
   assert.deepEqual(await fs.readFile(path.join(folderOutput,name)),await fs.readFile(path.join(windowsReports,name)),name)
  }
  console.log('Folder transfer reproduced the Windows x64 directory layout, summary, and nested reports byte for byte on Linux ARM64.')
+ const interrupted=path.resolve(sourceDir,'cli-folder-interrupted')
+ const resumed=path.resolve(destination,'cli-folder-resumed')
+ const restartInput=path.resolve(sourceDir,'resume-input')
+ await fs.cp(interrupted,resumed,{recursive:true,preserveTimestamps:true})
+ const savedReport=path.join(resumed,'reports','серия','01.json')
+ const before=await fs.stat(savedReport)
+ run([...folderArgs(restartInput,resumed),'--resume'],2)
+ assert.equal((await fs.stat(savedReport)).mtimeMs,before.mtimeMs)
+ await compareFolderReports(resumed,path.join(sourceDir,'cli-folder-resumed'))
+ console.log('Linux ARM64 resumed the interrupted Windows x64 folder batch without rewriting its completed report.')
 }
 
 module.exports={checkPackagedReplay,checkTransferredReplay}
