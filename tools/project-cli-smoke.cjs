@@ -45,6 +45,60 @@ async function checkReport(archive,raw,gui){
  return report
 }
 
+function batchArgs(archives,directory,...options){
+ return ['--batch','--output-dir',directory,...options,'--',...archives]
+}
+
+async function checkBatch(run,root,archive,mixed,raw,mixedRaw){
+ const invalid=path.resolve(root,'invalid.asproj'),directory=path.resolve(root,'cli-batch')
+ const corrupted=await fs.readFile(archive)
+ corrupted[corrupted.length-1]^=1
+ await fs.writeFile(invalid,corrupted)
+ const args=batchArgs([archive,invalid,mixed],directory)
+ const rawSummary=run(args,2)
+ const summary=JSON.parse(rawSummary)
+ assert.equal(summary.format,'analytics-studio-cli-batch-summary')
+ assert.equal(summary.version,1)
+ assert.equal(summary.appVersion,JSON.parse(raw).appVersion)
+ assert.equal(summary.exitCode,2)
+ assert.deepEqual(summary.totals,{total:3,match:1,needs_review:1,error:1})
+ assert.deepEqual(summary.methods,methods)
+ assert.deepEqual(summary.projects.map(({source,report,status,exitCode})=>[source,report,status,exitCode]),[
+  ['sample.asproj','project-001.json','match',0],
+  ['invalid.asproj','project-002.json','error',2],
+  ['mixed.asproj','project-003.json','needs_review',1]
+ ])
+ assert.deepEqual(summary.projects[0].project,JSON.parse(raw).project)
+ assert.deepEqual(summary.projects[2].project,JSON.parse(mixedRaw).project)
+ assert.equal(summary.projects[1].error.code,'invalid_original_digest')
+ const read=name=>fs.readFile(path.join(directory,name),'utf8')
+ assert.equal(await read('project-001.json'),raw)
+ assert.equal(await read('project-003.json'),mixedRaw)
+ assert.deepEqual(JSON.parse(await read('project-002.json')),{
+  format:'analytics-studio-cli-project-failure',version:1,appVersion:summary.appVersion,source:'invalid.asproj',error:summary.projects[1].error
+ })
+ assert.equal(await read('summary.json'),rawSummary)
+ assert.equal(run(args,2),'')
+ assert.equal(await read('summary.json'),rawSummary)
+
+ const duplicate=path.resolve(root,'batch-input','sample.asproj')
+ await fs.mkdir(path.dirname(duplicate),{recursive:true})
+ await fs.copyFile(mixed,duplicate)
+ const filtered=path.resolve(root,'cli-batch-filtered')
+ const selection=['--method','camera']
+ const filteredSummary=JSON.parse(run(batchArgs([archive,duplicate],filtered,...selection),1))
+ assert.deepEqual(filteredSummary.methods,['camera'])
+ assert.deepEqual(filteredSummary.projects.map(({source,status})=>[source,status]),[['sample.asproj','match'],['sample.asproj','needs_review']])
+ assert.deepEqual(filteredSummary.totals,{total:2,match:1,needs_review:1,error:0})
+ for(const {report} of filteredSummary.projects){
+  const payload=JSON.parse(await fs.readFile(path.join(filtered,report),'utf8'))
+  assert.deepEqual(payload.results.map(result=>result.method),['camera'])
+ }
+ const clean=path.resolve(root,'cli-batch-match')
+ assert.equal(JSON.parse(run(batchArgs([archive],clean,...selection),0)).exitCode,0)
+ console.log('Packaged batch CLI wrote a report for each project, preserved duplicate filenames, and continued after archive corruption.')
+}
+
 async function checkPackagedReplay(executable,root){
  const run=launcher(executable)
  const archive=path.resolve(root,'sample.asproj'),mixed=path.resolve(root,'mixed.asproj')
@@ -78,6 +132,7 @@ async function checkPackagedReplay(executable,root){
  await fs.writeFile(path.join(root,'cli-recalculation.json'),raw)
  await fs.writeFile(path.join(root,'cli-differences.json'),mixedRaw)
  console.log('Packaged CLI matched the GUI for all 19 methods, including image inputs and all RBS map channels.')
+ await checkBatch(run,root,archive,mixed,raw,mixedRaw)
 }
 
 async function checkTransferredReplay(executable,archive,mixedArchive,destination){
@@ -90,6 +145,14 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
   await fs.writeFile(path.join(destination,name),raw)
  }
  console.log('CLI on Linux ARM64 reproduced both original Windows x64 JSON reports, including every calculated row and RBS map value.')
+ const directory=path.resolve(destination,'cli-batch')
+ const projects=[archive,path.join(sourceDir,'invalid.asproj'),mixed]
+ const args=batchArgs(projects.map(source=>path.resolve(source)),directory)
+ const summary=JSON.parse(run(args,2))
+ for(const name of ['summary.json',...summary.projects.map(project=>project.report)]){
+  assert.deepEqual(await fs.readFile(path.join(directory,name)),await fs.readFile(path.join(sourceDir,'cli-batch',name)),name)
+ }
+ console.log('Batch transfer reproduced the Windows x64 summary and three reports byte for byte on Linux ARM64.')
 }
 
 module.exports={checkPackagedReplay,checkTransferredReplay}

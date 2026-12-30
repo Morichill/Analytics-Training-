@@ -3,7 +3,7 @@ const {spawn}=require('node:child_process')
 const {once}=require('node:events')
 const os=require('node:os')
 const path=require('node:path')
-const {copyFile,mkdtemp,rm,writeFile}=require('node:fs/promises')
+const {copyFile,mkdir,mkdtemp,rename,rm,writeFile}=require('node:fs/promises')
 const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
@@ -14,11 +14,13 @@ const appVersion=require(existsSync(manifest)?manifest:'../package.json').versio
 const {methods}=SampleProject
 const nodeMethods=new Set(['camera','xrd','rbs'])
 const usage=`Usage: analytics-replay <project.asproj> [--method METHOD] [--output report.json]
+       analytics-replay --batch <project.asproj>... --output-dir DIRECTORY [--method METHOD]
 Recalculate saved analysis cards offline.
 Methods: ${methods.join(', ')}
 Repeat --method to select multiple methods. The default runs all supported cards.
-JSON is printed to stdout unless --output creates a new file.
-Exit codes: 0 matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
+Single project: JSON is printed to stdout unless --output creates a new file.
+Batch: each report and summary.json are written to a new directory. The summary is also printed to stdout.
+Exit codes: 0 all matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
 `
 
 async function desktopReplay(source,selected,output){
@@ -49,19 +51,14 @@ async function nodeReplay(entry,files){
  return {result,computed}
 }
 
-async function main(args,replay){
- const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
-  help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'}
- }})
- if(values.help){await print(usage);return 0}
- if(positionals.length!==1)throw Error('Provide exactly one project archive. See --help.')
- const selected=values.method?[...new Set(values.method)]:methods
- if(selected.some(method=>!methods.includes(method)))throw Error('Supported methods: '+methods.join(', '))
- if(values.output==='')throw Error('Provide a report path after --output.')
- const {project,files}=await SampleProject.unpack(await openAsBlob(positionals[0]))
+async function recalculate(source,selected,output,replay){
+ const {project,files}=await SampleProject.unpack(await openAsBlob(source))
  const entries=project.results.filter(entry=>selected.includes(entry.method))
  if(!entries.length)throw Error('The archive has no saved results for the selected methods.')
- if(!replay&&entries.some(entry=>entry.recipe&&!nodeMethods.has(entry.method)))return desktopReplay(positionals[0],selected,values.output)
+ const identity={id:project.id,name:project.name}
+ if(!replay&&entries.some(entry=>entry.recipe&&!nodeMethods.has(entry.method))){
+  return {project:identity,exitCode:await desktopReplay(source,selected,output)}
+ }
  const byHash=new Map(files.map(({meta,blob})=>[meta.hash,blob]))
  const results=[]
  for(const entry of entries){
@@ -69,11 +66,67 @@ async function main(args,replay){
   results.push({...ProjectReplay.entryResult(entry,result),files:entry.files,recipe:entry.recipe,computed})
  }
  const report={format:'analytics-studio-cli-recalculation',version:1,appVersion,
-  project:{id:project.id,name:project.name},methods:selected,results}
- const json=JSON.stringify(report)+'\n'
- if(values.output!==undefined)await writeFile(values.output,json,{flag:'wx'})
+  project:identity,methods:selected,results}
+ const json=jsonLine(report)
+ if(output!==undefined)await writeFile(output,json,{flag:'wx'})
  else await print(json)
- return results.some(result=>result.state!=='match')?1:0
+ return {project:identity,exitCode:results.some(result=>result.state!=='match')?1:0}
+}
+
+const jsonLine=value=>JSON.stringify(value)+'\n'
+const batchStates=['match','needs_review','error']
+
+async function batch(sources,selected,directory,replay){
+ await mkdir(directory)
+ const projects=[]
+ const width=Math.max(3,String(sources.length).length)
+
+ for(const [index,source] of sources.entries()){
+  const name=path.basename(source)
+  const report='project-'+String(index+1).padStart(width,'0')+'.json'
+  const output=path.join(directory,report)
+  let project,exitCode,error
+  try{
+   ({project,exitCode}=await recalculate(source,selected,output,replay))
+  }catch(failure){
+   exitCode=2
+   error={message:failure.message,code:failure.code,file:failure.file}
+   const failureReport={format:'analytics-studio-cli-project-failure',version:1,appVersion,source:name,error}
+   await writeFile(output,jsonLine(failureReport),{flag:'wx'})
+  }
+  projects.push({source:name,report,status:batchStates[exitCode],exitCode,project,error})
+ }
+
+ const totals={total:projects.length,match:0,needs_review:0,error:0}
+ for(const project of projects)totals[project.status]++
+ const exitCode=totals.error?2:totals.needs_review?1:0
+ const summary={format:'analytics-studio-cli-batch-summary',version:1,appVersion,methods:selected,totals,exitCode,projects}
+ const json=jsonLine(summary)
+ const pending=path.join(directory,'.summary.json.tmp')
+ await writeFile(pending,json,{flag:'wx'})
+ await rename(pending,path.join(directory,'summary.json'))
+ await print(json)
+ return exitCode
+}
+
+async function main(args,replay){
+ const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
+  help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'},
+  batch:{type:'boolean'},'output-dir':{type:'string'}
+ }})
+ if(values.help){await print(usage);return 0}
+ const selected=values.method?[...new Set(values.method)]:methods
+ if(selected.some(method=>!methods.includes(method)))throw Error('Supported methods: '+methods.join(', '))
+ if(values.batch){
+  if(!positionals.length||!values['output-dir']||values.output!==undefined)
+   throw Error('Provide at least one project archive and --output-dir for batch mode. See --help.')
+  return batch(positionals,selected,values['output-dir'],replay)
+ }
+ if(positionals.length!==1||values['output-dir']!==undefined)
+  throw Error('Provide exactly one project archive or use --batch. See --help.')
+ if(values.output==='')throw Error('Provide a report path after --output.')
+ const {exitCode}=await recalculate(positionals[0],selected,values.output,replay)
+ return exitCode
 }
 
 function print(text,stream=process.stdout){
