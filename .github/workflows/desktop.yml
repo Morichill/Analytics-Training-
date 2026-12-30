@@ -123,6 +123,8 @@ jobs:
           echo '36e3ea929fb584e1b038b88307d8a9bc9cc58440e77956cfd9e58ccf683ca422  .cache/au-deca.pdf' | sha256sum --check
           pdftoppm -f 3 -l 3 -r 180 -png .cache/au-deca.pdf .cache/au-deca
           tar xzf dist/Analytics-Studio-${{ matrix.target }}.tar.gz
+          sudo chown root:root ./Analytics-Studio/chrome-sandbox
+          sudo chmod 4755 ./Analytics-Studio/chrome-sandbox
           ldd ./Analytics-Studio/Analytics-Studio
           xvfb-run -a -s '-screen 0 1920x1080x24' node tools/smoke.cjs ./Analytics-Studio/Analytics-Studio ${{ matrix.target }}
       - name: Run packaged app on Windows
@@ -217,6 +219,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6
           tar xzf dist/Analytics-Studio-linux-arm64.tar.gz
+          sudo chown root:root ./Analytics-Studio/chrome-sandbox
+          sudo chmod 4755 ./Analytics-Studio/chrome-sandbox
           xvfb-run -a -s '-screen 0 1920x1080x24' node tools/project-transfer.cjs ./Analytics-Studio/Analytics-Studio incoming/sample-project/sample.asproj incoming/sample-project/mixed.asproj
       - uses: actions/upload-artifact@v4
         with:

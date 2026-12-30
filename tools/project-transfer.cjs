@@ -5,10 +5,12 @@ const path=require('node:path')
 const {_electron}=require('playwright-core')
 const {acceptTransfer,acceptReview}=require('./project-smoke.cjs')
 const SampleProject=require('../project')
+const {checkTransferredReplay}=require('./project-cli-smoke.cjs')
 
 ;(async()=>{
  const [executable,archive,mixedArchive]=process.argv.slice(2)
  assert(executable&&archive&&mixedArchive)
+ await checkTransferredReplay(path.resolve(executable),archive,mixedArchive,'project-transfer')
  const profile=await fs.mkdtemp(path.join(os.tmpdir(),'studio-transfer-'))
  const app=await _electron.launch({executablePath:path.resolve(executable),args:['--disable-gpu','--no-sandbox','--user-data-dir='+profile]})
  try{

@@ -262,6 +262,6 @@ const SampleProject=(()=>{
   }
   return {project,files}
  }
- return {legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,packCsvPresets,unpackCsvPresets,readReport,prepareRun,reviewResult,packReview,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
+ return {methods:Object.freeze(methods),legacy,validateState,create,addFiles,prepare,pack,unpack,packToleranceTemplate,unpackToleranceTemplate,packCsvPresets,unpackCsvPresets,readReport,prepareRun,reviewResult,packReview,runs,currentVersion:version,maxFile,manifestLimit:limit,maxCollection,csvPresetLimit}
 })()
 if(typeof module!=='undefined')module.exports=SampleProject

@@ -2,6 +2,12 @@ const {app,BrowserWindow,session,shell,protocol,net}=require('electron')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const root=path.join(__dirname,'lab')
+const replayIndex=process.argv.indexOf('--studio-project-replay')
+const replayMode=replayIndex>=0&&process.argv[replayIndex+1]==='--'
+if(replayMode){
+ app.disableHardwareAcceleration()
+ if(process.platform==='linux')app.commandLine.appendSwitch('ozone-platform','headless')
+}
 protocol.registerSchemesAsPrivileged([{scheme:'studio',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}])
 function local(url){
  try{
@@ -35,15 +41,21 @@ function external(url){
   if(u.protocol==='https:'&&(sourceHosts.includes(u.hostname)||cameraSource||epidoteSource))shell.openExternal(u.href)
  }catch{}
 }
-app.whenReady().then(()=>{
+app.whenReady().then(async()=>{
  session.defaultSession.setPermissionRequestHandler((web,perm,cb)=>cb(false))
  session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_,cb)=>cb({cancel:true}))
- protocol.handle('studio',request=>{
+ const loadLocal=request=>{
   const p=local(request.url)
   if(!p)return new Response('Not found',{status:404})
   const range=request.headers.get('range')
   return net.fetch(pathToFileURL(p).href,{headers:range?{range}:{}})
- })
- open('studio://lab/index.html')
+ }
+ if(replayMode){
+  const replay=require('./replay.cjs')
+  app.exit(await replay(process.argv.slice(replayIndex+2),loadLocal))
+ }else{
+  protocol.handle('studio',loadLocal)
+  open('studio://lab/index.html')
+ }
 })
-app.on('window-all-closed',()=>app.quit())
+app.on('window-all-closed',()=>{if(!replayMode)app.quit()})
