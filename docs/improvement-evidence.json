@@ -365,5 +365,48 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232958207",
       "https://github.com/Morichill/Analytics-Training-/blob/v0.71.1/desktop/README.md#офлайн-пересчёт-из-командной-строки"
     ]
+  },
+  {
+    "release": "v0.72.1",
+    "steps": [
+      "REPORT-03.01",
+      "REPORT-03.04",
+      "REPORT-03.05",
+      "REPORT-03.06",
+      "REPORT-03.07",
+      "REPORT-03.10",
+      "REPORT-03.11",
+      "REPORT-03.13",
+      "REPORT-03.14",
+      "REPORT-03.16",
+      "REPORT-03.17",
+      "REPORT-03.18",
+      "REPORT-03.20",
+      "REPORT-03.22",
+      "REPORT-03.23",
+      "REPORT-03.26",
+      "REPORT-03.27",
+      "REPORT-03.28",
+      "REPORT-03.35",
+      "REPORT-03.36",
+      "REPORT-03.37",
+      "REPORT-03.40",
+      "REPORT-03.41",
+      "REPORT-03.42",
+      "REPORT-03.43",
+      "REPORT-03.44",
+      "REPORT-03.46",
+      "REPORT-03.47",
+      "REPORT-03.49",
+      "REPORT-03.50"
+    ],
+    "findings": "Пакетный CLI сохранил три отдельных JSON и общую сводку. Ошибка контрольной суммы второго архива не остановила расчёт третьего. На четырёх нативных сборках проверены фильтр, одинаковые имена входов, защита от перезаписи и коды 0, 1 и 2. Сводка и все три отчёта совпали побайтно после переноса с Windows x64 на Linux ARM64.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52737414901",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52737414901/job/163225518490",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52737414901/artifacts/18234673288",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52737414901/artifacts/18233844897",
+      "https://github.com/Morichill/Analytics-Training-/releases/tag/v0.72.1"
+    ]
   }
 ]
