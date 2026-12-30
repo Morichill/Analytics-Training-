@@ -35,6 +35,21 @@ python tools/build.py
 
 [Контрольный проект](../docs/acceptance/0.70.0/reference-project.asproj) объединяет три отдельных примера. CLI воспроизводит **375,23 мм** по 28 парам натролита и распознаёт анатаз и рутил на оцифрованном профиле P25 с 10 наблюдаемыми пиками. Для учебного расчёта RBS GaN/Si при 1,5 МэВ край Ga находится на 1191,34 кэВ. Расхождение с сохранённым выходом модели составляет до 7,11 × 10⁻¹⁵. [Исходные данные натролита](../docs/xrd-tem-natrolite.md) · [Источник профиля P25](../docs/tiox-xrd.md)
 
+### Проверка v0.71.1
+
+В нативных пакетах совпали вычисленные значения для 19 типов карточек, 7 680 строк и 625 отсчётов карты RBS. На Linux x64 и ARM64 CLI также запущен без графической сессии. Отдельный проект подтвердил автоматическую и ручную подгонки колец и все 3 125 значений карты по пяти углам. [Сборка и тесты](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869)
+
+Linux ARM64 повторил пересчёт архивов с Windows x64. Полные JSON совпали побайтно как для проекта со всеми совпадениями, так и для проекта с известными расхождениями. Во втором отчёте сохранились три численных расхождения, одно структурное, одна ошибка источника и одна карточка без параметров. [Журнал переноса](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/job/163202965066) · [Оба отчёта после переноса](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232958207)
+
+| Платформа | Журнал прогона | Исходники и отчёты |
+| --- | --- | --- |
+| Windows x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/job/163200203197) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232547396) |
+| Windows ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/job/163200203145) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18231104823) |
+| Linux x64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/job/163200203105) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232802092) |
+| Linux ARM64 | [Журнал](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/job/163200203139) | [Артефакт](https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232881337) |
+
+### Проверка v0.70.0
+
 Автономные нативные тесты дали одинаковые численные результаты на четырёх платформах. Сопоставлены 12 строк калибровки XRD–TEM, 6 строк TiOₓ и 1 204 строки двухслойного RBS. Максимальная абсолютная разность составила 0. Прогоны также проверили коды выхода 0, 1 и 2 и сохранность уже существующего файла отчёта. [Сборка и тесты](https://github.com/Morichill/Analytics-Training-/actions/runs/52613696441)
 
 | Платформа | Журнал прогона | JSON и исходный архив |

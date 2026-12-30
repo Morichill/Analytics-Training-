@@ -320,5 +320,50 @@
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#офлайн-пересчёт-из-командной-строки",
       "https://github.com/Morichill/Analytics-Training-/releases/download/v0.70.0/SHA256SUMS.txt"
     ]
+  },
+  {
+    "release": "v0.71.1",
+    "steps": [
+      "REPORT-18.01",
+      "REPORT-18.04",
+      "REPORT-18.05",
+      "REPORT-18.06",
+      "REPORT-18.07",
+      "REPORT-18.10",
+      "REPORT-18.11",
+      "REPORT-18.13",
+      "REPORT-18.15",
+      "REPORT-18.16",
+      "REPORT-18.17",
+      "REPORT-18.18",
+      "REPORT-18.20",
+      "REPORT-18.21",
+      "REPORT-18.22",
+      "REPORT-18.23",
+      "REPORT-18.26",
+      "REPORT-18.27",
+      "REPORT-18.35",
+      "REPORT-18.36",
+      "REPORT-18.37",
+      "REPORT-18.39",
+      "REPORT-18.40",
+      "REPORT-18.41",
+      "REPORT-18.42",
+      "REPORT-18.43",
+      "REPORT-18.44",
+      "REPORT-18.45",
+      "REPORT-18.46",
+      "REPORT-18.47",
+      "REPORT-18.49",
+      "REPORT-18.50"
+    ],
+    "findings": "CLI воспроизвёл 19 типов карточек, 7680 строк и 625 отсчётов карты RBS на Windows x64, Windows ARM64, Linux x64 и Linux ARM64. Полные отчёты обычного проекта и проекта с известными расхождениями совпали побайтно при переносе с Windows x64 на Linux ARM64. Отдельная проверка Linux без графической сессии воспроизвела автоматическую и ручную подгонки колец, а также 3125 отсчётов карты по пяти углам.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/job/163202965066",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232547396",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52730643869/artifacts/18232958207",
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.71.1/desktop/README.md#офлайн-пересчёт-из-командной-строки"
+    ]
   }
 ]
