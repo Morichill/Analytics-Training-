@@ -183,34 +183,40 @@ async function checkInterruptedFolder(executable,root){
  const run=launcher(executable)
  const input=path.resolve(root,'resume-input'),partial=path.resolve(root,'cli-folder-interrupted')
  const resumed=path.resolve(root,'cli-folder-resumed'),fresh=path.resolve(root,'cli-folder-fresh')
+ const nestedOutput=path.join(input,'серия','01.json')
  const first='reports/серия/01.json'
  const control=path.resolve(__dirname,'../docs/acceptance/0.70.0/reference-project.asproj')
  await fs.mkdir(path.join(input,'серия'),{recursive:true})
  for(let i=1;i<=24;i++)await fs.copyFile(control,path.join(input,'серия',String(i).padStart(2,'0')+'.asproj'))
  await fs.copyFile(path.resolve(root,'invalid.asproj'),path.join(input,'повреждён.asproj'))
- const firstReport=path.join(partial,first)
- await interruptFolder(executable,input,partial,firstReport)
+ const firstReport=path.join(nestedOutput,first)
+ await interruptFolder(executable,input,nestedOutput,firstReport)
  const marker=new Date('2001-01-01T00:00:00Z')
  await fs.utimes(firstReport,marker,marker)
  const old=(await fs.stat(firstReport)).mtimeMs
- const receipts=(await fs.readdir(path.join(partial,'batch-state'))).filter(name=>name.startsWith('job-')).length
+ const receipts=(await fs.readdir(path.join(nestedOutput,'batch-state'))).filter(name=>name.startsWith('job-')).length
  assert(receipts>0&&receipts<25)
 
- await fs.cp(partial,resumed,{recursive:true,preserveTimestamps:true})
+ await fs.cp(nestedOutput,partial,{recursive:true,preserveTimestamps:true})
+ const summary=JSON.parse(run([...folderArgs(input,nestedOutput),'--resume'],2))
+ assert.equal((await fs.stat(firstReport)).mtimeMs,old)
+ await fs.rename(nestedOutput,resumed)
  const stable=path.join(resumed,first)
  const previous=(await fs.stat(stable)).mtimeMs
- const summary=JSON.parse(run([...folderArgs(input,resumed),'--resume'],2))
  assert.deepEqual(summary.totals,{total:25,match:24,needs_review:0,error:1})
  assert.deepEqual(summary.methods,['camera'])
  assert.equal((await fs.stat(stable)).mtimeMs,previous)
- assert.equal((await fs.stat(firstReport)).mtimeMs,old)
 
  run([...folderArgs(input,fresh),'--method','camera'],2)
  await compareFolderReports(resumed,fresh)
  // Move one committed report back into staging to reproduce interruption after the receipt.
- const staged=path.join(resumed,'batch-state','job-1','report.json')
+ const plan=JSON.parse(await fs.readFile(path.join(resumed,'batch-state','plan.json'),'utf8'))
+ const jobIndex=plan.queue.findIndex(job=>job.report===first)
+ assert(jobIndex>=0)
+ const staged=path.join(resumed,'batch-state','job-'+(jobIndex+1),'report.json')
  await fs.rename(stable,staged)
- run([...folderArgs(input,resumed),'--resume'],2)
+ const restored=run([...folderArgs(input,resumed),'--resume'],2)
+ assert.equal(restored,await fs.readFile(path.join(fresh,'summary.json'),'utf8'))
  assert.equal((await fs.stat(stable)).mtimeMs,previous)
  await compareFolderReports(resumed,fresh)
  assert.equal(run([...folderArgs(input,resumed),'--method','rings','--resume'],2),'')

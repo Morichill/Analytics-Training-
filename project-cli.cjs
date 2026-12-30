@@ -4,7 +4,7 @@ const {randomUUID}=require('node:crypto')
 const {once}=require('node:events')
 const os=require('node:os')
 const path=require('node:path')
-const {copyFile,mkdir,mkdtemp,readFile,readdir,rename,rm,writeFile}=require('node:fs/promises')
+const {copyFile,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,writeFile}=require('node:fs/promises')
 const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
@@ -88,29 +88,39 @@ function archiveJobs(archives){
  }))
 }
 
-async function folderJobs(root){
- const jobs=[]
+async function folderJobs(root,output){
+ const jobs=[],directories=new Map()
  async function visit(relative){
   const entries=await readdir(path.join(root,relative),{withFileTypes:true})
   entries.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
-  const names=new Set(entries.filter(entry=>entry.isDirectory()).map(entry=>entry.name.toLowerCase()))
-  let fallback=1
+  const names=new Set()
+  let found=false
   for(const entry of entries){
-   const source=relative+entry.name
-   if(entry.isDirectory())await visit(source+'/')
-   else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.asproj')){
-    let reportName=entry.name.slice(0,-'.asproj'.length)+'.json'
-    while(names.has(reportName.toLowerCase())){
-     reportName='project-'+fallback+'.json'
-     fallback++
+   const source=relative+entry.name,input=path.join(root,source)
+   if(entry.isDirectory()&&path.relative(output,input)!==''){
+    if(await visit(source+'/')){
+     names.add(entry.name.toLowerCase())
+     found=true
     }
-    names.add(reportName.toLowerCase())
-    jobs.push({input:path.join(root,source),source,report:'reports/'+relative+reportName})
+   }else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.asproj')){
+    jobs.push({input,source,relative,name:entry.name})
+    found=true
    }
   }
+  if(found)directories.set(relative,{names,fallback:1})
+  return found
  }
  await visit('')
- return jobs
+ return jobs.map(({input,source,relative,name})=>{
+  const directory=directories.get(relative)
+  let reportName=name.slice(0,-'.asproj'.length)+'.json'
+  while(directory.names.has(reportName.toLowerCase())){
+   reportName='project-'+directory.fallback+'.json'
+   directory.fallback++
+  }
+  directory.names.add(reportName.toLowerCase())
+  return {input,source,report:'reports/'+relative+reportName}
+ })
 }
 
 async function processJob({input,source,report},selected,output,replay){
@@ -164,9 +174,12 @@ async function main(args,replay){
  if(values['batch-dir']!==undefined){
   if(!values['batch-dir']||!values['output-dir']||values.batch||positionals.length||values.output!==undefined)
    throw Error('Provide --batch-dir and --output-dir for folder batch mode. See --help.')
-  const jobs=await folderJobs(path.resolve(values['batch-dir']))
+  const directory=path.resolve(values['output-dir'])
+  const input=await realpath(values['batch-dir'])
+  const output=await realpath(directory).catch(error=>{if(error.code!=='ENOENT')throw error;return directory})
+  if(path.relative(input,output)==='')throw Error('The output directory must be separate from the input directory.')
+  const jobs=await folderJobs(input,output)
   if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
-  const directory=values['output-dir']
   const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,explicitMethods:values.method!==undefined},
    (job,chosen,output)=>processJob(job,chosen,output,replay))
   if(values.resume)await print('Reused '+result.reused+' verified project report(s).\n',process.stderr)
