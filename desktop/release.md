@@ -1,4 +1,4 @@
-## Analytics Studio 0.72.0
+## Analytics Studio 0.72.1
 
 - Режим **analytics-replay --batch** последовательно пересчитывает несколько архивов .asproj. Он сохраняет отдельный JSON по каждому проекту и общую сводку **summary.json**.
 - Сбой одного архива фиксируется в его отчёте. Остальные проекты продолжают обрабатываться. Сводка сохраняет порядок входных файлов, статус и код выхода каждого проекта.
@@ -6,4 +6,4 @@
 
 Для Windows и Linux доступны архивы x64 и ARM64 с SHA‑256.
 
-[Пакетный пересчёт](https://github.com/Morichill/Analytics-Training-/blob/v0.72.0/desktop/README.md#пакетный-пересчёт-проектов)
+[Пакетный пересчёт](https://github.com/Morichill/Analytics-Training-/blob/v0.72.1/desktop/README.md#пакетный-пересчёт-проектов)

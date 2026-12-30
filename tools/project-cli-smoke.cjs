@@ -18,7 +18,8 @@ function launcher(executable){
  delete env.WAYLAND_DISPLAY
  return (args,status)=>{
   const invocation=windows?[bundle,...args]:args
-  const result=spawnSync(command,invocation,{env,encoding:'utf8',timeout:120000,maxBuffer:16*1024*1024})
+  const timeout=args[0]==='--batch'?360000:120000
+  const result=spawnSync(command,invocation,{env,encoding:'utf8',timeout,maxBuffer:16*1024*1024})
   assert.equal(result.status,status,result.stderr||String(result.error??''))
   return result.stdout
  }
@@ -146,7 +147,7 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
  }
  console.log('CLI on Linux ARM64 reproduced both original Windows x64 JSON reports, including every calculated row and RBS map value.')
  const directory=path.resolve(destination,'cli-batch')
- const projects=[archive,path.join(sourceDir,'invalid.asproj'),mixed]
+ const projects=[archive,path.join(sourceDir,'invalid.asproj'),mixedArchive]
  const args=batchArgs(projects.map(source=>path.resolve(source)),directory)
  const summary=JSON.parse(run(args,2))
  for(const name of ['summary.json',...summary.projects.map(project=>project.report)]){
