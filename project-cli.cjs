@@ -3,7 +3,7 @@ const {spawn}=require('node:child_process')
 const {once}=require('node:events')
 const os=require('node:os')
 const path=require('node:path')
-const {copyFile,mkdir,mkdtemp,rename,rm,writeFile}=require('node:fs/promises')
+const {copyFile,mkdir,mkdtemp,readdir,rename,rm,writeFile}=require('node:fs/promises')
 const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
@@ -15,11 +15,13 @@ const {methods}=SampleProject
 const nodeMethods=new Set(['camera','xrd','rbs'])
 const usage=`Usage: analytics-replay <project.asproj> [--method METHOD] [--output report.json]
        analytics-replay --batch <project.asproj>... --output-dir DIRECTORY [--method METHOD]
+       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD]
 Recalculate saved analysis cards offline.
 Methods: ${methods.join(', ')}
 Repeat --method to select multiple methods. The default runs all supported cards.
 Single project: JSON is printed to stdout unless --output creates a new file.
 Batch: each report and summary.json are written to a new directory. The summary is also printed to stdout.
+Folder batch: archives in subdirectories are included. Their relative paths are mirrored under reports/.
 Exit codes: 0 all matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
 `
 
@@ -76,25 +78,54 @@ async function recalculate(source,selected,output,replay){
 const jsonLine=value=>JSON.stringify(value)+'\n'
 const batchStates=['match','needs_review','error']
 
-async function batch(sources,selected,directory,replay){
+function archiveJobs(archives){
+ const width=Math.max(3,String(archives.length).length)
+ return archives.map((input,index)=>({
+  input,source:path.basename(input),report:'project-'+String(index+1).padStart(width,'0')+'.json'
+ }))
+}
+
+async function folderJobs(root){
+ const jobs=[]
+ async function visit(relative){
+  const entries=await readdir(path.join(root,relative),{withFileTypes:true})
+  entries.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
+  const names=new Set(entries.filter(entry=>entry.isDirectory()).map(entry=>entry.name.toLowerCase()))
+  let fallback=1
+  for(const entry of entries){
+   const source=relative+entry.name
+   if(entry.isDirectory())await visit(source+'/')
+   else if(entry.isFile()&&entry.name.toLowerCase().endsWith('.asproj')){
+    let reportName=entry.name.slice(0,-'.asproj'.length)+'.json'
+    while(names.has(reportName.toLowerCase())){
+     reportName='project-'+fallback+'.json'
+     fallback++
+    }
+    names.add(reportName.toLowerCase())
+    jobs.push({input:path.join(root,source),source,report:'reports/'+relative+reportName})
+   }
+  }
+ }
+ await visit('')
+ return jobs
+}
+
+async function batch(jobs,selected,directory,replay){
  await mkdir(directory)
  const projects=[]
- const width=Math.max(3,String(sources.length).length)
-
- for(const [index,source] of sources.entries()){
-  const name=path.basename(source)
-  const report='project-'+String(index+1).padStart(width,'0')+'.json'
+ for(const {input,source,report} of jobs){
   const output=path.join(directory,report)
+  await mkdir(path.dirname(output),{recursive:true})
   let project,exitCode,error
   try{
-   ({project,exitCode}=await recalculate(source,selected,output,replay))
+   ({project,exitCode}=await recalculate(input,selected,output,replay))
   }catch(failure){
    exitCode=2
    error={message:failure.message,code:failure.code,file:failure.file}
-   const failureReport={format:'analytics-studio-cli-project-failure',version:1,appVersion,source:name,error}
+   const failureReport={format:'analytics-studio-cli-project-failure',version:1,appVersion,source,error}
    await writeFile(output,jsonLine(failureReport),{flag:'wx'})
   }
-  projects.push({source:name,report,status:batchStates[exitCode],exitCode,project,error})
+  projects.push({source,report,status:batchStates[exitCode],exitCode,project,error})
  }
 
  const totals={total:projects.length,match:0,needs_review:0,error:0}
@@ -112,15 +143,22 @@ async function batch(sources,selected,directory,replay){
 async function main(args,replay){
  const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
   help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'},
-  batch:{type:'boolean'},'output-dir':{type:'string'}
+  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'}
  }})
  if(values.help){await print(usage);return 0}
  const selected=values.method?[...new Set(values.method)]:methods
  if(selected.some(method=>!methods.includes(method)))throw Error('Supported methods: '+methods.join(', '))
+ if(values['batch-dir']!==undefined){
+  if(!values['batch-dir']||!values['output-dir']||values.batch||positionals.length||values.output!==undefined)
+   throw Error('Provide --batch-dir and --output-dir for folder batch mode. See --help.')
+  const jobs=await folderJobs(path.resolve(values['batch-dir']))
+  if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
+  return batch(jobs,selected,values['output-dir'],replay)
+ }
  if(values.batch){
   if(!positionals.length||!values['output-dir']||values.output!==undefined)
    throw Error('Provide at least one project archive and --output-dir for batch mode. See --help.')
-  return batch(positionals,selected,values['output-dir'],replay)
+  return batch(archiveJobs(positionals),selected,values['output-dir'],replay)
  }
  if(positionals.length!==1||values['output-dir']!==undefined)
   throw Error('Provide exactly one project archive or use --batch. See --help.')

@@ -18,7 +18,7 @@ function launcher(executable){
  delete env.WAYLAND_DISPLAY
  return (args,status)=>{
   const invocation=windows?[bundle,...args]:args
-  const timeout=args[0]==='--batch'?360000:120000
+  const timeout=['--batch','--batch-dir'].includes(args[0])?360000:120000
   const result=spawnSync(command,invocation,{env,encoding:'utf8',timeout,maxBuffer:16*1024*1024})
   assert.equal(result.status,status,result.stderr||String(result.error??''))
   return result.stdout
@@ -100,6 +100,50 @@ async function checkBatch(run,root,archive,mixed,raw,mixedRaw){
  console.log('Packaged batch CLI wrote a report for each project, preserved duplicate filenames, and continued after archive corruption.')
 }
 
+function folderArgs(input,output){
+ return ['--batch-dir',input,'--output-dir',output]
+}
+
+async function checkFolderBatch(run,root,archive,mixed,raw,mixedRaw){
+ const input=path.resolve(root,'folder-input'),output=path.resolve(root,'cli-folder')
+ const clean='01 образец.asproj'
+ const invalid='01 образец.json/глубже/повреждён.ASPROJ'
+ const changed='02 серия/01 образец.asproj'
+ for(const [original,relative] of [[archive,clean],[path.resolve(root,'invalid.asproj'),invalid],[mixed,changed]]){
+  const destination=path.join(input,relative)
+  await fs.mkdir(path.dirname(destination),{recursive:true})
+  await fs.copyFile(original,destination)
+ }
+ await fs.writeFile(path.join(input,'не архив.txt'),'ignored')
+ await fs.mkdir(path.join(input,'пустая папка'))
+
+ const args=folderArgs(input,output)
+ const rawSummary=run(args,2)
+ const summary=JSON.parse(rawSummary)
+ const read=relative=>fs.readFile(path.join(output,relative),'utf8')
+ assert.equal(summary.exitCode,2)
+ assert.deepEqual(summary.totals,{total:3,match:1,needs_review:1,error:1})
+ assert.deepEqual(summary.projects.map(({source,report,status})=>[source,report,status]),[
+  [clean,'reports/project-1.json','match'],
+  [invalid,'reports/01 образец.json/глубже/повреждён.json','error'],
+  [changed,'reports/02 серия/01 образец.json','needs_review']
+ ])
+ const [first,broken,last]=summary.projects
+ assert.equal(await read(first.report),raw)
+ assert.equal(await read(last.report),mixedRaw)
+ const failure=JSON.parse(await read(broken.report))
+ assert.equal(failure.source,invalid)
+ assert.equal(failure.error.code,'invalid_original_digest')
+ assert.deepEqual(failure.error,broken.error)
+ assert.equal(await read('summary.json'),rawSummary)
+ assert.equal(run(args,2),'')
+ assert.equal(await read('summary.json'),rawSummary)
+ assert.deepEqual((await fs.readdir(output)).sort(),['reports','summary.json'])
+ assert.equal(run(folderArgs(path.join(input,'пустая папка'),path.join(root,'no-reports')),2),'')
+ await assert.rejects(fs.stat(path.join(root,'no-reports')),error=>error.code==='ENOENT')
+ console.log('Folder batch preserved relative paths, duplicate names, and a conflicting folder name. The damaged archive got a diagnostic report.')
+}
+
 async function checkPackagedReplay(executable,root){
  const run=launcher(executable)
  const archive=path.resolve(root,'sample.asproj'),mixed=path.resolve(root,'mixed.asproj')
@@ -134,6 +178,7 @@ async function checkPackagedReplay(executable,root){
  await fs.writeFile(path.join(root,'cli-differences.json'),mixedRaw)
  console.log('Packaged CLI matched the GUI for all 19 methods, including image inputs and all RBS map channels.')
  await checkBatch(run,root,archive,mixed,raw,mixedRaw)
+ await checkFolderBatch(run,root,archive,mixed,raw,mixedRaw)
 }
 
 async function checkTransferredReplay(executable,archive,mixedArchive,destination){
@@ -154,6 +199,15 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
   assert.deepEqual(await fs.readFile(path.join(directory,name)),await fs.readFile(path.join(sourceDir,'cli-batch',name)),name)
  }
  console.log('Batch transfer reproduced the Windows x64 summary and three reports byte for byte on Linux ARM64.')
+ const folderOutput=path.resolve(destination,'cli-folder')
+ const tree=path.resolve(sourceDir,'folder-input')
+ const windowsReports=path.resolve(sourceDir,'cli-folder')
+ const folderSummary=run(folderArgs(tree,folderOutput),2)
+ assert.equal(folderSummary,await fs.readFile(path.join(windowsReports,'summary.json'),'utf8'))
+ for(const name of ['summary.json',...JSON.parse(folderSummary).projects.map(project=>project.report)]){
+  assert.deepEqual(await fs.readFile(path.join(folderOutput,name)),await fs.readFile(path.join(windowsReports,name)),name)
+ }
+ console.log('Folder transfer reproduced the Windows x64 directory layout, summary, and nested reports byte for byte on Linux ARM64.')
 }
 
 module.exports={checkPackagedReplay,checkTransferredReplay}
