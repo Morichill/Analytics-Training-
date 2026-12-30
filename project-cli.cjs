@@ -30,11 +30,13 @@ async function desktopReplay(source,selected,output){
   const args=['--output',report,...selected.flatMap(method=>['--method',method]),'--',path.resolve(source)]
   const env={...process.env}
   delete env.ELECTRON_RUN_AS_NODE
-  const child=spawn(executable,['--user-data-dir='+profile,'--studio-project-replay','--',...args],{env,stdio:['ignore','ignore','pipe'],windowsHide:true})
+  const switches=process.platform==='linux'?['--ozone-platform=headless','--disable-gpu']:[]
+  const child=spawn(executable,[...switches,'--user-data-dir='+profile,'--studio-project-replay','--',...args],
+   {env,stdio:['ignore','ignore','pipe'],windowsHide:true})
   let diagnosis=''
   child.stderr.setEncoding('utf8').on('data',chunk=>{diagnosis=(diagnosis+chunk).slice(-4096)})
   const [code]=await once(child,'close')
-  if(code!==0&&code!==1)throw Error(diagnosis.trim()||'The offline analysis process did not finish.')
+  if((code!==0&&code!==1)||!existsSync(report))throw Error(diagnosis.trim()||'The offline analysis process did not produce a report.')
   if(output===undefined)await pipeline(createReadStream(report),process.stdout,{end:false})
   else await copyFile(report,output,constants.COPYFILE_EXCL)
   return code

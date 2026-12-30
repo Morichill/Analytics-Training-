@@ -4,10 +4,7 @@ const {pathToFileURL}=require('node:url')
 const root=path.join(__dirname,'lab')
 const replayIndex=process.argv.indexOf('--studio-project-replay')
 const replayMode=replayIndex>=0&&process.argv[replayIndex+1]==='--'
-if(replayMode){
- app.disableHardwareAcceleration()
- if(process.platform==='linux')app.commandLine.appendSwitch('ozone-platform','headless')
-}
+if(replayMode)app.disableHardwareAcceleration()
 protocol.registerSchemesAsPrivileged([{scheme:'studio',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}])
 function local(url){
  try{

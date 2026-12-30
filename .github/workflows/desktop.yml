@@ -125,6 +125,8 @@ jobs:
           tar xzf dist/Analytics-Studio-${{ matrix.target }}.tar.gz
           sudo chown root:root ./Analytics-Studio/chrome-sandbox
           sudo chmod 4755 ./Analytics-Studio/chrome-sandbox
+          mkdir -p camera-acceptance
+          env -u DISPLAY -u WAYLAND_DISPLAY ./Analytics-Studio/analytics-replay docs/acceptance/0.71.1/rings-rbs.asproj --output camera-acceptance/headless-replay.json
           ldd ./Analytics-Studio/Analytics-Studio
           xvfb-run -a -s '-screen 0 1920x1080x24' node tools/smoke.cjs ./Analytics-Studio/Analytics-Studio ${{ matrix.target }}
       - name: Run packaged app on Windows
