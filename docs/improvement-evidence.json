@@ -408,5 +408,25 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52737414901/artifacts/18233844897",
       "https://github.com/Morichill/Analytics-Training-/releases/tag/v0.72.1"
     ]
+  },
+  {
+    "release": "v0.73.0",
+    "steps": [
+      "REPORT-03.15",
+      "REPORT-03.24",
+      "REPORT-03.25",
+      "REPORT-03.30",
+      "REPORT-03.34",
+      "REPORT-03.39",
+      "REPORT-03.45"
+    ],
+    "findings": "Рекурсивный CLI сохранил относительные пути и структуру отчётов. Проверены одинаковые имена в разных папках, расширение .ASPROJ, коллизия имени отчёта с подпапкой и повреждённый архив. На четырёх платформах совпали вычисленные значения и статусы. Структура папок, сводка и все три отчёта совпали побайтно после переноса с Windows x64 на Linux ARM64.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52749264626",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52749264626/job/163265439762",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52749264626/artifacts/18240162280",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52749264626/artifacts/18240712132",
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.73.0/desktop/README.md#пересчёт-папки-с-проектами"
+    ]
   }
 ]
