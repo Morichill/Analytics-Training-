@@ -1,18 +1,17 @@
 name: Desktop
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 permissions:
   actions: read
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 19c330b24258b792d86dd67cfffb7990f277149f
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -85,6 +84,9 @@ jobs:
             target: win32-arm64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 19c330b24258b792d86dd67cfffb7990f277149f
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -204,6 +206,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 19c330b24258b792d86dd67cfffb7990f277149f
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -231,11 +236,14 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch'
     needs: [smoke, transfer]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 19c330b24258b792d86dd67cfffb7990f277149f
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: desktop-*
@@ -246,4 +254,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum --check SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Analytics Studio ${GITHUB_REF_NAME}" --notes-file desktop/release.md
+          gh release create "v0.74.1" dist/* --verify-tag --title "Analytics Studio v0.74.1" --notes-file desktop/release.md
