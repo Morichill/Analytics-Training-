@@ -428,5 +428,19 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52749264626/artifacts/18240712132",
       "https://github.com/Morichill/Analytics-Training-/blob/v0.73.0/desktop/README.md#пересчёт-папки-с-проектами"
     ]
+  },
+  {
+    "release": "v0.74.1",
+    "steps": [
+      "REPORT-03.19"
+    ],
+    "findings": "Возобновление пересчёта прошло на нативных сборках Windows и Linux x64 и ARM64. Проверены пропуск готовых отчётов, восстановление отчёта из контрольной точки и отказ при изменении архива или списка методик. На Windows x64 пересчёт прервали после записи пяти контрольных точек. Linux ARM64 продолжил очередь и сохранил время изменения проверенного отчёта. Итоговая сводка и все 25 JSON-отчётов совпали побайтно с результатами Windows x64. В них сохранились 24 совпадения и диагностика одного повреждённого архива.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729/job/163626361323",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729/artifacts/18283927888",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729/artifacts/18285091164",
+      "https://github.com/Morichill/Analytics-Training-/releases/tag/v0.74.1"
+    ]
   }
 ]
