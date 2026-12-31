@@ -223,6 +223,77 @@ async function checkErrorRetry(run,input,original,destination){
  return output
 }
 
+async function retrySnapshot(directory){
+ const snapshot=[]
+ for(const file of (await fs.readdir(directory,{recursive:true})).sort()){
+  const full=path.join(directory,file)
+  const stat=await fs.stat(full)
+  snapshot.push([file,stat.mtimeMs,stat.isFile()?await fs.readFile(full):null])
+ }
+ return snapshot
+}
+
+async function checkSelectiveRetry(run,sourceDir,destination){
+ const prepared=path.resolve(sourceDir,'cli-selective-initial')
+ const input=path.resolve(destination,'cli-selective-input')
+ const output=path.resolve(destination,'cli-selective-output')
+ const first='A/опыт.asproj',second='B/опыт.asproj'
+ const control='серия/01.asproj'
+ if(sourceDir===destination){
+  const tree=path.join(prepared,'input')
+  for(const name of [first,second,control]){
+   const file=path.join(tree,name)
+   await fs.mkdir(path.dirname(file),{recursive:true})
+   if(name===control)await fs.copyFile(path.join(sourceDir,'resume-input',control),file)
+   else await fs.copyFile(path.join(sourceDir,'invalid.asproj'),file)
+  }
+  run([...folderArgs(tree,path.join(prepared,'output')),'--method','camera'],2)
+ }
+ await fs.cp(path.join(prepared,'input'),input,{recursive:true})
+ await fs.cp(path.join(prepared,'output'),output,{recursive:true})
+ const summaryFile=path.join(output,'summary.json')
+ const initial=JSON.parse(await fs.readFile(summaryFile,'utf8'))
+ assert.deepEqual(initial.totals,{total:3,match:1,needs_review:0,error:2})
+ const untouched=path.join(output,initial.projects.find(row=>row.source===second).report)
+ const original=await fs.readFile(untouched)
+ const before=(await fs.stat(untouched)).mtimeMs
+ const args=folderArgs(input,output)
+ const retry=[...args,'--retry-errors']
+ const selected=[...retry,'--only',first]
+ await fs.copyFile(path.join(input,control),path.join(input,first))
+ const snapshot=await retrySnapshot(output)
+ const preview=JSON.parse(run([...selected,'--dry-run'],0))
+ assert.deepEqual(preview.totals,{total:3,retry:1,keep:2})
+ assert.deepEqual(preview.projects.map(({source,report,status,action})=>({source,report,status,action})),
+  initial.projects.map(({source,report,status})=>({source,report,status,action:source===first?'retry':'keep'})))
+ const both=JSON.parse(run([...selected,'--only',second,'--dry-run'],0))
+ assert.deepEqual(both.totals,{total:3,retry:2,keep:1})
+ for(const name of [control,'missing.asproj']){
+  assert.equal(run([...selected,'--only',name],2),'')
+ }
+ assert.deepEqual(await retrySnapshot(output),snapshot)
+ const partial=JSON.parse(run(selected,2))
+ assert.deepEqual(partial.totals,{total:3,match:2,needs_review:0,error:1})
+ assert.equal(partial.projects.find(row=>row.source===first).status,'match')
+ assert.equal(partial.projects.find(row=>row.source===second).status,'error')
+ assert.deepEqual(await fs.readFile(untouched),original)
+ assert.equal((await fs.stat(untouched)).mtimeMs,before)
+ assert.deepEqual(JSON.parse(await fs.readFile(summaryFile,'utf8')),partial)
+ await fs.copyFile(path.join(input,control),path.join(input,second))
+ const final=run(retry,0)
+ assert.deepEqual(JSON.parse(final).totals,{total:3,match:3,needs_review:0,error:0})
+ assert.equal(await fs.readFile(summaryFile,'utf8'),final)
+ const altered=JSON.parse(final)
+ altered.totals.match=0
+ const damaged=JSON.stringify(altered)
+ await fs.writeFile(summaryFile,damaged)
+ assert.equal(run([...args,'--resume'],2),'')
+ assert.equal(await fs.readFile(summaryFile,'utf8'),damaged)
+ await fs.writeFile(summaryFile,final)
+ if(sourceDir!==destination)await compareFolderReports(output,path.join(sourceDir,'cli-selective-output'))
+ console.log('Selective retry: read-only preview, two failed namesakes, partial and full repair, and altered summary rejection passed.')
+}
+
 async function checkInterruptedFolder(executable,root){
  const run=launcher(executable)
  const input=path.resolve(root,'resume-input'),partial=path.resolve(root,'cli-folder-interrupted')
@@ -271,6 +342,7 @@ async function checkInterruptedFolder(executable,root){
  await compareFolderReports(resumed,fresh)
  console.log('Folder restart skipped committed reports, recovered staged output, and rejected changed inputs and filters.')
  await checkErrorRetry(run,input,resumed,path.join(root,'cli-folder-retry'))
+ await checkSelectiveRetry(run,root,root)
 }
 
 async function checkPackagedReplay(executable,root){
@@ -350,6 +422,7 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
  console.log('Linux ARM64 resumed the interrupted Windows x64 folder batch without rewriting its completed report.')
  const retried=await checkErrorRetry(run,restartInput,resumed,path.join(destination,'cli-folder-retry'))
  await compareFolderReports(retried,path.join(sourceDir,'cli-folder-retry','output'))
+ await checkSelectiveRetry(run,sourceDir,destination)
  console.log('Linux ARM64 error-only retry matched the Windows x64 summary and every report byte for byte.')
 }
 

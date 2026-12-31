@@ -9,7 +9,7 @@ const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
 const ProjectReplay=require('./project-replay')
-const folderRun=require('./project-folder-state.cjs')
+const {folderRun,batchSummary}=require('./project-folder-state.cjs')
 
 const manifest=path.join(__dirname,'desktop','package.json')
 const appVersion=require(existsSync(manifest)?manifest:'../package.json').version
@@ -17,7 +17,7 @@ const {methods}=SampleProject
 const nodeMethods=new Set(['camera','xrd','rbs'])
 const usage=`Usage: analytics-replay <project.asproj> [--method METHOD] [--output report.json]
        analytics-replay --batch <project.asproj>... --output-dir DIRECTORY [--method METHOD]
-       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--resume | --retry-errors]
+       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--resume | --retry-errors [--only SOURCE] [--dry-run]]
 Recalculate saved analysis cards offline.
 Methods: ${methods.join(', ')}
 Repeat --method to select multiple methods. The default runs all supported cards.
@@ -25,6 +25,8 @@ Single project: JSON is printed to stdout unless --output creates a new file.
 Batch: each report and summary.json are written to a new directory. The summary is also printed to stdout.
 Folder batch: archives in subdirectories are included. Their relative paths are mirrored under reports/.
 Use --resume to finish an interrupted folder batch or --retry-errors to recalculate its failed archives.
+Repeat --only with exact relative source paths from summary.json to select failures.
+Use --retry-errors --dry-run to preview retry/keep decisions as JSON without writing files (exit 0).
 Exit codes: 0 all matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
 `
 
@@ -144,10 +146,8 @@ async function batch(jobs,selected,directory,replay){
 }
 
 async function finishBatch(projects,selected,directory,refresh=false){
- const totals={total:projects.length,match:0,needs_review:0,error:0}
- for(const project of projects)totals[project.status]++
- const exitCode=totals.error?2:totals.needs_review?1:0
- const summary={format:'analytics-studio-cli-batch-summary',version:1,appVersion,methods:selected,totals,exitCode,projects}
+ const summary=batchSummary(projects,selected,appVersion)
+ const {exitCode}=summary
  const json=jsonLine(summary)
  const target=path.join(directory,'summary.json')
  const previous=await readFile(target,'utf8').catch(error=>{if(error.code!=='ENOENT')throw error})
@@ -166,12 +166,15 @@ async function finishBatch(projects,selected,directory,refresh=false){
 async function main(args,replay){
  const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
   help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'},
-  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'},resume:{type:'boolean'},'retry-errors':{type:'boolean'}
+  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'},resume:{type:'boolean'},'retry-errors':{type:'boolean'},
+  only:{type:'string',multiple:true},'dry-run':{type:'boolean'}
  }})
  if(values.help){await print(usage);return 0}
  const selected=values.method?[...new Set(values.method)]:methods
  if(selected.some(method=>!methods.includes(method)))throw Error('Supported methods: '+methods.join(', '))
  const retryErrors=values['retry-errors']
+ const dryRun=values['dry-run']
+ if((values.only||dryRun)&&!retryErrors)throw Error('--only and --dry-run require --retry-errors.')
  if(values.resume&&retryErrors)throw Error('Use either --resume or --retry-errors.')
  if(values['batch-dir']!==undefined){
   if(!values['batch-dir']||!values['output-dir']||values.batch||positionals.length||values.output!==undefined)
@@ -182,8 +185,9 @@ async function main(args,replay){
   if(path.relative(input,output)==='')throw Error('The output directory must be separate from the input directory.')
   const jobs=await folderJobs(input,output)
   if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
-  const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,retryErrors,explicitMethods:values.method!==undefined},
+  const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,retryErrors,only:values.only,dryRun,explicitMethods:values.method!==undefined},
    (job,chosen,output)=>processJob(job,chosen,output,replay))
+  if(dryRun){await print(jsonLine(result.preview));return 0}
   if(values.resume)await print('Reused '+result.reused+' verified project report(s).\n',process.stderr)
   if(retryErrors)await print('Retried '+result.retried+' failed project(s).\n',process.stderr)
   return finishBatch(result.projects,result.selected,directory,result.refreshSummary)
