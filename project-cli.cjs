@@ -17,14 +17,14 @@ const {methods}=SampleProject
 const nodeMethods=new Set(['camera','xrd','rbs'])
 const usage=`Usage: analytics-replay <project.asproj> [--method METHOD] [--output report.json]
        analytics-replay --batch <project.asproj>... --output-dir DIRECTORY [--method METHOD]
-       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--resume]
+       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--resume | --retry-errors]
 Recalculate saved analysis cards offline.
 Methods: ${methods.join(', ')}
 Repeat --method to select multiple methods. The default runs all supported cards.
 Single project: JSON is printed to stdout unless --output creates a new file.
 Batch: each report and summary.json are written to a new directory. The summary is also printed to stdout.
 Folder batch: archives in subdirectories are included. Their relative paths are mirrored under reports/.
-Use --resume with the same input tree and output directory to reuse verified folder reports.
+Use --resume to finish an interrupted folder batch or --retry-errors to recalculate its failed archives.
 Exit codes: 0 all matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
 `
 
@@ -143,7 +143,7 @@ async function batch(jobs,selected,directory,replay){
  return finishBatch(projects,selected,directory)
 }
 
-async function finishBatch(projects,selected,directory){
+async function finishBatch(projects,selected,directory,refresh=false){
  const totals={total:projects.length,match:0,needs_review:0,error:0}
  for(const project of projects)totals[project.status]++
  const exitCode=totals.error?2:totals.needs_review?1:0
@@ -151,8 +151,8 @@ async function finishBatch(projects,selected,directory){
  const json=jsonLine(summary)
  const target=path.join(directory,'summary.json')
  const previous=await readFile(target,'utf8').catch(error=>{if(error.code!=='ENOENT')throw error})
- if(previous!==undefined&&previous!==json)throw Error('Existing batch summary differs from its checkpoints.')
- if(previous===undefined){
+ if(previous!==undefined&&previous!==json&&!refresh)throw Error('Existing batch summary differs from its checkpoints.')
+ if(previous!==json){
   const pending=path.join(directory,'.summary-'+randomUUID()+'.tmp')
   try{
    await writeFile(pending,json,{flag:'wx'})
@@ -166,11 +166,13 @@ async function finishBatch(projects,selected,directory){
 async function main(args,replay){
  const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
   help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'},
-  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'},resume:{type:'boolean'}
+  batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'},resume:{type:'boolean'},'retry-errors':{type:'boolean'}
  }})
  if(values.help){await print(usage);return 0}
  const selected=values.method?[...new Set(values.method)]:methods
  if(selected.some(method=>!methods.includes(method)))throw Error('Supported methods: '+methods.join(', '))
+ const retryErrors=values['retry-errors']
+ if(values.resume&&retryErrors)throw Error('Use either --resume or --retry-errors.')
  if(values['batch-dir']!==undefined){
   if(!values['batch-dir']||!values['output-dir']||values.batch||positionals.length||values.output!==undefined)
    throw Error('Provide --batch-dir and --output-dir for folder batch mode. See --help.')
@@ -180,12 +182,13 @@ async function main(args,replay){
   if(path.relative(input,output)==='')throw Error('The output directory must be separate from the input directory.')
   const jobs=await folderJobs(input,output)
   if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
-  const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,explicitMethods:values.method!==undefined},
+  const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,retryErrors,explicitMethods:values.method!==undefined},
    (job,chosen,output)=>processJob(job,chosen,output,replay))
   if(values.resume)await print('Reused '+result.reused+' verified project report(s).\n',process.stderr)
-  return finishBatch(result.projects,result.selected,directory)
+  if(retryErrors)await print('Retried '+result.retried+' failed project(s).\n',process.stderr)
+  return finishBatch(result.projects,result.selected,directory,result.refreshSummary)
  }
- if(values.resume)throw Error('--resume is only available with --batch-dir.')
+ if(values.resume||retryErrors)throw Error('--resume and --retry-errors are only available with --batch-dir.')
  if(values.batch){
   if(!positionals.length||!values['output-dir']||values.output!==undefined)
    throw Error('Provide at least one project archive and --output-dir for batch mode. See --help.')

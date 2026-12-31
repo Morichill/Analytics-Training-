@@ -179,6 +179,50 @@ async function compareFolderReports(actual,expected){
  for(const {report} of summary.projects)assert.deepEqual(await fs.readFile(path.join(actual,report)),await fs.readFile(path.join(expected,report)),report)
 }
 
+async function checkErrorRetry(run,input,original,destination){
+ const tree=path.join(destination,'input')
+ const output=path.join(destination,'output')
+ await fs.mkdir(destination,{recursive:true})
+ await fs.cp(input,tree,{recursive:true})
+ await fs.cp(original,output,{recursive:true,preserveTimestamps:true})
+ const initial=JSON.parse(await fs.readFile(path.join(original,'summary.json'),'utf8'))
+ const stable=initial.projects.filter(row=>row.status!=='error')
+ const failed=initial.projects.find(row=>row.status==='error')
+ assert.equal(initial.totals.error,1)
+ const timestamps=await Promise.all(stable.map(async row=>(await fs.stat(path.join(output,row.report))).mtimeMs))
+ const args=[...folderArgs(tree,output),'--retry-errors']
+ const bad=path.join(tree,failed.source)
+ const alternate=path.join(tree,'серия','01.asproj')
+ assert.deepEqual(JSON.parse(run(args,2)).totals,initial.totals)
+ const summaryPath=path.join(output,'summary.json')
+ const prior=await fs.readFile(summaryPath)
+ const failedReport=path.join(output,failed.report)
+ const diagnostic=await fs.readFile(failedReport)
+ const good=await fs.readFile(alternate)
+ await fs.copyFile(alternate,bad)
+ assert.equal(run([...folderArgs(tree,output),'--resume'],2),'')
+ await fs.appendFile(alternate,'changed')
+ assert.equal(run(args,2),'')
+ assert.deepEqual(await fs.readFile(summaryPath),prior)
+ await fs.writeFile(alternate,good)
+ const summary=JSON.parse(run(args,0))
+ assert.deepEqual(summary.totals,{total:25,match:25,needs_review:0,error:0})
+ assert.equal(summary.projects.find(row=>row.source===failed.source).status,'match')
+ const pending=path.join(output,'batch-state','job-'+(initial.projects.indexOf(failed)+1)+'.retry-2','report.json')
+ await fs.rename(failedReport,pending)
+ await fs.writeFile(failedReport,diagnostic)
+ await fs.writeFile(summaryPath,prior)
+ assert.deepEqual(JSON.parse(run([...folderArgs(tree,output),'--resume'],0)),summary)
+ assert.equal(run(args,0),await fs.readFile(summaryPath,'utf8'))
+ assert.equal(run([...folderArgs(tree,output),'--resume'],0),await fs.readFile(summaryPath,'utf8'))
+ for(const [index,row] of stable.entries()){
+  assert.equal((await fs.stat(path.join(output,row.report))).mtimeMs,timestamps[index])
+  assert.deepEqual(await fs.readFile(path.join(output,row.report)),await fs.readFile(path.join(original,row.report)))
+ }
+ console.log('Error-only retry repaired one archive and preserved all 24 successful reports and timestamps.')
+ return output
+}
+
 async function checkInterruptedFolder(executable,root){
  const run=launcher(executable)
  const input=path.resolve(root,'resume-input'),partial=path.resolve(root,'cli-folder-interrupted')
@@ -226,6 +270,7 @@ async function checkInterruptedFolder(executable,root){
  assert.equal(run([...folderArgs(altered,resumed),'--resume'],2),'')
  await compareFolderReports(resumed,fresh)
  console.log('Folder restart skipped committed reports, recovered staged output, and rejected changed inputs and filters.')
+ await checkErrorRetry(run,input,resumed,path.join(root,'cli-folder-retry'))
 }
 
 async function checkPackagedReplay(executable,root){
@@ -303,6 +348,9 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
  assert.equal((await fs.stat(savedReport)).mtimeMs,before.mtimeMs)
  await compareFolderReports(resumed,path.join(sourceDir,'cli-folder-resumed'))
  console.log('Linux ARM64 resumed the interrupted Windows x64 folder batch without rewriting its completed report.')
+ const retried=await checkErrorRetry(run,restartInput,resumed,path.join(destination,'cli-folder-retry'))
+ await compareFolderReports(retried,path.join(sourceDir,'cli-folder-retry','output'))
+ console.log('Linux ARM64 error-only retry matched the Windows x64 summary and every report byte for byte.')
 }
 
 module.exports={checkPackagedReplay,checkTransferredReplay}
