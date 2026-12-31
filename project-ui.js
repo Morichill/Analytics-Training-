@@ -208,6 +208,15 @@ function projectAudit(root,onSaved){
  const byId=id=>root.querySelector('#'+id)
  const run=byId('projectReplayAll'),download=byId('projectReplayDownload')
  const status=byId('projectBatchStatus'),wrap=byId('projectBatchReport')
+ const rowFilter=byId('projectBatchFilter')
+ rowFilter.onchange=()=>{
+  const selectedState=rowFilter.value
+  for(const row of wrap.querySelectorAll('tbody tr')){
+   row.hidden=selectedState==='attention'?row.dataset.state==='match':
+    selectedState!=='all'&&row.dataset.state!==selectedState
+  }
+  wrap.scrollTop=0
+ }
  const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
  const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
  const compareCsv=byId('projectCompareCsv'),compareCsvStatus=byId('projectCompareCsvStatus')
@@ -630,6 +639,7 @@ function projectAudit(root,onSaved){
  }
  function clearReport(){
   report=null;download.disabled=true;status.textContent='';status.dataset.state=''
+  rowFilter.parentElement.hidden=true
   wrap.replaceChildren();wrap.hidden=true
  }
  function reset(project,openLatest=true){
@@ -1076,7 +1086,15 @@ function projectAudit(root,onSaved){
    detail.append(summary,list);cell.append(detail)
   }
   wrap.replaceChildren(table);wrap.hidden=false
+  wrap.scrollTop=0
   const s=result.summary
+  const states=Object.keys(replayStates).filter(key=>s[key]>0)
+  rowFilter.replaceChildren(new Option(t('Все результаты|All results|全部结果')+' ('+s.total+')','all'))
+  if(s.match>0&&states.length>2){
+   rowFilter.add(new Option(t('Требуют проверки|Needs review|需要复核')+' ('+(s.total-s.match)+')','attention'))
+  }
+  for(const key of states)rowFilter.add(new Option(t(replayStates[key])+' ('+s[key]+')',key))
+  rowFilter.parentElement.hidden=states.length<2
   status.textContent=t('Проверено|Checked|已检查')+' '+s.total+' · '+
    Object.keys(replayStates).map(key=>t(replayStates[key])+' '+s[key]).join(' · ')+
    ' · '+t('Сверено строк|Rows compared|已比较行数')+' '+s.checkedRows+
@@ -1259,6 +1277,7 @@ function projectUI(){
   '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></fieldset>'+
   '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
+  '<label hidden>'+t('Статус пересчёта|Recalculation status|重新计算状态')+' <select id="projectBatchFilter" aria-controls="projectBatchReport"></select></label>'+
   '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'
  const audit=projectAudit($('#projectAudit'),updated=>{active=updated})
  audit.run.onclick=()=>audit.start(active)
