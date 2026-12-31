@@ -442,5 +442,19 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729/artifacts/18285091164",
       "https://github.com/Morichill/Analytics-Training-/releases/tag/v0.74.1"
     ]
+  },
+  {
+    "release": "v0.75.0",
+    "steps": [
+      "REPORT-03.21"
+    ],
+    "findings": "На нативных Windows и Linux x64 и ARM64 в режиме повторного пересчёта исправлен один повреждённый архив. Все 24 готовых отчёта сохранены с прежними байтами и временем изменения. После переноса с Windows x64 на Linux ARM64 все 25 JSON-отчётов и сводка совпали побайтно. Отдельно на выходных данных v0.74.1 проверено, что после исправления того же архива v0.75.0 сохраняет 24 отчёта прежней версии и меняет итог с 24 до 25 совпадений.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52989670373",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52989670373/job/164072254023",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52989670373/artifacts/18338724466",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52989670373/artifacts/18340407989",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729/artifacts/18283927888"
+    ]
   }
 ]
