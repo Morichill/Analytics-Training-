@@ -456,5 +456,23 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52989670373/artifacts/18340407989",
       "https://github.com/Morichill/Analytics-Training-/actions/runs/52826542729/artifacts/18283927888"
     ]
+  },
+  {
+    "release": "v0.76.0",
+    "steps": [
+      "REPORT-03.29",
+      "REPORT-03.38",
+      "REPORT-03.48"
+    ],
+    "findings": "На Windows и Linux x64 и ARM64 проверены два повреждённых архива с одинаковым именем в разных каталогах. Выборочный запуск исправил один архив и сохранил второй отчёт. После переноса очереди с Windows x64 на Linux ARM64 сводка и все три итоговых отчёта совпали побайтно. В окне проекта фильтр выделил одну ошибку среди 19 результатов, а экспорт сохранил полный JSON. Контрольная очередь из 256 архивов на Windows x64 содержала 16 ошибок. После пересчёта выбранной пары осталось 14 ошибок, после повторного запуска для остальных — 256 совпадений. Время и пиковая память каждого этапа приведены в руководстве.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53035396237",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-выборочного-пересчёта-v0760",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/tools/benchmark-folder.py",
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.76.0/desktop/release.md",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53035396237/job/164224702317",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53035396237/artifacts/18358428318",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53035396237/artifacts/18358179087"
+    ]
   }
 ]
