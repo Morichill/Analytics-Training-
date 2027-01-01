@@ -204,18 +204,43 @@ const comparisonFields={
  differences:'число отличий|difference count|差异数量',maxDelta:'максимальное расхождение|maximum difference|最大差值',
  shape:'структура|structure|结构',samples:'значения в примерах|sample values|示例值'
 }
+function projectSearchTerms(value){
+ return value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean)
+}
+
 function projectAudit(root,onSaved){
  const byId=id=>root.querySelector('#'+id)
  const run=byId('projectReplayAll'),download=byId('projectReplayDownload')
  const status=byId('projectBatchStatus'),wrap=byId('projectBatchReport')
- const rowFilter=byId('projectBatchFilter')
- rowFilter.onchange=()=>{
-  const selectedState=rowFilter.value
-  for(const row of wrap.querySelectorAll('tbody tr')){
-   row.hidden=selectedState==='attention'?row.dataset.state==='match':
-    selectedState!=='all'&&row.dataset.state!==selectedState
+ const filters=byId('projectBatchFilters'),rowFilter=byId('projectBatchFilter')
+ const search=byId('projectBatchSearch'),resetFilters=byId('projectBatchClear'),count=byId('projectBatchCount')
+ function filterReport(){
+  const state=rowFilter.value,terms=projectSearchTerms(search.value)
+  const rows=wrap.querySelectorAll('tbody tr')
+  let shown=0
+  for(const row of rows){
+   const selected=state==='attention'?row.dataset.state!=='match':state==='all'||row.dataset.state===state
+   row.hidden=!selected||!terms.every(term=>row.dataset.search.includes(term))
+   if(!row.hidden)shown++
   }
   wrap.scrollTop=0
+  wrap.hidden=shown===0
+  count.textContent=(shown?t('Показано|Showing|显示'):t('Нет совпадений|No results|无匹配结果'))+' '+shown+' / '+rows.length
+  resetFilters.disabled=state==='all'&&!search.value
+ }
+ rowFilter.onchange=filterReport
+ search.oninput=filterReport
+ search.onkeydown=event=>{
+  if(event.key!=='Escape'||event.isComposing||!search.value)return
+  event.preventDefault()
+  search.value=''
+  filterReport()
+ }
+ resetFilters.onclick=()=>{
+  rowFilter.value='all'
+  search.value=''
+  filterReport()
+  search.focus()
  }
  const panel=byId('projectHistory'),selected=byId('projectHistorySelect'),baseline=byId('projectHistoryBaseline')
  const compare=byId('projectCompare'),compareDownload=byId('projectCompareDownload')
@@ -639,7 +664,7 @@ function projectAudit(root,onSaved){
  }
  function clearReport(){
   report=null;download.disabled=true;status.textContent='';status.dataset.state=''
-  rowFilter.parentElement.hidden=true
+  filters.hidden=true
   wrap.replaceChildren();wrap.hidden=true
  }
  function reset(project,openLatest=true){
@@ -1051,9 +1076,13 @@ function projectAudit(root,onSaved){
    const cell=document.createElement('th');cell.scope='col';cell.textContent=t(label);head.append(cell)
   }
   const body=table.createTBody()
+  const cards=new Map(project.results.map(card=>[card.id,card]))
   for(const entry of result.results){
    const row=body.insertRow()
    row.dataset.state=entry.state;row.dataset.resultId=entry.id
+   const card=cards.get(entry.id)
+   const linked=card&&card.savedAt===entry.savedAt&&card.method===entry.method&&card.source===entry.source
+   row.dataset.search=projectSearchText(project.name,linked?card:entry)
    row.insertCell().textContent=t(projectMethods[entry.method])+' · '+entry.source
    row.insertCell().textContent=t(replayStates[entry.state])
    const counts=entry.rows===undefined?'—':entry.savedRows===entry.rows?entry.rows:entry.savedRows+' → '+entry.rows
@@ -1085,8 +1114,7 @@ function projectAudit(root,onSaved){
    }
    detail.append(summary,list);cell.append(detail)
   }
-  wrap.replaceChildren(table);wrap.hidden=false
-  wrap.scrollTop=0
+  wrap.replaceChildren(table)
   const s=result.summary
   const states=Object.keys(replayStates).filter(key=>s[key]>0)
   rowFilter.replaceChildren(new Option(t('Все результаты|All results|全部结果')+' ('+s.total+')','all'))
@@ -1095,6 +1123,9 @@ function projectAudit(root,onSaved){
   }
   for(const key of states)rowFilter.add(new Option(t(replayStates[key])+' ('+s[key]+')',key))
   rowFilter.parentElement.hidden=states.length<2
+  search.value=''
+  filters.hidden=s.total===0
+  filterReport()
   status.textContent=t('Проверено|Checked|已检查')+' '+s.total+' · '+
    Object.keys(replayStates).map(key=>t(replayStates[key])+' '+s[key]).join(' · ')+
    ' · '+t('Сверено строк|Rows compared|已比较行数')+' '+s.checkedRows+
@@ -1147,22 +1178,28 @@ function projectAudit(root,onSaved){
  }
  return {run,reset,start}
 }
+const projectSearchColumns=new Set(['phase','phase_a','phase_b','polytype','material','specimen'])
+function projectSearchText(sample,entry){
+ const params=entry.recipe?.params
+ const values=new Set([sample,entry.method,entry.source,...projectMethods[entry.method].split('|')])
+ for(const file of entry.files??[])values.add(file.name)
+ for(const key of ['phase','phaseA','phaseB','material','specimen','method']){
+  const value=params?.[key]??params?.options?.[key]
+  if(typeof value==='string')values.add(value)
+ }
+ const layers=params?.layers??params?.config?.layers
+ if(Array.isArray(layers))for(const layer of layers)if(typeof layer?.name==='string')values.add(layer.name)
+ // Historical results can outlive their cards. Only inspect named text columns of linked cards.
+ for(const [index,column] of (entry.columns??[]).entries()){
+  if(!projectSearchColumns.has(column))continue
+  for(const row of entry.rows)if(typeof row[index]==='string')values.add(row[index])
+ }
+ return [...values].join('\\n').normalize('NFKC').toLowerCase()
+}
 function projectSearchIndex(projects){
- const fields=new Set(['phase','phase_a','phase_b','material','specimen'])
- const normalize=value=>value.normalize('NFKC').toLowerCase()
- return projects.flatMap(project=>project.results.map(entry=>{
-  const params=entry.recipe?.params
-  const values=new Set([project.name,entry.source,...projectMethods[entry.method].split('|'),...entry.files.map(file=>file.name)])
-  for(const key of ['phase','phaseA','phaseB','material','specimen']){
-   const value=params?.[key]??params?.options?.[key]
-   if(typeof value==='string')values.add(value)
-  }
-  for(const [index,column] of entry.columns.entries()){
-   if(!fields.has(column))continue
-   for(const row of entry.rows)if(typeof row[index]==='string')values.add(row[index])
-  }
-  return {project,entry,text:normalize([...values].join('\n'))}
- }))
+ return projects.flatMap(project=>project.results.map(entry=>({
+  project,entry,text:projectSearchText(project.name,entry)
+ })))
 }
 
 function projectUI(){
@@ -1277,7 +1314,12 @@ function projectUI(){
   '<button id="projectCompareCsv" type="button" disabled>'+t('Скачать сверку с эталоном · CSV|Download reference comparison · CSV|下载基准比较 · CSV')+'</button></fieldset>'+
   '<p id="projectCompareCsvStatus" role="status"></p><p id="projectCompareStatus" role="status"></p><div id="projectReferenceToleranceReport" class="sample-result-table" hidden></div>'+
   '<div id="projectComparison" class="sample-result-table" hidden></div></details>'+
+  '<div id="projectBatchFilters" hidden><div class="row">'+
   '<label hidden>'+t('Статус пересчёта|Recalculation status|重新计算状态')+' <select id="projectBatchFilter" aria-controls="projectBatchReport"></select></label>'+
+  '<label>'+t('Образец, фаза, метод или файл|Sample, phase, method or file|样品、物相、方法或文件')+
+  '<input type="search" id="projectBatchSearch" maxlength="160" aria-controls="projectBatchReport"></label>'+
+  '<button type="button" id="projectBatchClear">'+t('Сбросить фильтры|Reset filters|重置筛选')+'</button></div>'+
+  '<p id="projectBatchCount" role="status"></p></div>'+
   '<div id="projectBatchReport" class="sample-result-table" hidden></div></div><div id="projectResults"></div>'
  const audit=projectAudit($('#projectAudit'),updated=>{active=updated})
  audit.run.onclick=()=>audit.start(active)
@@ -1287,9 +1329,8 @@ function projectUI(){
  let active,projects=[],searchIndex,importId=0,renderId=0
  function showSearch(){
   hits.replaceChildren();hits.hidden=true;searchStatus.textContent=''
-  const text=query.value.normalize('NFKC').trim().toLowerCase()
-  if(!text)return
-  const terms=text.split(/\s+/)
+  const terms=projectSearchTerms(query.value)
+  if(!terms.length)return
   searchIndex??=projectSearchIndex(projects)
   const found=searchIndex.filter(row=>terms.every(term=>row.text.includes(term)))
   if(!found.length){

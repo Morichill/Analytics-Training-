@@ -1,3 +1,4 @@
+require('./tools/batch-summary-test.cjs')
 const {reflections,rank}=require('./physics.js'),assert=require('node:assert')
 const p=[1.5406,200,500],si=reflections('Si',...p)
 assert(Math.abs(si[0].angle-28.44)<.02)

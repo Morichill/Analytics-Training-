@@ -189,6 +189,10 @@ label[hidden]{display:none}
 .rangeLimits{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:6px;min-width:0;padding:4px 8px 8px}
 .rangeLimits legend{padding:0 4px}
 #projectToleranceForm select,#projectRangeForm select{max-width:100%}
+#projectBatchFilters .row{align-items:flex-end}
+#projectBatchFilters label:not([hidden]){flex:1 1 13rem;min-width:0;flex-direction:column;align-items:stretch;margin:0}
+#projectBatchFilters button{max-width:100%;white-space:normal}
+#projectBatchCount{margin:6px 0}
 #projectBatchReport td{vertical-align:top;overflow-wrap:anywhere}
 #projectBatchReport details{min-width:9rem}
 
@@ -197,3 +201,73 @@ label[hidden]{display:none}
 .sample-result-table th{white-space:nowrap}
 
 .project-original{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Batch reports */
+#sections{max-width:130px;flex-shrink:0}
+#lang{flex-shrink:0}
+body:has(#batchDesk) .toolbar{height:auto;min-height:51px;flex-wrap:wrap;padding:9px 16px}
+main:has(#batchDesk){grid-template-columns:215px minmax(0,1fr) 274px;min-height:calc(100dvh - 142px);overflow-wrap:anywhere;line-height:1.45}
+main:has(#batchDesk) aside p{margin:8px 0}
+main:has(#batchDesk) [hidden],body:has(#batchDesk) .toolbar [hidden]{display:none}
+#batchDesk{min-height:260px}
+#batchDesk.bq-drop{outline:2px dashed var(--teal);background:#ecfdfb}
+.bq-empty{margin:30px auto;border:1px dashed #9db6ce;border-radius:8px;background:#f7faff;padding:38px 20px;text-align:center;max-width:560px}
+.bq-empty p{max-width:380px;margin:12px auto;color:#466285}
+.bq-empty button{margin:18px auto 0}
+#batchQueueError:not(:empty),.bq-diagnostic{padding:10px 12px;border-left:3px solid #c12f2c;color:#912623;background:#fff2ee;border-radius:4px;margin-bottom:12px}
+#batchStats button{justify-content:space-between;padding:9px 10px}
+#batchStats strong,#batchChosen,#batchCount{font-variant-numeric:tabular-nums}
+#batchStats [data-status=error] strong{color:#ab3026}
+#batchStats [data-status=match] strong{color:#006d61}
+#batchStats [data-status=needs_review] strong{color:#95540c}
+#batchMethods{margin:0 0 16px}
+#batchMethods p{margin:0;padding:5px 0;border-bottom:1px solid var(--line)}
+.bq-head,.bq-tools,#batchPager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.bq-head h2{margin:0}
+#batchCount{color:var(--muted);margin-right:auto}
+#batchQueueSearch{flex:1 1 175px}
+.bq-tools select{max-width:100%}
+#batchDesk table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;font-size:13px}
+#batchDesk tr{border-bottom:1px solid var(--line)}
+#batchDesk th,#batchDesk td{padding:9px 6px;text-align:left;vertical-align:middle;border:0}
+#batchDesk th{background:#edf3fa;color:#455f7b;font-size:12px;white-space:normal}
+#batchDesk th:first-child{width:35px}
+#batchDesk th:nth-last-child(2):not(:nth-child(2)),#batchDesk th:last-child{width:clamp(74px,23%,132px)}
+#batchDesk input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--teal)}
+#batchDesk td button{border:none;background:none;width:100%;text-align:left;justify-content:start;padding:2px;white-space:normal;min-height:28px;font-weight:600;overflow-wrap:anywhere}
+#batchDesk td button:hover{color:#075ed9;text-decoration:underline}
+#batchDesk td small{display:block;color:#546a86;font-size:12px}
+#batchDesk .bq-current td{background:#ebf8f6}
+#batchDesk .bq-current td:first-child{box-shadow:inset 3px 0 var(--teal)}
+.bq-tag{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:3px 7px}
+.bq-error{color:#9e291c;background:#ffe8e2}
+.bq-match{color:#056557;background:#d8f6ed}
+.bq-needs_review{color:#884900;background:#fff0d0}
+#batchPager{justify-content:center;margin:15px 0}
+#batchNoMatches{text-align:center;color:var(--muted);margin:18px}
+#batchDetails{margin-top:20px;border-top:1px solid var(--line)}
+#batchDetails h3{display:block}
+main:has(#batchDesk) code{display:block;font:12px/1.6 Consolas,monospace;background:#edf3fa;padding:8px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1110px){
+ main:has(#batchDesk){grid-template-columns:192px minmax(0,1fr);align-content:start}
+ main:has(#batchDesk) aside:last-child{grid-column:1/-1}
+ main:has(#batchDesk) aside:last-child button{display:inline-flex;width:auto;margin-right:6px}
+}
+@media(max-width:760px){
+ main:has(#batchDesk){grid-template-columns:minmax(0,1fr)}
+ #batchStats{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ #batchStats button{margin:0}
+ #batchMethods p{display:inline-block;margin:0 10px 0 0;border:0}
+ header{padding:0 7px}
+ header .version{display:none}
+ #sections{max-width:104px}
+}
+@media(max-width:490px){
+ header .brand{font-size:13px}
+ header{flex-wrap:wrap;height:auto;min-height:57px;row-gap:0;padding-top:6px}
+ header nav{order:1;flex:0 0 100%;height:39px;margin:0}
+ header select{padding:4px 5px}
+ #batchDesk td,#batchDesk th{padding:7px 3px}
+ #batchDesk th:first-child{width:28px}
+ #batchDesk .bq-tag{padding:2px 3px}
+}

@@ -123,7 +123,10 @@ const {checkPackagedReplay}=require('./project-cli-smoke.cjs')
   await require('./au-penta-smoke.cjs')(page,process.env.STUDIO_BLIND_REPORT,app)
   const projectReports=process.env.STUDIO_CAMERA_REPORT&&path.join(process.env.STUDIO_CAMERA_REPORT,'sample-project')
   await require('./project-smoke.cjs')(page,projectReports,app)
-  if(projectReports)await checkPackagedReplay(path.resolve(process.argv[2]),projectReports)
+  if(projectReports){
+   await checkPackagedReplay(path.resolve(process.argv[2]),projectReports)
+   await require('./batch-viewer-smoke.cjs')(page,app,projectReports,projectReports)
+  }
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
 
