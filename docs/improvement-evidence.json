@@ -544,5 +544,24 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53189042887/artifacts/18420468917",
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0791"
     ]
+  },
+  {
+    "release": "v0.80.2",
+    "steps": [
+      "REPORT-08.02",
+      "REPORT-08.13",
+      "REPORT-08.14",
+      "REPORT-08.15",
+      "REPORT-08.37",
+      "REPORT-08.39"
+    ],
+    "findings": "В v0.79.1 для продолжения вручную открывались сводка и папки. В v0.80.2 новый процесс автоматически восстановил очередь, две выбранные папки и счётчик 1 из 2, хотя сводка была сохранена до завершения первого архива. До подтверждения отчёты не изменились. После переноса тест выбрал новое расположение папок, закрыл приложение и повторно открыл тот же профиль. Повторный запуск обработал только второй архив. Остановленная очередь Windows x64 на Linux ARM64 дала побайтно совпадающие сводку и отчёты. Локально проверены чтение сохранённого отчёта v0.79.1 до его публикации и отказ при повреждении этого отчёта. Отдельно приложение закрыто во время второго расчёта TEM. После перезапуска оно показало 1 из 2 и сохранило время записи первого отчёта.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53202367961",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53202367961/job/164755319595",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53202367961/artifacts/18427002982",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53202367961/artifacts/18426702046",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0802"
+    ]
   }
 ]
