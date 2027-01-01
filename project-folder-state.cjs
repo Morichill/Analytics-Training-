@@ -255,7 +255,7 @@ async function folderRun(directory,jobs,options,makeReport){
  const planPath=path.join(state,'plan.json')
  const queue=jobs.map(({source,report})=>({source,report}))
  const plan={format:'analytics-studio-folder-batch',version:1,appVersion,methods:selected,queue}
- const versions=['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0',appVersion]
+ const versions=['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0',appVersion]
  if(resume||retryErrors){
   await verifyDirectory(state)
   const saved=await readJson(planPath)

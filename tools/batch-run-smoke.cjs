@@ -29,12 +29,19 @@ async function chooseDirectories(page,app,input,output){
 
 async function openQueue(page,output,source){
  await page.locator('#batchNav').press('Enter')
+ const close=page.locator('#batchClose')
+ // The previous summary stays visible until File.text() and validation finish.
+ // Clear it so a matching row cannot be selected in the previous document.
+ if(await close.isEnabled()){
+  await close.press('Enter')
+  await page.locator('#batchQueueRows').waitFor({state:'detached'})
+ }
  await page.locator('#batchSummaryFile').setInputFiles(path.join(output,'summary.json'))
  const pick=page.locator('#batchQueueRows input[type=checkbox]').filter({visible:true})
  await page.getByRole('checkbox',{name:source,exact:true}).waitFor()
  await page.getByRole('checkbox',{name:source,exact:true}).check()
  assert(await pick.count()>=1)
- await page.locator('#batchRunOpen').press('Enter')
+ await page.locator('#batchRunOpen:enabled').press('Enter')
  await page.locator('#batchRunDialog').waitFor()
  assert(await page.locator('#batchRunStart').isDisabled())
 }
@@ -191,7 +198,7 @@ async function setupPauseFixture(page,app,root){
  await page.locator('#batchSummaryFile').setInputFiles(path.join(output,'summary.json'))
  await page.locator('#batchQueueSelectAll').waitFor()
  await page.locator('#batchQueueSelectAll').check()
- await page.locator('#batchRunOpen').press('Enter')
+ await page.locator('#batchRunOpen:enabled').press('Enter')
  await chooseDirectories(page,app,input,output)
  await page.locator('#batchRunPreview').press('Enter')
  await page.locator('#batchRunStart:enabled').waitFor()
