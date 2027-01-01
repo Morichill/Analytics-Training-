@@ -922,10 +922,12 @@ async function verifyMixed(page,project,app){
   assert.equal(await filter.inputValue(),'all')
   assert.equal(await clear.isDisabled(),true)
   assert.equal(await visible.count(),summary.total)
-  for(const [term,card] of [['ANATASE XRD',xrd],['3C SiC',byMethod.sic],['APT',lab],['TEM-indexing.png',byMethod.penta]]){
+  for(const [term,cards] of [
+   ['ANATASE XRD',[xrd]],['3C SiC',[byMethod.blind,byMethod.sic]],['APT',[lab]],['TEM-indexing.png',[byMethod.penta]]
+  ]){
    await search.fill(term)
-   assert.equal(await visible.count(),1,term)
-   assert.equal(await visible.getAttribute('data-result-id'),card.id,term)
+   const resultIds=await visible.evaluateAll(rows=>rows.map(row=>row.dataset.resultId))
+   assert.deepEqual(resultIds,cards.map(card=>card.id),term)
   }
   await search.fill(project.name)
   assert.equal(await visible.count(),summary.total)
