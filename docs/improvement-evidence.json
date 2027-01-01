@@ -522,5 +522,27 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53174977273/artifacts/18415104155",
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0780"
     ]
+  },
+  {
+    "release": "v0.79.1",
+    "steps": [
+      "REPORT-08.04",
+      "REPORT-08.05",
+      "REPORT-08.17",
+      "REPORT-08.19",
+      "REPORT-08.28",
+      "REPORT-08.34",
+      "REPORT-08.36",
+      "REPORT-08.40",
+      "REPORT-08.48"
+    ],
+    "findings": "На Windows и Linux x64 и ARM64 настольная очередь завершила текущий архив TEM при остановке и сохранила исходную выборку. Возобновление после повторного открытия запустило оставшийся архив, сохранило байты и время записи двух готовых отчётов. Проверка завершённой ошибки показала, что возобновление сохраняет диагностику и не добавляет попытку. Очередь, остановленная на Windows x64, продолжена на чистом профиле Linux ARM64. Сводка и отчёты совпали побайтно.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53189042887",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53189042887/job/164712709872",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53189042887/artifacts/18421143619",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53189042887/artifacts/18420468917",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0791"
+    ]
   }
 ]
