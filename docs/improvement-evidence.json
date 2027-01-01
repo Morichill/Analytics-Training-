@@ -474,5 +474,24 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53035396237/artifacts/18358428318",
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53035396237/artifacts/18358179087"
     ]
+  },
+  {
+    "release": "v0.77.1",
+    "steps": [
+      "REPORT-03.31",
+      "REPORT-03.32",
+      "REPORT-03.33",
+      "PRO-13.31",
+      "PRO-13.32",
+      "PRO-13.33"
+    ],
+    "findings": "В нативных сборках Windows и Linux x64 и ARM64 прошёл просмотр сводок на русском, английском и китайском, включая работу с клавиатуры при 150%. Выбранный в интерфейсе архив передан в CLI через JSON и принят в режиме предпросмотра. После переноса незавершённого выборочного повтора с Windows x64 на Linux ARM64 восстановлен один готовый отчёт и пересчитан один оставшийся архив. Сводка и три отчёта совпали побайтно. Поиск по научным метаданным подтвердил результаты для анатаза, 3C-SiC, APT и файла TEM-indexing.png в контрольном проекте. На Windows ещё проверены освобождение блокировки после принудительного завершения процесса и страницы по 50, 50 и 23 строки с экспортом всех 123 записей.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53157305545",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53157305545/job/164612539017",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53157305545/artifacts/18409322531",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53157305545/artifacts/18407879753",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0771"
+    ]
   }
 ]
