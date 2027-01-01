@@ -4,12 +4,13 @@ const {randomUUID}=require('node:crypto')
 const {once}=require('node:events')
 const os=require('node:os')
 const path=require('node:path')
-const {copyFile,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,writeFile}=require('node:fs/promises')
+const {copyFile,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,stat,writeFile}=require('node:fs/promises')
 const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
 const ProjectReplay=require('./project-replay')
-const {folderRun,batchSummary}=require('./project-folder-state.cjs')
+const {folderRun,withFolderLock}=require('./project-folder-state.cjs')
+const {summary:batchSummary,parseSelection,limit}=require('./batch-summary')
 
 const manifest=path.join(__dirname,'desktop','package.json')
 const appVersion=require(existsSync(manifest)?manifest:'../package.json').version
@@ -17,7 +18,8 @@ const {methods}=SampleProject
 const nodeMethods=new Set(['camera','xrd','rbs'])
 const usage=`Usage: analytics-replay <project.asproj> [--method METHOD] [--output report.json]
        analytics-replay --batch <project.asproj>... --output-dir DIRECTORY [--method METHOD]
-       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--resume | --retry-errors [--only SOURCE] [--dry-run]]
+       analytics-replay --batch-dir INPUT_DIRECTORY --output-dir DIRECTORY [--method METHOD] [--lock-timeout SECONDS]
+                        [--resume | --retry-errors [--only SOURCE | --selection FILE] [--dry-run]]
 Recalculate saved analysis cards offline.
 Methods: ${methods.join(', ')}
 Repeat --method to select multiple methods. The default runs all supported cards.
@@ -26,6 +28,8 @@ Batch: each report and summary.json are written to a new directory. The summary 
 Folder batch: archives in subdirectories are included. Their relative paths are mirrored under reports/.
 Use --resume to finish an interrupted folder batch or --retry-errors to recalculate its failed archives.
 Repeat --only with exact relative source paths from summary.json to select failures.
+Alternatively, use --selection FILE with a JSON list exported by the Batch reports view.
+Concurrent operations on one folder wait up to 600 seconds. Use --lock-timeout 0 to fail immediately.
 Use --retry-errors --dry-run to preview retry/keep decisions as JSON without writing files (exit 0).
 Exit codes: 0 all matched, 1 differences or incomplete recalculation, 2 invalid input or output error.
 `
@@ -163,34 +167,64 @@ async function finishBatch(projects,selected,directory,refresh=false){
  return exitCode
 }
 
+async function runFolder(values,selected,replay){
+ const {resume,selection}=values
+ const retryErrors=values['retry-errors'],dryRun=values['dry-run']
+ const timeout=values['lock-timeout']??'600'
+ if(!/^\d+$/.test(timeout)||!Number.isSafeInteger(Number(timeout)*1000))
+  throw Error('--lock-timeout must be a non-negative whole number of seconds.')
+ const input=await realpath(values['batch-dir'])
+ const onWait=()=>print('Waiting for another folder batch to finish.\n',process.stderr)
+ return withFolderLock(values['output-dir'],{timeout:Number(timeout),onWait},async directory=>{
+  if(path.relative(input,directory)==='')throw Error('The output directory must be separate from the input directory.')
+  const jobs=await folderJobs(input,directory)
+  if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
+  let only=values.only
+  if(selection!==undefined){
+   const file=await stat(selection)
+   if(!file.isFile()||file.size>limit)throw Error('Expected a retry selection file up to 32 MiB.')
+   const request=parseSelection(await readFile(selection,'utf8'))
+   if(values.method&&JSON.stringify(selected)!==JSON.stringify(request.methods))
+    throw Error('Method flags differ from the retry selection.')
+   selected=request.methods
+   only=request.sources
+  }
+  const options={appVersion,selected,methods,resume,retryErrors,only,dryRun,
+   explicitMethods:values.method!==undefined||selection!==undefined}
+  const result=await folderRun(directory,jobs,options,
+   (job,chosen,output)=>processJob(job,chosen,output,replay))
+  if(dryRun){
+   await print(jsonLine(result.preview))
+   return 0
+  }
+  if(resume)await print('Reused '+result.reused+' verified project report(s).\n',process.stderr)
+  if(retryErrors)await print('Retried '+result.retried+' failed project(s).\n',process.stderr)
+  return finishBatch(result.projects,result.selected,directory,result.refreshSummary)
+ })
+}
+
 async function main(args,replay){
  const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
   help:{type:'boolean',short:'h'},method:{type:'string',multiple:true},output:{type:'string'},
   batch:{type:'boolean'},'batch-dir':{type:'string'},'output-dir':{type:'string'},resume:{type:'boolean'},'retry-errors':{type:'boolean'},
-  only:{type:'string',multiple:true},'dry-run':{type:'boolean'}
+  only:{type:'string',multiple:true},selection:{type:'string'},'dry-run':{type:'boolean'},
+  'lock-timeout':{type:'string'}
  }})
  if(values.help){await print(usage);return 0}
  const selected=values.method?[...new Set(values.method)]:methods
  if(selected.some(method=>!methods.includes(method)))throw Error('Supported methods: '+methods.join(', '))
  const retryErrors=values['retry-errors']
  const dryRun=values['dry-run']
- if((values.only||dryRun)&&!retryErrors)throw Error('--only and --dry-run require --retry-errors.')
+ if((values.only||values.selection!==undefined||dryRun)&&!retryErrors)
+  throw Error('--only, --selection and --dry-run require --retry-errors.')
+ if(values.selection!==undefined&&values.only)throw Error('Use either --only or --selection.')
+ if(values['lock-timeout']!==undefined&&values['batch-dir']===undefined)
+  throw Error('--lock-timeout requires --batch-dir.')
  if(values.resume&&retryErrors)throw Error('Use either --resume or --retry-errors.')
  if(values['batch-dir']!==undefined){
   if(!values['batch-dir']||!values['output-dir']||values.batch||positionals.length||values.output!==undefined)
    throw Error('Provide --batch-dir and --output-dir for folder batch mode. See --help.')
-  const directory=path.resolve(values['output-dir'])
-  const input=await realpath(values['batch-dir'])
-  const output=await realpath(directory).catch(error=>{if(error.code!=='ENOENT')throw error;return directory})
-  if(path.relative(input,output)==='')throw Error('The output directory must be separate from the input directory.')
-  const jobs=await folderJobs(input,output)
-  if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
-  const result=await folderRun(directory,jobs,{appVersion,selected,methods,resume:values.resume,retryErrors,only:values.only,dryRun,explicitMethods:values.method!==undefined},
-   (job,chosen,output)=>processJob(job,chosen,output,replay))
-  if(dryRun){await print(jsonLine(result.preview));return 0}
-  if(values.resume)await print('Reused '+result.reused+' verified project report(s).\n',process.stderr)
-  if(retryErrors)await print('Retried '+result.retried+' failed project(s).\n',process.stderr)
-  return finishBatch(result.projects,result.selected,directory,result.refreshSummary)
+  return runFolder(values,selected,replay)
  }
  if(values.resume||retryErrors)throw Error('--resume and --retry-errors are only available with --batch-dir.')
  if(values.batch){

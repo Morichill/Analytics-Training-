@@ -6,6 +6,7 @@ const path=require('node:path')
 const fs=require('node:fs/promises')
 const SampleProject=require('../project')
 const ProjectReplay=require('../project-replay')
+const {withFolderLock}=require('../project-folder-state.cjs')
 
 const methods=['camera','xrd','rings','powder','pattern','spots','grains','blind','penta','gan','sic','tin','measure','petro','rbs','ion','transport','scan','lab']
 
@@ -233,6 +234,48 @@ async function retrySnapshot(directory){
  return snapshot
 }
 
+// Simulate process death after committing A but before publishing its new
+// report. Keep both the previous file and summary visible, as on disk.
+async function interruptSelection(sourceDir,input,output,prepared,first,second){
+ const transfer=path.resolve(sourceDir,'cli-interrupted-selection')
+ await fs.cp(input,path.join(transfer,'input'),{recursive:true})
+ const out=path.join(transfer,'output')
+ await fs.cp(output,out,{recursive:true})
+ const old=path.join(prepared,'output')
+ await fs.copyFile(path.join(old,'summary.json'),path.join(out,'summary.json'))
+ const plan=JSON.parse(await fs.readFile(path.join(out,'batch-state','plan.json'),'utf8'))
+ const position=plan.queue.findIndex(entry=>entry.source===first)
+ assert(position>=0)
+ const report=plan.queue[position].report
+ await fs.rename(path.join(out,report),path.join(out,'batch-state','job-'+(position+1)+'.retry-1','report.json'))
+ await fs.copyFile(path.join(old,report),path.join(out,report))
+ const list={format:'analytics-studio-retry-selection',version:1,methods:['camera'],sources:[first,second]}
+ await fs.writeFile(path.join(transfer,'retry.json'),JSON.stringify(list))
+}
+
+async function resumeSelection(run,sourceDir,destination,complete){
+ const transfer=path.resolve(sourceDir,'cli-interrupted-selection')
+ const restored=path.resolve(destination,'cli-recovered-selection')
+ await fs.cp(transfer,restored,{recursive:true})
+ const output=path.join(restored,'output')
+ const args=[...folderArgs(path.join(restored,'input'),output),'--retry-errors','--selection',path.join(restored,'retry.json')]
+ const snapshot=await retrySnapshot(output)
+ const preview=JSON.parse(run([...args,'--dry-run'],0))
+ assert.deepEqual(preview.totals,{total:3,retry:1,keep:2})
+ assert.equal(preview.projects.find(row=>row.source==='A/опыт.asproj').action,'keep')
+ assert.equal(preview.projects.find(row=>row.source==='B/опыт.asproj').action,'retry')
+ assert.deepEqual(await retrySnapshot(output),snapshot)
+ assert.equal(run(args,0),await fs.readFile(path.join(complete,'summary.json'),'utf8'))
+ await compareFolderReports(output,complete)
+ const slots=await fs.readdir(path.join(output,'batch-state'))
+ assert.equal(slots.filter(name=>name.endsWith('.retry-1')).length,2)
+ assert(!slots.some(name=>name.endsWith('.retry-2')))
+ const final=await retrySnapshot(output)
+ assert.equal(run(args,2),'') // No stale summary remains to justify the selection.
+ assert.deepEqual(await retrySnapshot(output),final)
+ console.log('Interrupted retry selection: both original paths accepted, one staged report restored, one retry, no extra generations.')
+}
+
 async function checkSelectiveRetry(run,sourceDir,destination){
  const prepared=path.resolve(sourceDir,'cli-selective-initial')
  const input=path.resolve(destination,'cli-selective-input')
@@ -271,8 +314,28 @@ async function checkSelectiveRetry(run,sourceDir,destination){
  for(const name of [control,'missing.asproj']){
   assert.equal(run([...selected,'--only',name],2),'')
  }
+ const selection=path.resolve(destination,'cli-selective-selection.json')
+ const fromFile=[...retry,'--selection',selection]
+ const bundle={format:'analytics-studio-retry-selection',version:1,methods:['camera'],sources:[first]}
+ const writeBundle=value=>fs.writeFile(selection,JSON.stringify(value))
+ await fs.writeFile(selection,'{invalid')
+ assert.equal(run(fromFile,2),'')
+ for(const invalid of [
+  {format:'other'},{version:2},{methods:['rings']},{sources:[]},{sources:[first,first]},
+  {sources:['../'+first]},{sources:['/'+first]},{sources:['C:/'+first]},
+  {sources:[first,control]},{sources:[first,'missing.asproj']}
+ ]){
+  await writeBundle({...bundle,...invalid})
+  assert.equal(run(fromFile,2),'')
+ }
+ await writeBundle({...bundle,sources:[first,second]})
+ assert.deepEqual(JSON.parse(run([...fromFile,'--dry-run'],0)).projects,both.projects)
+ await writeBundle(bundle)
+ assert.equal(run([...fromFile,'--only',first],2),'')
+ assert.equal(run([...args,'--selection',selection],2),'')
+ assert.deepEqual(JSON.parse(run([...fromFile,'--dry-run'],0)).projects,preview.projects)
  assert.deepEqual(await retrySnapshot(output),snapshot)
- const partial=JSON.parse(run(selected,2))
+ const partial=JSON.parse(run(fromFile,2))
  assert.deepEqual(partial.totals,{total:3,match:2,needs_review:0,error:1})
  assert.equal(partial.projects.find(row=>row.source===first).status,'match')
  assert.equal(partial.projects.find(row=>row.source===second).status,'error')
@@ -280,6 +343,7 @@ async function checkSelectiveRetry(run,sourceDir,destination){
  assert.equal((await fs.stat(untouched)).mtimeMs,before)
  assert.deepEqual(JSON.parse(await fs.readFile(summaryFile,'utf8')),partial)
  await fs.copyFile(path.join(input,control),path.join(input,second))
+ if(sourceDir===destination)await interruptSelection(sourceDir,input,output,prepared,first,second)
  const final=run(retry,0)
  assert.deepEqual(JSON.parse(final).totals,{total:3,match:3,needs_review:0,error:0})
  assert.equal(await fs.readFile(summaryFile,'utf8'),final)
@@ -290,8 +354,99 @@ async function checkSelectiveRetry(run,sourceDir,destination){
  assert.equal(run([...args,'--resume'],2),'')
  assert.equal(await fs.readFile(summaryFile,'utf8'),damaged)
  await fs.writeFile(summaryFile,final)
+ await resumeSelection(run,sourceDir,destination,output)
  if(sourceDir!==destination)await compareFolderReports(output,path.join(sourceDir,'cli-selective-output'))
+ console.log('Retry selection JSON matched --only, preserved the output on invalid selections and repaired one failed archive.')
  console.log('Selective retry: read-only preview, two failed namesakes, partial and full repair, and altered summary rejection passed.')
+}
+
+async function concurrentRetry(executable,args,onWait){
+ const call=invocation(executable,args)
+ const child=spawn(call.command,call.args,{env:call.env,stdio:['ignore','pipe','pipe'],timeout:120000})
+ let raw='',diagnostic=''
+ child.stdout.setEncoding('utf8').on('data',chunk=>{raw+=chunk})
+ child.stderr.setEncoding('utf8').on('data',chunk=>{
+  diagnostic+=chunk
+  if(diagnostic.includes('Waiting for another folder batch'))onWait()
+ })
+ const [code,signal]=await once(child,'close')
+ assert.equal(signal,null,diagnostic)
+ assert(raw,diagnostic||'Concurrent retry produced no summary')
+ const summary=JSON.parse(raw)
+ assert.equal(code,summary.exitCode,diagnostic)
+ return {raw,code,summary}
+}
+
+async function checkConcurrentRetries(executable,sourceDir,destination){
+ const run=launcher(executable)
+ const prepared=path.resolve(sourceDir,'cli-concurrent-initial')
+ const input=path.resolve(destination,'cli-concurrent-input')
+ const healthy='control.asproj'
+ const failures=Array.from({length:8},(_,index)=>'case-'+index+'.asproj')
+ if(sourceDir===destination){
+  const tree=path.join(prepared,'input')
+  await fs.mkdir(tree,{recursive:true})
+  const control=path.resolve(__dirname,'../docs/acceptance/0.70.0/reference-project.asproj')
+  await fs.copyFile(control,path.join(tree,healthy))
+  for(const name of failures)await fs.writeFile(path.join(tree,name),'invalid archive')
+  const raw=run([...folderArgs(tree,path.join(prepared,'output')),'--method','camera'],2)
+  assert.deepEqual(JSON.parse(raw).totals,{total:9,match:1,needs_review:0,error:8})
+ }
+ await fs.cp(path.join(prepared,'input'),input,{recursive:true})
+ for(const name of failures)await fs.copyFile(path.join(input,healthy),path.join(input,name))
+ for(const mode of ['all','disjoint']){
+  const output=path.resolve(destination,'cli-concurrent-'+mode)
+  await fs.cp(path.join(prepared,'output'),output,{recursive:true})
+  const stable=path.join(output,'reports','control.json')
+  const marker=new Date('2001-01-01T00:00:00Z')
+  await fs.utimes(stable,marker,marker)
+  const before=await fs.stat(stable)
+  const bytes=await fs.readFile(stable)
+  const args=folderArgs(input,output)
+  let pending
+  await withFolderLock(output,{timeout:30,onWait:async()=>{}},async()=>{
+   if(mode==='all'){
+    const busy=invocation(executable,[...args,'--retry-errors','--lock-timeout','0'])
+    const result=spawnSync(busy.command,busy.args,{env:busy.env,encoding:'utf8',timeout:30000})
+    assert.equal(result.status,2,result.stderr||String(result.error??''))
+    assert.equal(result.stdout,'')
+    assert.match(result.stderr,/busy/i)
+   }
+   const ready=[Promise.withResolvers(),Promise.withResolvers()]
+   pending=Promise.all(ready.map(({resolve},worker)=>{
+    const selected=mode==='all'?[]:failures.filter((_,index)=>index%2===worker)
+    return concurrentRetry(executable,[...args,'--retry-errors',...selected.flatMap(name=>['--only',name])],resolve)
+   }))
+   // Hold the real lock until both children confirm contention, regardless of startup speed.
+   await Promise.race([
+    Promise.all(ready.map(item=>item.promise)),
+    pending.then(()=>assert.fail('Retries finished before the folder lock was released'))
+   ])
+  })
+  const attempts=await pending
+  const final=await fs.readFile(path.join(output,'summary.json'),'utf8')
+  assert.deepEqual(attempts.map(result=>result.code).sort(),mode==='all'?[0,0]:[0,2])
+  for(const [worker,result] of attempts.entries()){
+   if(result.code===0)assert.equal(result.raw,final)
+   else{
+    assert.deepEqual(result.summary.totals,{total:9,match:5,needs_review:0,error:4})
+    assert.deepEqual(result.summary.projects.filter(row=>row.status==='error').map(row=>row.source),
+     failures.filter((_,index)=>index%2!==worker))
+   }
+  }
+  const summary=JSON.parse(final)
+  assert.deepEqual(summary.totals,{total:9,match:9,needs_review:0,error:0})
+  assert.deepEqual(summary.projects.map(row=>row.source),[...failures,healthy])
+  for(const row of summary.projects)assert.deepEqual(await fs.readFile(path.join(output,row.report)),bytes)
+  assert.equal((await fs.stat(stable)).mtimeMs,before.mtimeMs)
+  const state=path.join(output,'batch-state')
+  const retries=(await fs.readdir(state)).filter(name=>name.includes('.retry-')).sort()
+  assert.deepEqual(retries,failures.map((_,index)=>'job-'+(index+1)+'.retry-1'))
+  assert.equal(run([...args,'--resume'],0),final)
+  if(sourceDir!==destination)await compareFolderReports(output,path.join(sourceDir,'cli-concurrent-'+mode))
+ }
+ console.log('Waiting for another folder batch was observed in both workers. Zero-timeout retry returned busy.')
+ console.log('Concurrent full and disjoint retries each repaired eight archives once, retained the successful control and passed resume.')
 }
 
 async function checkInterruptedFolder(executable,root){
@@ -343,6 +498,7 @@ async function checkInterruptedFolder(executable,root){
  console.log('Folder restart skipped committed reports, recovered staged output, and rejected changed inputs and filters.')
  await checkErrorRetry(run,input,resumed,path.join(root,'cli-folder-retry'))
  await checkSelectiveRetry(run,root,root)
+ await checkConcurrentRetries(executable,root,root)
 }
 
 async function checkPackagedReplay(executable,root){
@@ -423,7 +579,8 @@ async function checkTransferredReplay(executable,archive,mixedArchive,destinatio
  const retried=await checkErrorRetry(run,restartInput,resumed,path.join(destination,'cli-folder-retry'))
  await compareFolderReports(retried,path.join(sourceDir,'cli-folder-retry','output'))
  await checkSelectiveRetry(run,sourceDir,destination)
+ await checkConcurrentRetries(executable,sourceDir,destination)
  console.log('Linux ARM64 error-only retry matched the Windows x64 summary and every report byte for byte.')
 }
 
-module.exports={checkPackagedReplay,checkTransferredReplay}
+module.exports={checkPackagedReplay,checkTransferredReplay,launcher}

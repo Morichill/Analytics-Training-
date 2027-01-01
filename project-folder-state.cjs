@@ -1,4 +1,8 @@
 const {createHash}=require('node:crypto')
+const {createServer}=require('node:net')
+const {once}=require('node:events')
+const {setTimeout:delay}=require('node:timers/promises')
+const {summary:batchSummary}=require('./batch-summary')
 const {createReadStream}=require('node:fs')
 const {lstat,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,writeFile}=require('node:fs/promises')
 const path=require('node:path')
@@ -54,11 +58,37 @@ async function reportDirectory(root,report,create){
  return directory
 }
 
-function batchSummary(projects,methods,appVersion){
- const totals={total:projects.length,match:0,needs_review:0,error:0}
- for(const project of projects)totals[project.status]++
- const exitCode=totals.error?2:totals.needs_review?1:0
- return {format:'analytics-studio-cli-batch-summary',version:1,appVersion,methods,totals,exitCode,projects}
+// Kernel-owned IPC names disappear when the owning process exits, including on an
+// interrupted batch. There is no lock file to copy, reclaim or remove on dry runs.
+async function withFolderLock(directory,{timeout=600,onWait},operation){
+ const absolute=path.resolve(directory)
+ let root=await optional(()=>realpath(absolute))
+ if(!root)root=path.join(await realpath(path.dirname(absolute)),path.basename(absolute))
+ const key=process.platform==='win32'?root.toLowerCase():root
+ const id=createHash('sha256').update(key).digest('hex')
+ const endpoint=process.platform==='win32'?'\\\\.\\pipe\\analytics-batch-'+id:'\0analytics-batch-'+id
+ const deadline=performance.now()+timeout*1000
+ let waited=false
+ for(;;){
+  const guard=createServer(client=>client.destroy())
+  try{
+   guard.listen({path:endpoint,exclusive:true})
+   await once(guard,'listening')
+  }catch(error){
+   if(error.code!=='EADDRINUSE')throw error
+   const remaining=deadline-performance.now()
+   if(remaining<=0)throw Error('Output directory is busy. Another folder batch is active: '+root)
+   if(!waited&&onWait)await onWait()
+   waited=true
+   await delay(Math.min(remaining,150))
+   continue
+  }
+  try{
+   return await operation(root)
+  }finally{
+   await new Promise(resolve=>guard.close(resolve))
+  }
+ }
 }
 
 async function generations(state,count){
@@ -87,8 +117,8 @@ async function readReceipt(job,slot){
  return receipt
 }
 
-async function validateReport(job,filename,receipt,methods){
- const body=await readJson(filename)
+function validateReport(job,bytes,receipt,methods){
+ const body=JSON.parse(bytes.toString('utf8'))
  const {row}=receipt
  const valid=row.status==='error'
   ?body.format==='analytics-studio-cli-project-failure'&&body.source===job.source&&
@@ -99,30 +129,33 @@ async function validateReport(job,filename,receipt,methods){
  if(!valid)throw Error('Checkpoint status does not match report: '+job.source)
 }
 
+async function checkedReport(filename){
+ const entry=await optional(()=>lstat(filename))
+ if(!entry)return
+ if(!entry.isFile())throw Error('Not a regular report file: '+filename)
+ const bytes=await readFile(filename)
+ return {bytes,digest:createHash('sha256').update(bytes).digest('hex')}
+}
+
 async function inspect(job,slot,root,retryErrors,methods){
  const receipt=await readReceipt(job,slot)
  if(!(retryErrors&&receipt.row.status==='error')&&!equal(receipt.input,await inputFingerprint(job.input)))
   throw Error('Archive changed since its checkpoint: '+job.source)
  const visible=await reportDirectory(root,job.report,false)
- const output=path.join(root,job.report)
- const saved=path.join(slot,'report.json')
- let filename=output
- if(!visible||await reportHash(output)!==receipt.reportHash){
-  const staged=await reportHash(saved)
-  const current=await reportHash(output)
-  if(current!==receipt.reportHash){
-   if(staged!==receipt.reportHash||(current!==undefined&&current!==receipt.previousHash))
-    throw Error('Checkpoint report is missing or changed: '+job.report)
-   filename=saved
-  }
- }
- await validateReport(job,filename,receipt,methods)
- return receipt
+ const output=visible?await checkedReport(path.join(root,job.report)):undefined
+ const pending=output?.digest!==receipt.reportHash
+ if(pending&&output&&output.digest!==receipt.previousHash)
+  throw Error('Checkpoint report is missing or changed: '+job.report)
+ const report=pending?await checkedReport(path.join(slot,'report.json')):output
+ if(report?.digest!==receipt.reportHash)throw Error('Checkpoint report is missing or changed: '+job.report)
+ validateReport(job,report.bytes,receipt,methods)
+ return {receipt,pending}
 }
 
 async function verifySummary(root,entries,methods,versions){
  const file=path.join(root,'summary.json')
- if(!await optional(()=>lstat(file)))return
+ const recovered=new Set()
+ if(!await optional(()=>lstat(file)))return recovered
  const summary=await readJson(file)
  const rows=summary.projects
  const invalid=()=>Error('Existing batch summary differs from its checkpoints.')
@@ -138,8 +171,12 @@ async function verifySummary(root,entries,methods,versions){
    if(equal(saved.row,rows[i])){found=true;break}
   }
   if(!found)throw invalid()
+  // Only a proven, older error in the still-visible summary permits reuse
+  // of a selected path whose new checkpoint already succeeded.
+  if(receipt.row.status!=='error')recovered.add(job.source)
  }
  if(!equal(summary,batchSummary(rows,methods,summary.appVersion)))throw invalid()
+ return recovered
 }
 
 async function publish(job,slot,root,receipt){
@@ -155,7 +192,7 @@ async function publish(job,slot,root,receipt){
  catch(error){if(await reportHash(output)!==receipt.reportHash)throw error}
 }
 
-async function calculate(job,slot,state,root,methods,makeReport,previousHash){
+async function calculate(job,slot,state,makeReport,previousHash){
  const work=await mkdtemp(path.join(state,'work-'))
  try{
   const input=await inputFingerprint(job.input)
@@ -165,14 +202,9 @@ async function calculate(job,slot,state,root,methods,makeReport,previousHash){
    throw Error('Archive changed during recalculation: '+job.source)
   const receipt={input,row,reportHash:await hash(staged),previousHash}
   await writeFile(path.join(work,'receipt.json'),JSON.stringify(receipt)+'\n',{flag:'wx'})
-  try{
-   // A nonempty directory is a write-once checkpoint, even if two resumes overlap.
-   await rename(work,slot)
-   return receipt
-  }catch(error){
-   if(!await optional(()=>lstat(slot)))throw error
-   return inspect(job,slot,root,false,methods)
-  }
+  // The committed slot remains recoverable if publication is interrupted.
+  await rename(work,slot)
+  return receipt
  }finally{await rm(work,{recursive:true,force:true})}
 }
 
@@ -183,7 +215,7 @@ async function folderRun(directory,jobs,{appVersion,selected,methods,resume,retr
  const planPath=path.join(state,'plan.json')
  const queue=jobs.map(({source,report})=>({source,report}))
  const plan={format:'analytics-studio-folder-batch',version:1,appVersion,methods:selected,queue}
- const versions=['0.74.1','0.75.0',appVersion]
+ const versions=['0.74.1','0.75.0','0.76.0',appVersion]
  if(resume||retryErrors){
   await verifyDirectory(state)
   const saved=await readJson(planPath)
@@ -208,14 +240,17 @@ async function folderRun(directory,jobs,{appVersion,selected,methods,resume,retr
   const base=path.join(state,'job-'+(index+1))
   const history=histories[index]
   const checkpoint=history.at(-1)??{slot:base,index:0}
-  const receipt=history.length?await inspect(job,checkpoint.slot,root,retryErrors,plan.methods):undefined
+  const {receipt,pending}=history.length?await inspect(job,checkpoint.slot,root,retryErrors,plan.methods):{}
   if(retryErrors&&!receipt)throw Error('Resume the incomplete batch before retrying errors.')
   const retry=retryErrors&&receipt.row.status==='error'&&(!requested.size||requested.has(job.source))
   if(retry)missing.delete(job.source)
-  entries.push({base,...checkpoint,job,receipt,history,retry})
+  entries.push({base,...checkpoint,job,receipt,history,retry,pending})
+ }
+ if(resume||retryErrors){
+  const recovered=await verifySummary(root,entries,plan.methods,versions)
+  for(const source of recovered)missing.delete(source)
  }
  if(missing.size)throw Error('Expected failed archive paths from summary.json: '+[...missing].join(', '))
- if(resume||retryErrors)await verifySummary(root,entries,plan.methods,versions)
  if(dryRun){
   const projects=entries.map(({job,receipt,retry,index})=>({
    source:job.source,report:job.report,status:receipt.row.status,action:retry?'retry':'keep',
@@ -227,24 +262,26 @@ async function folderRun(directory,jobs,{appVersion,selected,methods,resume,retr
  }
  const projects=[]
  let reused=0,retried=0
- for(const {base,slot,index,job,receipt,retry} of entries){
+ for(const {base,slot,index,job,receipt,retry,pending} of entries){
   const run=(entry,file)=>makeReport(entry,plan.methods,file)
+  if(pending)await publish(job,slot,root,receipt)
   if(retry){
-   await publish(job,slot,root,receipt)
    const next=base+'.retry-'+(index+1)
-   const replacement=await calculate(job,next,state,root,plan.methods,run,receipt.reportHash)
+   const replacement=await calculate(job,next,state,run,receipt.reportHash)
    await publish(job,next,root,replacement)
    projects.push(replacement.row)
    retried++
+  }else if(receipt){
+   projects.push(receipt.row)
+   reused++
   }else{
-   const result=receipt??await calculate(job,slot,state,root,plan.methods,run)
+   const result=await calculate(job,slot,state,run)
    await publish(job,slot,root,result)
    projects.push(result.row)
-   if(receipt)reused++
   }
  }
  return {projects,selected:plan.methods,reused,retried,refreshSummary:
   plan.appVersion!==appVersion||retried>0||entries.some(entry=>entry.index>0)}
 }
 
-module.exports={folderRun,batchSummary}
+module.exports={folderRun,withFolderLock}
