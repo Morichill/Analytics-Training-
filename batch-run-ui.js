@@ -11,6 +11,9 @@ const batchRunPanel=(()=>{
  const failures={
   'summary-mismatch':'Выберите папку отчётов с открытой сводкой. Если её уже обновили, откройте новый summary.json.|Choose the report folder for the open summary. If it changed, open the latest summary.json.|请选择与当前汇总对应的报告目录。若已更新，请打开最新的 summary.json。',
   'preview-changed':'После предпросмотра изменился архив или очередь. Проверьте файлы и обновите предпросмотр.|An archive or the queue changed. Check the files and preview again.|文件或队列在预览后发生变化。请检查文件并重新预览。',
+  'no-continuation':'В этой папке нет сохранённого пересчёта.|No saved run in this folder.|此目录没有已保存的重算。',
+  'resume-required':'В папке уже есть сохранённый пересчёт. Закройте окно и выберите «Возобновить пересчёт».|This folder already has a saved run. Close this dialog and choose Resume retry.|此目录已有保存的重算。请关闭对话框并选择继续重算。',
+  'stopped-before-start':'Остановлено до получения доступа к папке. Проверьте предпросмотр перед новым запуском.|Stopped before accessing the folder. Preview again before starting.|尚未访问目录，任务已停止。请重新预览后再启动。',
   'worker-exited':'Пересчёт прерван. Проверьте папку отчётов и постройте предпросмотр заново.|The run stopped. Check the report folder and preview again.|重算已中断。请检查报告目录并重新预览。'
  }
  const resultLabels={
@@ -23,6 +26,7 @@ const batchRunPanel=(()=>{
  function mount(host,summary,selection,onResult){
   if(!api)return
   host.innerHTML=`<button class="primary" id="batchRunOpen" disabled>${t(buttonText)}</button>
+   <button id="batchRunResumeOpen">${t('Возобновить пересчёт|Resume retry|继续重算')}</button>
    <dialog id="batchRunDialog" aria-labelledby="batchRunTitle">
     <h2 id="batchRunTitle">${t('Выборочный пересчёт|Retry selected archives|重算所选文件')}</h2>
     <p id="batchRunSelection"></p>
@@ -45,15 +49,18 @@ const batchRunPanel=(()=>{
     </div>
     <div class="bq-run-actions">
      <button id="batchRunClose">${t('Закрыть|Close|关闭')}</button>
+     <button id="batchRunStop" hidden>${t('Остановить после архива|Stop after current archive|完成当前文件后停止')}</button>
      <button id="batchRunPreview">${t('Предпросмотр|Preview|预览')}</button>
      <button class="primary" id="batchRunStart">${t('Пересчитать|Retry now|开始重算')}</button>
     </div>
    </dialog>`
   const get=id=>host.querySelector('#batchRun'+id)
   const modal=get('Dialog'),open=get('Open'),plan=get('Plan'),items=get('Items'),bar=get('Bar')
-  const previewButton=get('Preview'),start=get('Start'),close=get('Close')
+  const previewButton=get('Preview'),start=get('Start'),close=get('Close'),stop=get('Stop')
+  const resumeOpen=get('ResumeOpen')
   const rows=new Map()
-  let approved=false,busy=false,pending,unsubscribe,lastPhase
+  let approved=false,busy=false,executing=false,stopping=false,resuming=false
+  let pending,unsubscribe,lastPhase
 
   function update(){
    for(const kind of ['Input','Output']){
@@ -63,6 +70,8 @@ const batchRunPanel=(()=>{
    close.disabled=busy
    previewButton.disabled=busy||!paths.Input||!paths.Output
    start.disabled=busy||!approved
+   stop.hidden=!executing
+   stop.disabled=stopping
   }
   function clearPlan(){
    approved=false
@@ -84,9 +93,11 @@ const batchRunPanel=(()=>{
   }
   function renderProgress(event){
    get('Progress').hidden=false
-   if(lastPhase!==event.phase){
-    get('Phase').textContent=t(phaseLabels[event.phase])
-    lastPhase=event.phase
+   const label=stopping&&event.phase!=='saving'?
+    'Остановка после текущего архива|Stopping after the current archive|当前文件处理完成后停止':phaseLabels[event.phase]
+   if(lastPhase!==label){
+    get('Phase').textContent=t(label)
+    lastPhase=label
    }
    if(event.total>0){
     bar.max=event.total
@@ -107,6 +118,11 @@ const batchRunPanel=(()=>{
   function renderPreview(preview){
    const {retry,keep}=preview.totals
    get('Totals').textContent=t('К пересчёту|To retry|待重算')+' '+retry+' · '+t('Сохранить|Keep|保留')+' '+keep
+   if(preview.continuation){
+    const {sources,completed}=preview.continuation
+    pending=sources
+    get('Selection').textContent=t('Уже обработано|Already processed|已处理')+' '+completed+' / '+sources.length
+   }
    const chosen=new Set(pending)
    for(const project of preview.projects){
     if(!chosen.has(project.source))continue
@@ -142,9 +158,14 @@ const batchRunPanel=(()=>{
     clearPlan()
    }
   )
-  open.onclick=()=>{
-   pending=[...selection]
-   get('Selection').textContent=t('Выбрано архивов|Selected archives|已选文件')+' '+pending.length
+  function showDialog(resume){
+   resuming=resume
+   pending=resume?[]:[...selection]
+   get('Title').textContent=resume?t('Возобновление пересчёта|Resume a saved retry|继续已保存的重算'):
+    t('Выборочный пересчёт|Retry selected archives|重算所选文件')
+   start.textContent=resume?t('Возобновить|Resume|继续'):t('Пересчитать|Retry now|开始重算')
+   get('Selection').textContent=resume?t('Предпросмотр покажет, какие архивы остались в сохранённой очереди.|Preview shows the remaining archives in the saved run.|预览将显示保存队列中尚未处理的文件。'):
+    t('Выбрано архивов|Selected archives|已选文件')+' '+pending.length
    clearPlan()
    update()
    unsubscribe=api.onProgress(renderProgress)
@@ -152,12 +173,14 @@ const batchRunPanel=(()=>{
    const target=paths.Input&&paths.Output?previewButton:get(!paths.Input?'Input':'Output')
    target.focus()
   }
+  open.onclick=()=>showDialog(false)
+  resumeOpen.onclick=()=>showDialog(true)
   close.onclick=()=>modal.close()
   modal.oncancel=event=>{if(busy)event.preventDefault()}
   modal.onclose=()=>{
    unsubscribe?.()
    unsubscribe=undefined
-   if(open.isConnected)open.focus()
+   if(open.isConnected)(resuming?resumeOpen:open).focus()
   }
   previewButton.onclick=async()=>{
    clearPlan()
@@ -165,17 +188,31 @@ const batchRunPanel=(()=>{
     const canonical=BatchSummary.summary(summary.projects,summary.methods,summary.appVersion)
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical)))
     const summaryHash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
-    return api.preview({methods:summary.methods,sources:pending,summaryHash})
+    return api.preview({methods:summary.methods,sources:pending,summaryHash,resume:resuming})
    },({preview})=>renderPreview(preview))
    if(approved)start.focus()
   }
-  start.onclick=()=>{
+  start.onclick=async()=>{
    approved=false
+   executing=true
+   stopping=false
    renderProgress({phase:'checking'})
-   operation(()=>api.start(),({result})=>{
+   const operationDone=operation(()=>api.start(),({result})=>{
     modal.close()
-    onResult(BatchSummary.parse(JSON.stringify(result.summary)))
+    onResult(BatchSummary.parse(JSON.stringify(result.summary)),result)
    })
+   stop.focus()
+   await operationDone
+   executing=false
+   stopping=false
+   update()
+  }
+  stop.onclick=async()=>{
+   stopping=true
+   update()
+   get('Phase').textContent=t('Остановка после текущего архива|Stopping after the current archive|当前文件处理完成后停止')
+   try{await api.stop()}
+   catch(error){showFailure({message:error.message})}
   }
   return count=>{open.disabled=!count}
  }

@@ -81,13 +81,15 @@ async function checkFolder(page,app,sourceDir,dest){
  const unchanged=old.projects.filter(row=>row.source!==selected)
  const stamps=await Promise.all(unchanged.map(row=>fs.stat(path.join(output,row.report))))
  await fs.copyFile(path.join(input,reference),path.join(input,selected))
- const titles=new Set()
+ const titles=new Set(),resumeLabels=new Set(),stopLabels=new Set()
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1.5))
  try{
   for(const index of [0,1,2]){
    await page.selectOption('#lang',{index})
    await openQueue(page,output,selected)
    titles.add(await page.locator('#batchRunTitle').textContent())
+   resumeLabels.add(await page.locator('#batchRunResumeOpen').textContent())
+   stopLabels.add(await page.locator('#batchRunStop').textContent())
    assert(await page.locator('#batchRunDialog').evaluate(node=>{
     const rect=node.getBoundingClientRect()
     return rect.left>=0&&rect.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1
@@ -100,6 +102,8 @@ async function checkFolder(page,app,sourceDir,dest){
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1))
  }
  assert.equal(titles.size,3)
+ assert.equal(resumeLabels.size,3)
+ assert.equal(stopLabels.size,3)
  await page.selectOption('#lang',{index:1})
  await openQueue(page,output,selected)
  const unrelated=path.resolve(dest,'gui-retry-unrelated')
@@ -166,10 +170,161 @@ async function checkImageReplay(page,app,sourceDir,dest){
  await page.locator('#batchClose').press('Enter')
 }
 
+async function setupPauseFixture(page,app,root){
+ const input=path.resolve(root,'gui-paused-input'),output=path.resolve(root,'gui-paused-output')
+ const control=path.resolve(__dirname,'../docs/acceptance/0.71.1/rings-rbs.asproj')
+ const sources=['A/кольца.asproj','B/кольца.asproj','контроль.asproj']
+ for(const source of sources){
+  const filename=path.join(input,source)
+  await fs.mkdir(path.dirname(filename),{recursive:true})
+  if(source===sources[2])await fs.copyFile(control,filename)
+  else await fs.writeFile(filename,'invalid')
+ }
+ const run=launcher(await app.evaluate(()=>process.execPath))
+ run(['--batch-dir',input,'--output-dir',output,'--method','rings'],2)
+ for(const source of sources.slice(0,2))await fs.copyFile(control,path.join(input,source))
+ const controlReport=path.join(output,'reports','контроль.json')
+ const before=await fs.readFile(controlReport)
+ const stamp=(await fs.stat(controlReport)).mtimeMs
+ await page.selectOption('#lang',{index:1})
+ await page.locator('#batchNav').press('Enter')
+ await page.locator('#batchSummaryFile').setInputFiles(path.join(output,'summary.json'))
+ await page.locator('#batchQueueSelectAll').waitFor()
+ await page.locator('#batchQueueSelectAll').check()
+ await page.locator('#batchRunOpen').press('Enter')
+ await chooseDirectories(page,app,input,output)
+ await page.locator('#batchRunPreview').press('Enter')
+ await page.locator('#batchRunStart:enabled').waitFor()
+ assert.match(await page.locator('#batchRunTotals').textContent(),/To retry 2/)
+ // Stop at the first archive's start. The image replay takes place in its
+ // own renderer, giving the worker time to receive the cooperative request.
+ await page.evaluate(source=>{
+  const cleanup=window.studioBatch.onProgress(event=>{
+   if(event.phase==='running'&&event.source===source&&event.completed===0){
+    cleanup()
+    document.querySelector('#batchRunStop').click()
+   }
+  })
+ },sources[0])
+ await page.locator('#batchRunStart').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#batchQueueResult')?.textContent||
+  document.querySelector('#batchRunError')?.textContent,null,{timeout:120000})
+ assert.equal(await page.locator('#batchRunError').textContent(),'')
+ assert.match(await page.locator('#batchQueueResult').textContent(),/Retry paused\. Processed 1 \/ 2/)
+ const summary=JSON.parse(await fs.readFile(path.join(output,'summary.json'),'utf8'))
+ assert.deepEqual(summary.totals,{total:3,match:2,needs_review:0,error:1})
+ assert.equal(summary.projects.find(row=>row.source===sources[0]).status,'match')
+ assert.equal(summary.projects.find(row=>row.source===sources[1]).status,'error')
+ const saved=JSON.parse(await fs.readFile(path.join(output,'batch-state','desktop-retry.json'),'utf8'))
+ assert.deepEqual(saved.archives,sources.slice(0,2).map(source=>({source,generation:0})))
+ const names=await fs.readdir(path.join(output,'batch-state'))
+ assert(names.includes('job-1.retry-1')&&!names.includes('job-2.retry-1'))
+ assert.deepEqual(await fs.readFile(controlReport),before)
+ assert.equal((await fs.stat(controlReport)).mtimeMs,stamp)
+ await page.screenshot({path:path.join(root,'gui-paused.png'),fullPage:true})
+ console.log('Desktop stop committed the current image archive and left the next archive pending.')
+}
+
+async function checkPauseAndResume(page,app,sourceDir,dest){
+ const native=path.resolve(sourceDir)===path.resolve(dest)
+ if(native)await setupPauseFixture(page,app,dest)
+ const input=path.resolve(dest,'gui-resumed-input'),output=path.resolve(dest,'gui-resumed-output')
+ await fs.cp(path.join(sourceDir,'gui-paused-input'),input,{recursive:true})
+ await fs.cp(path.join(sourceDir,'gui-paused-output'),output,{recursive:true})
+ const summaryFile=path.join(output,'summary.json')
+ const kept=['reports/A/кольца.json','reports/контроль.json'].map(name=>path.join(output,name))
+ const bytes=await Promise.all(kept.map(file=>fs.readFile(file)))
+ const stamps=await Promise.all(kept.map(async file=>(await fs.stat(file)).mtimeMs))
+ const before=await snapshot(output)
+
+ await page.reload()
+ await page.selectOption('#lang',{index:1})
+ await page.locator('#batchNav').press('Enter')
+ await page.locator('#batchSummaryFile').setInputFiles(summaryFile)
+ // Resume obtains the original selection from the portable batch-state.
+ await page.locator('#batchRunResumeOpen').press('Enter')
+ await chooseDirectories(page,app,input,output)
+ await page.locator('#batchRunPreview').press('Enter')
+ await page.locator('#batchRunStart:enabled').waitFor()
+ assert.match(await page.locator('#batchRunSelection').textContent(),/Already processed 1 \/ 2/)
+ assert.match(await page.locator('#batchRunTotals').textContent(),/To retry 1/)
+ assert.deepEqual(await page.locator('#batchRunItems li strong').allTextContents(),['Reuse completed','Retry'])
+ assert.deepEqual(await snapshot(output),before)
+ await page.evaluate(()=>{
+  window.studioTestProgress=[]
+  window.studioTestUnsubscribe=window.studioBatch.onProgress(event=>window.studioTestProgress.push(event))
+ })
+ await page.locator('#batchRunStart').press('Enter')
+ await page.waitForFunction(()=>document.querySelector('#batchQueueResult')?.textContent||
+  document.querySelector('#batchRunError')?.textContent,null,{timeout:120000})
+ assert.equal(await page.locator('#batchRunError').textContent(),'')
+ assert.match(await page.locator('#batchQueueResult').textContent(),/Retry finished/)
+ const progress=await page.evaluate(()=>{
+  window.studioTestUnsubscribe()
+  return window.studioTestProgress
+ })
+ assert.deepEqual(progress.filter(event=>event.phase==='running'&&event.source).map(({source,completed,total})=>[source,completed,total]),[
+  ['B/кольца.asproj',1,2],['B/кольца.asproj',2,2]
+ ])
+ const summary=JSON.parse(await fs.readFile(summaryFile,'utf8'))
+ assert.deepEqual(summary.totals,{total:3,match:3,needs_review:0,error:0})
+ for(const [index,file] of kept.entries()){
+  assert.deepEqual(await fs.readFile(file),bytes[index])
+  assert.equal((await fs.stat(file)).mtimeMs,stamps[index])
+ }
+ await assert.rejects(fs.stat(path.join(output,'batch-state','desktop-retry.json')),error=>error.code==='ENOENT')
+ assert(!(await fs.readdir(path.join(output,'batch-state'))).some(name=>name.endsWith('.retry-2')))
+ if(!native)assert.deepEqual(await snapshot(output),await snapshot(path.join(sourceDir,'gui-resumed-output')))
+ const target=await app.evaluate(()=>process.platform+' '+process.arch)
+ console.log(native?'Desktop resume preserved both completed reports and computed only the remaining archive.':
+  'Desktop queue resume matched every report and summary byte for byte after transfer to '+target+'.')
+ await page.locator('#batchClose').press('Enter')
+}
+
+async function checkPausedFailure(app,root){
+ const {createHash}=require('node:crypto')
+ const {retrySelection}=require('../project-cli.cjs')
+ const input=path.resolve(root,'gui-paused-failure-input'),output=path.resolve(root,'gui-paused-failure-output')
+ const first='A.asproj',second='B.asproj'
+ await fs.mkdir(input,{recursive:true})
+ for(const source of [first,second])await fs.writeFile(path.join(input,source),'invalid')
+ const run=launcher(await app.evaluate(()=>process.execPath))
+ const summary=JSON.parse(run(['--batch-dir',input,'--output-dir',output,'--method','camera'],2))
+ const known=path.resolve(__dirname,'../docs/acceptance/0.70.0/reference-project.asproj')
+ await fs.copyFile(known,path.join(input,second))
+ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
+ const parameters={input,output,request:{methods:['camera'],sources:[first,second]},summaryHash:hash(summary)}
+ const {token}=await retrySelection(parameters,()=>{})
+ let stop=false
+ const paused=await retrySelection({...parameters,token},event=>{
+  if(event.phase==='running'&&event.source===first&&event.status==='error')stop=true
+ },()=>stop)
+ assert(paused.paused)
+ assert.equal(paused.completed,1)
+ assert.equal(paused.summary.projects[0].status,'error')
+ const resumed={input,output,summaryHash:hash(paused.summary),resume:true}
+ const before=await snapshot(output)
+ await assert.rejects(retrySelection({...parameters,summaryHash:resumed.summaryHash},()=>{}),{code:'resume-required'})
+ // Even with a repaired input, a completed failed attempt belongs to the old
+ // run. The user can retry it separately once the saved selection finishes.
+ await fs.copyFile(known,path.join(input,first))
+ const {preview,token:resumeToken}=await retrySelection(resumed,()=>{})
+ assert.deepEqual(preview.projects.map(row=>row.action),['keep','retry'])
+ assert.deepEqual(await snapshot(output),before)
+ const final=await retrySelection({...resumed,token:resumeToken},()=>{})
+ assert.equal(final.paused,false)
+ assert.equal(final.completed,2)
+ assert.deepEqual(final.summary.projects.map(row=>row.status),['error','match'])
+ assert(!(await fs.readdir(path.join(output,'batch-state'))).includes('job-1.retry-2'))
+ console.log('Resume skipped a completed error attempt, preserving its diagnostic and generation.')
+}
+
 module.exports=async function checkDesktopBatch(page,app,sourceDir,destination){
  try{
   await checkFolder(page,app,sourceDir,destination)
   await checkImageReplay(page,app,sourceDir,destination)
+  await checkPauseAndResume(page,app,sourceDir,destination)
+  await checkPausedFailure(app,destination)
  }finally{
   await app.evaluate(({dialog})=>{
    if(globalThis.originalBatchDialog)dialog.showOpenDialog=globalThis.originalBatchDialog

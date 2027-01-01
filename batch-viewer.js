@@ -114,7 +114,10 @@ const batchViewerUI=(()=>{
    node(right,'p',t('Найдите проекты с ошибками и сохраните список для повтора. Откройте новую сводку для сравнения статусов.|Find failures and save a retry list. Compare statuses with a later run.|查找失败的项目并保存重试列表。打开后续汇总，比较状态变化。'))
    return
   }
-  if(finished)$('#batchQueueResult').textContent=t('Пересчёт завершён. Открыта обновлённая сводка.|Retry finished. The updated summary is open.|重算已完成，已打开更新后的汇总。')
+  if(finished)$('#batchQueueResult').textContent=finished.paused?
+   t('Пересчёт остановлен. Обработано|Retry paused. Processed|重算已暂停，已处理')+' '+finished.completed+' / '+finished.total+' · '+
+   t('Продолжите кнопкой «Возобновить пересчёт».|Choose Resume retry to continue.|选择继续重算以恢复任务。'):
+   t('Пересчёт завершён. Открыта обновлённая сводка.|Retry finished. The updated summary is open.|重算已完成，已打开更新后的汇总。')
   for(const key of ['total','error','needs_review','match']){
    const label=key==='total'?'Всего архивов|Archives|文件总数':statuses[key]
    const counter=node($('#batchStats'),'button',t(label))
@@ -162,7 +165,7 @@ const batchViewerUI=(()=>{
    <p class="muted">${desktop?t('Исправьте архивы перед предпросмотром.|Repair the archives before previewing.|请先修复项目文件，再预览。'):current.folder?t('Исправьте архивы и проверьте список через CLI.|Repair the archives and preview the list in the CLI.|修复文件并在命令行中预览列表。'):t('Выбор для повтора доступен в режиме --batch-dir.|Retry selection requires --batch-dir mode.|仅 --batch-dir 模式支持重试列表。')}</p>
    ${current.folder&&!desktop?'<code>--retry-errors --selection retry-selection.json --dry-run</code>':''}
    <div id="batchDetails"></div>`
-  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),current,selected,summary=>setSummary(summary,current,true)):null
+  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),current,selected,(summary,result)=>setSummary(summary,current,result)):null
   const search=$('#batchQueueSearch'),byStatus=$('#batchQueueStatus'),byChange=$('#batchQueueTransition')
   const rows=$('#batchQueueRows'),selectAll=$('#batchQueueSelectAll'),download=$('#batchQueueDownload')
   const csv=$('#batchQueueCsv')

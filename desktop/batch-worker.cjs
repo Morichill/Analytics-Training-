@@ -1,5 +1,7 @@
 const {retrySelection}=require('./lab/project-cli.cjs')
 const port=process.parentPort
+let stopped=false
+port.on('message',event=>{if(event.data?.stop===true)stopped=true})
 port.once('message',async event=>{
  try{
   let phase,lastTime=0
@@ -10,7 +12,7 @@ port.once('message',async event=>{
    lastTime=now
    port.postMessage({progress})
   }
-  port.postMessage({result:await retrySelection(event.data,onProgress)})
+  port.postMessage({result:await retrySelection(event.data,onProgress,()=>stopped)})
  }catch(error){
   port.postMessage({failure:{code:error.code||'batch-error',message:error.message}})
  }
