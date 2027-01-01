@@ -493,5 +493,34 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53157305545/artifacts/18407879753",
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0771"
     ]
+  },
+  {
+    "release": "v0.78.0",
+    "steps": [
+      "REPORT-03.02",
+      "REPORT-08.16",
+      "REPORT-08.23",
+      "REPORT-08.26",
+      "REPORT-08.27",
+      "REPORT-08.29",
+      "REPORT-08.31",
+      "REPORT-08.32",
+      "REPORT-08.33",
+      "REPORT-08.35",
+      "REPORT-08.41",
+      "REPORT-08.42",
+      "REPORT-08.43",
+      "REPORT-08.44",
+      "REPORT-08.46",
+      "REPORT-08.47"
+    ],
+    "findings": "В предыдущем выпуске выборку ошибок передавали в CLI как файл JSON. В v0.78.0 настольное окно выбирает папки, проверяет очередь без записи и запускает повтор с индикатором прогресса. На Windows и Linux x64 и ARM64 тесты подтвердили проверку двух папок, отказ после изменения архива между предпросмотром и запуском, сохранение невыбранных отчётов и совпадение экспериментальных карточек колец TEM. На Windows x64 и Linux ARM64 совпали все байты перенесённой очереди, сводки и отчётов. Проверены три языка, клавиатура и масштаб 150%. На локальном Windows x64 восстановлена перенесённая прерванная очередь v0.77.0.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53174977273",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53174977273/job/164667988743",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53174977273/artifacts/18416187045",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53174977273/artifacts/18415104155",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0780"
+    ]
   }
 ]
