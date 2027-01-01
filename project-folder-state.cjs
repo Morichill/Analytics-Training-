@@ -138,9 +138,9 @@ async function checkedReport(filename){
  return {bytes,digest:createHash('sha256').update(bytes).digest('hex')}
 }
 
-async function inspect(job,slot,root,retryErrors,methods){
+async function inspect(job,slot,root,retryErrors,methods,verifyInput=true){
  const receipt=await readReceipt(job,slot)
- if(!(retryErrors&&receipt.row.status==='error')&&!equal(receipt.input,await inputFingerprint(job.input)))
+ if(verifyInput&&!(retryErrors&&receipt.row.status==='error')&&!equal(receipt.input,await inputFingerprint(job.input)))
   throw Error('Archive changed since its checkpoint: '+job.source)
  const visible=await reportDirectory(root,job.report,false)
  const output=visible?await checkedReport(path.join(root,job.report)):undefined
@@ -211,6 +211,8 @@ async function calculate(job,slot,state,makeReport,previousHash,approvedInput){
 }
 
 const continuationFormat='analytics-studio-desktop-retry'
+const continuationName='desktop-retry.json'
+const supportedVersions=appVersion=>['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0','0.79.1',appVersion]
 
 async function readContinuation(filename,methods,jobs){
  if(!await optional(()=>lstat(filename)))return
@@ -255,7 +257,7 @@ async function folderRun(directory,jobs,options,makeReport){
  const planPath=path.join(state,'plan.json')
  const queue=jobs.map(({source,report})=>({source,report}))
  const plan={format:'analytics-studio-folder-batch',version:1,appVersion,methods:selected,queue}
- const versions=['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0',appVersion]
+ const versions=supportedVersions(appVersion)
  if(resume||retryErrors){
   await verifyDirectory(state)
   const saved=await readJson(planPath)
@@ -272,7 +274,7 @@ async function folderRun(directory,jobs,options,makeReport){
   await rename(pending,planPath)
  }
 
- const continuationFile=path.join(state,'desktop-retry.json')
+ const continuationFile=path.join(state,continuationName)
  const savedRetry=approval?await readContinuation(continuationFile,plan.methods,jobs):undefined
  if(approval?.resume&&!savedRetry)
   throw continuationError('no-continuation','This report folder has no saved desktop retry.')
@@ -362,4 +364,39 @@ async function folderRun(directory,jobs,options,makeReport){
   plan.appVersion!==appVersion||retried>0||entries.some(entry=>entry.index>0)}
 }
 
-module.exports={folderRun,withFolderLock}
+// The input tree may be on another computer. Only report-side evidence is
+// used here. Confirming a resume separately verifies all input fingerprints.
+async function inspectContinuation(root,summary,appVersion){
+ if(!summary.folder)return
+ const state=path.join(root,'batch-state')
+ if(!await optional(()=>lstat(state)))return
+ await verifyDirectory(state)
+ const queue=summary.projects.map(({source,report})=>({source,report}))
+ const saved=await readContinuation(path.join(state,continuationName),summary.methods,queue)
+ if(!saved)return
+ const plan=await readJson(path.join(state,'plan.json'))
+ const versions=supportedVersions(appVersion)
+ if(!versions.includes(plan?.appVersion)||!equal(plan,{
+  format:'analytics-studio-folder-batch',version:1,appVersion:plan.appVersion,methods:summary.methods,queue
+ }))throw Error('The saved retry belongs to a different archive tree or version.')
+ const histories=await generations(state,queue.length)
+ const bySource=new Map(saved.archives.map(({source,generation})=>[source,generation]))
+ const entries=[]
+ let completed=0
+ for(const [index,job] of queue.entries()){
+  const history=histories[index]
+  const latest=history.at(-1)
+  if(!latest)throw Error('Missing checkpoint: '+job.source)
+  const {receipt}=await inspect(job,latest.slot,root,true,plan.methods,false)
+  const generation=bySource.get(job.source)
+  if(generation!==undefined){
+   if(generation>latest.index)throw Error('Missing checkpoint for saved retry: '+job.source)
+   if(generation<latest.index)completed++
+  }
+  entries.push({job,history,receipt})
+ }
+ await verifySummary(root,entries,plan.methods,versions)
+ return {completed,total:saved.archives.length,summary:batchSummary(entries.map(e=>e.receipt.row),plan.methods,summary.appVersion)}
+}
+
+module.exports={folderRun,withFolderLock,inspectContinuation}

@@ -9,7 +9,7 @@ const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
 const ProjectReplay=require('./project-replay')
-const {folderRun,withFolderLock}=require('./project-folder-state.cjs')
+const {folderRun,withFolderLock,inspectContinuation}=require('./project-folder-state.cjs')
 const {summary:batchSummary,parse:parseSummary,selection:validateSelection,parseSelection,limit}=require('./batch-summary')
 
 const manifest=path.join(__dirname,'desktop','package.json')
@@ -181,21 +181,32 @@ async function withFolder(inputDir,outputDir,lock,operation){
  })
 }
 
+async function readFolderSummary(directory){
+ const filename=path.join(directory,'summary.json')
+ try{
+  const info=await stat(filename)
+  if(!info.isFile()||info.size>limit)throw Error('Invalid summary')
+  return parseSummary(await readFile(filename,'utf8'))
+ }catch{
+  throw Object.assign(Error('Choose the output folder containing the open summary.json.'),{code:'summary-mismatch'})
+ }
+}
+
+async function restoreFolder({output,open}){
+ return withFolderLock(output,{timeout:0},async directory=>{
+  const summary=await readFolderSummary(directory)
+  const continuation=await inspectContinuation(directory,summary,appVersion)
+  return (open||continuation)?{summary,continuation}:null
+ })
+}
+
 // Desktop uses identical checkpoints, calculations and atomic summary writes.
 async function retrySelection({input,output,request,summaryHash,token,resume},onProgress,shouldStop){
  const selected=resume?undefined:validateSelection(request.methods,request.sources)
  return withFolder(input,output,{
   timeout:600,onWait:()=>onProgress({phase:'waiting'}),shouldStop:token?shouldStop:undefined
  },async(directory,jobs)=>{
-  const filename=path.join(directory,'summary.json')
-  let summary
-  try{
-   const info=await stat(filename)
-   if(!info.isFile()||info.size>limit)throw Error('Invalid summary')
-   summary=parseSummary(await readFile(filename,'utf8'))
-  }catch{
-   throw Object.assign(Error('Choose the output folder containing the open summary.json.'),{code:'summary-mismatch'})
-  }
+  const summary=await readFolderSummary(directory)
   const normalized=batchSummary(summary.projects,summary.methods,summary.appVersion)
   const actualHash=createHash('sha256').update(JSON.stringify(normalized)).digest('hex')
   if(!summary.folder||actualHash!==summaryHash)
@@ -294,3 +305,4 @@ async function run(args,replay){
 if(require.main===module)run(process.argv.slice(2)).then(code=>{process.exitCode=code})
 module.exports=run
 module.exports.retrySelection=retrySelection
+module.exports.restoreFolder=restoreFolder
