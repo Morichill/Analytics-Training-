@@ -60,7 +60,7 @@ async function reportDirectory(root,report,create){
 
 // Kernel-owned IPC names disappear when the owning process exits, including on an
 // interrupted batch. There is no lock file to copy, reclaim or remove on dry runs.
-async function withFolderLock(directory,{timeout=600,onWait},operation){
+async function withFolderLock(directory,{timeout=600,onWait,shouldStop},operation){
  const absolute=path.resolve(directory)
  let root=await optional(()=>realpath(absolute))
  if(!root)root=path.join(await realpath(path.dirname(absolute)),path.basename(absolute))
@@ -70,6 +70,7 @@ async function withFolderLock(directory,{timeout=600,onWait},operation){
  const deadline=performance.now()+timeout*1000
  let waited=false
  for(;;){
+  if(shouldStop?.())throw Object.assign(Error('Stopped while waiting for the folder.'),{code:'stopped-before-start'})
   const guard=createServer(client=>client.destroy())
   try{
    guard.listen({path:endpoint,exclusive:true})
@@ -209,20 +210,52 @@ async function calculate(job,slot,state,makeReport,previousHash,approvedInput){
  }finally{await rm(work,{recursive:true,force:true})}
 }
 
+const continuationFormat='analytics-studio-desktop-retry'
+
+async function readContinuation(filename,methods,jobs){
+ if(!await optional(()=>lstat(filename)))return
+ const saved=await readJson(filename)
+ const allowed=new Set(jobs.map(job=>job.source))
+ const seen=new Set()
+ if(saved?.format!==continuationFormat||saved.version!==1||!equal(saved.methods,methods)||
+    !Array.isArray(saved.archives)||!saved.archives.length)
+  throw Error('Invalid saved desktop retry.')
+ for(const archive of saved.archives){
+  if(!allowed.has(archive?.source)||seen.has(archive.source)||
+     !Number.isSafeInteger(archive.generation)||archive.generation<0)
+   throw Error('Invalid archive in the saved desktop retry.')
+  seen.add(archive.source)
+ }
+ return saved
+}
+
+async function saveContinuation(state,filename,methods,archives){
+ const temp=await mkdtemp(path.join(state,'work-'))
+ try{
+  const file=path.join(temp,'desktop-retry.json')
+  await writeFile(file,JSON.stringify({format:continuationFormat,version:1,methods,archives})+'\n',{flag:'wx'})
+  await rename(file,filename)
+ }finally{await rm(temp,{recursive:true,force:true})}
+}
+
+function continuationError(code,message){
+ return Object.assign(Error(message),{code})
+}
+
 function previewChanged(){
  return Object.assign(Error('The queue or an archive changed after preview.'),{code:'preview-changed'})
 }
 
 async function folderRun(directory,jobs,options,makeReport){
  const {appVersion,selected,methods,resume,retryErrors,only=[],dryRun,explicitMethods,
-  approval,onProgress=()=>{}}=options
+  approval,onProgress=()=>{},shouldStop=()=>false}=options
  if(!resume&&!retryErrors)await mkdir(directory)
  const root=await realpath(directory)
  const state=path.join(root,'batch-state')
  const planPath=path.join(state,'plan.json')
  const queue=jobs.map(({source,report})=>({source,report}))
  const plan={format:'analytics-studio-folder-batch',version:1,appVersion,methods:selected,queue}
- const versions=['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1',appVersion]
+ const versions=['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0',appVersion]
  if(resume||retryErrors){
   await verifyDirectory(state)
   const saved=await readJson(planPath)
@@ -239,9 +272,16 @@ async function folderRun(directory,jobs,options,makeReport){
   await rename(pending,planPath)
  }
 
+ const continuationFile=path.join(state,'desktop-retry.json')
+ const savedRetry=approval?await readContinuation(continuationFile,plan.methods,jobs):undefined
+ if(approval?.resume&&!savedRetry)
+  throw continuationError('no-continuation','This report folder has no saved desktop retry.')
+ if(savedRetry&&!approval.resume)
+  throw continuationError('resume-required','This report folder has a saved retry. Resume it from the project queue.')
+ const generationsAtStart=new Map(savedRetry?.archives.map(({source,generation})=>[source,generation]))
  const entries=[]
  const histories=await generations(state,jobs.length)
- const requested=new Set(only)
+ const requested=new Set(savedRetry?generationsAtStart.keys():only)
  const missing=new Set(requested)
  onProgress({phase:'checking',completed:0,total:jobs.length})
  for(const [index,job] of jobs.entries()){
@@ -250,9 +290,12 @@ async function folderRun(directory,jobs,options,makeReport){
   const checkpoint=history.at(-1)??{slot:base,index:0}
   const {receipt,pending}=history.length?await inspect(job,checkpoint.slot,root,retryErrors,plan.methods):{}
   if(retryErrors&&!receipt)throw Error('Resume the incomplete batch before retrying errors.')
-  const retry=retryErrors&&receipt.row.status==='error'&&(!requested.size||requested.has(job.source))
-  if(retry)missing.delete(job.source)
-  entries.push({base,...checkpoint,job,receipt,history,retry,pending})
+  const initial=generationsAtStart.get(job.source)
+  if(initial!==undefined&&initial>=history.length)throw Error('Missing checkpoint for saved retry: '+job.source)
+  const completed=initial!==undefined&&checkpoint.index>initial
+  const retry=retryErrors&&!completed&&receipt.row.status==='error'&&(!requested.size||requested.has(job.source))
+  if(retry||completed)missing.delete(job.source)
+  entries.push({base,...checkpoint,job,receipt,history,retry,pending,completed})
   onProgress({phase:'checking',completed:index+1,total:jobs.length})
  }
  if(resume||retryErrors){
@@ -263,7 +306,7 @@ async function folderRun(directory,jobs,options,makeReport){
  let token
  if(approval){
   const digest=createHash('sha256')
-  digest.update(JSON.stringify(plan))
+  digest.update(JSON.stringify([plan,savedRetry]))
   for(const entry of entries){
    if(entry.retry)entry.approvedInput=await inputFingerprint(entry.job.input)
    digest.update(JSON.stringify([entry.job.source,entry.index,entry.receipt?.reportHash,
@@ -272,24 +315,31 @@ async function folderRun(directory,jobs,options,makeReport){
   token=digest.digest('hex')
   if(!dryRun&&token!==approval.token)throw previewChanged()
  }
+ const completedEarlier=entries.filter(entry=>entry.completed).length
+ const remaining=entries.filter(entry=>entry.retry)
  if(dryRun){
   const projects=entries.map(({job,receipt,retry,index})=>({
    source:job.source,report:job.report,status:receipt.row.status,action:retry?'retry':'keep',
    attempts:index+1,error:receipt.row.error
   }))
-  const retry=projects.filter(row=>row.action==='retry').length
+  const retry=remaining.length
+  const continuation=savedRetry?{sources:[...requested],completed:completedEarlier}:undefined
   return {token,preview:{format:'analytics-studio-retry-preview',version:1,appVersion,methods:plan.methods,
-   totals:{total:projects.length,retry,keep:projects.length-retry},projects}}
+   totals:{total:projects.length,retry,keep:projects.length-retry},projects,continuation}}
+ }
+ if(approval&&!savedRetry&&remaining.length){
+  const archives=remaining.map(({job,index})=>({source:job.source,generation:index}))
+  await saveContinuation(state,continuationFile,plan.methods,archives)
  }
  const projects=[]
  let reused=0,retried=0
- const total=entries.filter(entry=>entry.retry).length
- const progress=(source,status)=>onProgress({phase:'running',completed:retried,total,source,status})
+ const total=completedEarlier+remaining.length
+ const progress=(source,status)=>onProgress({phase:'running',completed:completedEarlier+retried,total,source,status})
  progress()
  for(const {base,slot,index,job,receipt,retry,pending,approvedInput} of entries){
   const run=(entry,file)=>makeReport(entry,plan.methods,file)
   if(pending)await publish(job,slot,root,receipt)
-  if(retry){
+  if(retry&&!shouldStop()){
    const next=base+'.retry-'+(index+1)
    progress(job.source)
    const replacement=await calculate(job,next,state,run,receipt.reportHash,approvedInput)
@@ -306,7 +356,9 @@ async function folderRun(directory,jobs,options,makeReport){
    projects.push(result.row)
   }
  }
- return {projects,selected:plan.methods,reused,retried,refreshSummary:
+ const paused=!!approval&&retried<remaining.length
+ return {projects,selected:plan.methods,reused,retried,paused,completed:completedEarlier+retried,total,
+  continuationFile:approval?continuationFile:undefined,refreshSummary:
   plan.appVersion!==appVersion||retried>0||entries.some(entry=>entry.index>0)}
 }
 

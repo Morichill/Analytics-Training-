@@ -182,10 +182,10 @@ async function withFolder(inputDir,outputDir,lock,operation){
 }
 
 // Desktop uses identical checkpoints, calculations and atomic summary writes.
-async function retrySelection({input,output,request,summaryHash,token},onProgress){
- const selected=validateSelection(request.methods,request.sources)
+async function retrySelection({input,output,request,summaryHash,token,resume},onProgress,shouldStop){
+ const selected=resume?undefined:validateSelection(request.methods,request.sources)
  return withFolder(input,output,{
-  timeout:600,onWait:()=>onProgress({phase:'waiting'})
+  timeout:600,onWait:()=>onProgress({phase:'waiting'}),shouldStop:token?shouldStop:undefined
  },async(directory,jobs)=>{
   const filename=path.join(directory,'summary.json')
   let summary
@@ -201,12 +201,14 @@ async function retrySelection({input,output,request,summaryHash,token},onProgres
   if(!summary.folder||actualHash!==summaryHash)
    throw Object.assign(Error('The report folder differs from the open summary.'),{code:'summary-mismatch'})
   const result=await folderRun(directory,jobs,{
-   appVersion,selected:selected.methods,methods,resume:false,retryErrors:true,
-   only:selected.sources,dryRun:!token,explicitMethods:true,approval:{token},onProgress
+   appVersion,selected:selected?.methods??summary.methods,methods,resume:false,retryErrors:true,
+   only:selected?.sources,dryRun:!token,explicitMethods:true,approval:{token,resume},onProgress,shouldStop
   },processJob)
   if(!token)return {preview:result.preview,token:result.token}
   onProgress({phase:'saving'})
-  return {summary:await saveBatch(result.projects,result.selected,directory,result.refreshSummary)}
+  const updated=await saveBatch(result.projects,result.selected,directory,result.refreshSummary)
+ if(!result.paused)await rm(result.continuationFile,{force:true})
+ return {summary:updated,paused:result.paused,completed:result.completed,total:result.total}
  })
 }
 
