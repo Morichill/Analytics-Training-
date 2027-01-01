@@ -126,6 +126,7 @@ const {checkPackagedReplay}=require('./project-cli-smoke.cjs')
   if(projectReports){
    await checkPackagedReplay(path.resolve(process.argv[2]),projectReports)
    await require('./batch-viewer-smoke.cjs')(page,app,projectReports,projectReports)
+   await require('./batch-run-smoke.cjs')(page,app,projectReports,projectReports)
   }
  }finally{await app.close()}
 })().catch(err=>{console.error(err);process.exit(1)})

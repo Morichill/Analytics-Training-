@@ -15,9 +15,11 @@ function local(url){
   if(rel&&!rel.startsWith('..')&&!path.isAbsolute(rel))return p
  }catch{}
 }
-function open(url){
+function open(url,studio=false){
  const win=new BrowserWindow({width:1500,height:950,minWidth:780,minHeight:600,autoHideMenuBar:true,backgroundColor:'#edf3fa',
-  webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}})
+  webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,
+   ...(studio?{preload:path.join(__dirname,'batch-preload.cjs')}: {})}})
+ if(studio)require('./batch-main.cjs')(win)
  win.webContents.setWindowOpenHandler(({url})=>{
   if(local(url))open(url)
   else external(url)
@@ -52,7 +54,7 @@ app.whenReady().then(async()=>{
   app.exit(await replay(process.argv.slice(replayIndex+2),loadLocal))
  }else{
   protocol.handle('studio',loadLocal)
-  open('studio://lab/index.html')
+  open('studio://lab/index.html',true)
  }
 })
 app.on('window-all-closed',()=>{if(!replayMode)app.quit()})

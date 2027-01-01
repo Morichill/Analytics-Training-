@@ -1,4 +1,4 @@
-// Read-only queue. The desktop and offline HTML editions use the same file API.
+// Offline batch reports. The desktop edition can also run the verified queue.
 // Never turn an imported path, project name or diagnostic into markup or a link.
 const batchViewerUI=(()=>{
  const statuses={
@@ -16,7 +16,7 @@ const batchViewerUI=(()=>{
  }
  const perPage=50
  let current=null,original=null,entries=[],selected=new Set(),focus=null
- let query='',status='all',change='all',start=0,request=0,warning=''
+ let query='',status='all',change='all',start=0,request=0,warning='',finished=false
  function options(labels){
   return Object.entries(labels).map(([key,title])=>'<option value="'+key+'">'+t(title)+'</option>').join('')
  }
@@ -35,9 +35,10 @@ const batchViewerUI=(()=>{
   status=change='all'
   start=0
  }
- function setSummary(summary,baseline=null){
+ function setSummary(summary,baseline=null,completed=false){
   // Comparison validation must succeed before any visible state is replaced.
   const next=baseline?BatchSummary.compare(baseline,summary):summary?.projects.map(row=>({row}))||[]
+  finished=completed
   original=baseline
   current=summary
   entries=next
@@ -47,6 +48,7 @@ const batchViewerUI=(()=>{
   request++
   resetFilters()
   renderQueue()
+  if(completed)$('#batchQueueResult').focus()
  }
  async function read(file,compare){
   if(!file)return
@@ -78,7 +80,7 @@ const batchViewerUI=(()=>{
    <button id="batchClose">${t('Закрыть сводку|Close summary|关闭汇总')}</button>`
   left.innerHTML=`<h2>${t('Сводка|Overview|概览')}</h2><div id="batchStats"></div>
    <h3>${t('Методики|Methods|方法')}</h3><div id="batchMethods"></div>`
-  view.innerHTML=`<div id="batchDesk"><p id="batchQueueError" role="alert"></p></div>`
+  view.innerHTML=`<div id="batchDesk"><p id="batchQueueError" role="alert"></p><p id="batchQueueResult" role="status" tabindex="-1"></p></div>`
   right.innerHTML=''
   const desk=$('#batchDesk')
   $('#batchQueueError').textContent=t(warning)
@@ -112,6 +114,7 @@ const batchViewerUI=(()=>{
    node(right,'p',t('Найдите проекты с ошибками и сохраните список для повтора. Откройте новую сводку для сравнения статусов.|Find failures and save a retry list. Compare statuses with a later run.|查找失败的项目并保存重试列表。打开后续汇总，比较状态变化。'))
    return
   }
+  if(finished)$('#batchQueueResult').textContent=t('Пересчёт завершён. Открыта обновлённая сводка.|Retry finished. The updated summary is open.|重算已完成，已打开更新后的汇总。')
   for(const key of ['total','error','needs_review','match']){
    const label=key==='total'?'Всего архивов|Archives|文件总数':statuses[key]
    const counter=node($('#batchStats'),'button',t(label))
@@ -150,13 +153,16 @@ const batchViewerUI=(()=>{
    <p id="batchNoMatches">${t('Нет архивов по этим условиям.|No archives match these filters.|没有符合条件的文件。')}</p>
    <div id="batchPager"><button id="batchPrev">${t('Назад|Previous|上一页')}</button>
     <span id="batchPosition"></span><button id="batchNext">${t('Далее|Next|下一页')}</button></div>`)
+  const desktop=current.folder&&batchRunPanel.available
   right.innerHTML=`<h2>${t('Повторный расчёт|Retry errors|重试失败项目')}</h2>
    <p id="batchChosen" role="status"></p>
-   <button id="batchQueueDownload" class="primary">${t('Сохранить список JSON|Save retry list (JSON)|保存重试列表 (JSON)')}</button>
+   ${desktop?'<div id="batchRunPanel"></div>':''}
+   <button id="batchQueueDownload" class="${desktop?'':'primary'}">${t('Сохранить список JSON|Save retry list (JSON)|保存重试列表 (JSON)')}</button>
    <button id="batchQueueDeselect">${t('Снять все отметки|Deselect all|取消全选')}</button>
-   <p class="muted">${current.folder?t('Исправьте архивы и проверьте список через CLI.|Repair the archives and preview the list in the CLI.|修复文件并在命令行中预览列表。'):t('Выбор для повтора доступен в режиме --batch-dir.|Retry selection requires --batch-dir mode.|仅 --batch-dir 模式支持重试列表。')}</p>
-   ${current.folder?'<code>--retry-errors --selection retry-selection.json --dry-run</code>':''}
+   <p class="muted">${desktop?t('Исправьте архивы перед предпросмотром.|Repair the archives before previewing.|请先修复项目文件，再预览。'):current.folder?t('Исправьте архивы и проверьте список через CLI.|Repair the archives and preview the list in the CLI.|修复文件并在命令行中预览列表。'):t('Выбор для повтора доступен в режиме --batch-dir.|Retry selection requires --batch-dir mode.|仅 --batch-dir 模式支持重试列表。')}</p>
+   ${current.folder&&!desktop?'<code>--retry-errors --selection retry-selection.json --dry-run</code>':''}
    <div id="batchDetails"></div>`
+  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),current,selected,summary=>setSummary(summary,current,true)):null
   const search=$('#batchQueueSearch'),byStatus=$('#batchQueueStatus'),byChange=$('#batchQueueTransition')
   const rows=$('#batchQueueRows'),selectAll=$('#batchQueueSelectAll'),download=$('#batchQueueDownload')
   const csv=$('#batchQueueCsv')
@@ -209,6 +215,7 @@ const batchViewerUI=(()=>{
    }
    $('#batchChosen').textContent=t('Выбрано|Selected|已选择')+' '+selected.size+' · '+t('по фильтру|in filter|筛选内')+' '+n
    download.disabled=$('#batchQueueDeselect').disabled=!selected.size
+   updateRetry?.(selected.size)
   }
   function showPage(moveFocus=false){
    rows.replaceChildren()

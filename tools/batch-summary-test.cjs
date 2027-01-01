@@ -5,7 +5,7 @@ const Batch=require('../batch-summary')
 const {version}=require('../desktop/package.json')
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8')
 assert.equal(html.match(/<span class="version">([^<]+)<\/span>/)?.[1],version,'Update the displayed release version')
-for(const file of ['batch-summary.js','batch-viewer.js']){
+for(const file of ['batch-summary.js','batch-run-ui.js','batch-viewer.js']){
  assert(html.includes('src="'+file+'"'))
  assert(fs.readFileSync(require.resolve('./build.py'),'utf8').includes(file))
 }

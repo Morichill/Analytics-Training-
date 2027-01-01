@@ -67,5 +67,6 @@ const {checkTransferredReplay}=require('./project-cli-smoke.cjs')
   await fs.writeFile('project-transfer/result.txt','Windows x64 → Linux ARM64 · '+await page.locator('header .version').textContent()+
    '\nOffline import in a new Electron profile. The selective import matched on both hosts, including both directional limits and preserved destination tolerances. The pinned reference, signed exceedances, saved snapshots and original checksums were verified.\n')
   await require('./batch-viewer-smoke.cjs')(page,app,sourceDir,'project-transfer')
+  await require('./batch-run-smoke.cjs')(page,app,sourceDir,'project-transfer')
  }finally{await app.close()}
 })().catch(error=>{console.error(error);process.exit(1)})
