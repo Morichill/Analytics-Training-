@@ -5,6 +5,16 @@ const root=path.join(__dirname,'lab')
 const replayIndex=process.argv.indexOf('--studio-project-replay')
 const replayMode=replayIndex>=0&&process.argv[replayIndex+1]==='--'
 if(replayMode)app.disableHardwareAcceleration()
+else{
+ const givenProfile=app.commandLine.getSwitchValue('user-data-dir')
+ if(givenProfile){
+  const profile=path.resolve(givenProfile)
+  // Use the explicitly chosen profile for both main-process preferences
+  // and Chromium storage, including separate instances used in tests.
+  app.setPath('userData',profile)
+  app.setPath('sessionData',profile)
+ }
+}
 protocol.registerSchemesAsPrivileged([{scheme:'studio',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}])
 function local(url){
  try{

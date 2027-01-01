@@ -243,6 +243,8 @@ async function withRestartedQueue(app,root,input,output,check){
  let desktop
  const ready=async()=>{
   desktop=await _electron.launch({executablePath,args})
+  const paths=await desktop.evaluate(({app})=>[app.getPath('userData'),app.getPath('sessionData')])
+  assert.deepEqual(paths,[profile,profile],'Electron must use the same profile for recovery settings and renderer storage')
   const page=await desktop.firstWindow()
   await page.context().setOffline(true)
   await page.waitForFunction(()=>document.documentElement.dataset.batchSession==='ready')
@@ -255,7 +257,18 @@ async function withRestartedQueue(app,root,input,output,check){
   }))
   let page=await ready()
   await page.selectOption('#lang',{index:1})
-  assert.match(await page.locator('#batchQueueError').textContent(),/saved queue folder is unavailable/i)
+  const boot=await page.evaluate(()=>({
+   active:document.querySelector('#batchNav')?.getAttribute('aria-current'),
+   warning:document.querySelector('#batchQueueError')?.textContent
+  }))
+  if(boot.active!=='page'){
+   const diagnostics=await page.evaluate(async()=>{
+    const result=await window.studioBatch.restore(false)
+    return {expected:result.expected,outputMissing:result.outputMissing,failure:result.failure?.code}
+   })
+   assert.fail('Startup must open the queue when its saved folder has moved: '+JSON.stringify(diagnostics))
+  }
+  assert.match(boot.warning||'',/saved queue folder is unavailable/i)
   await desktop.evaluate(({dialog},queue)=>{
    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[queue.shift()]})
   },[output,input])
