@@ -232,6 +232,64 @@ async function setupPauseFixture(page,app,root){
  console.log('Desktop stop committed the current image archive and left the next archive pending.')
 }
 
+async function withRestartedQueue(app,root,input,output,check){
+ const os=require('node:os')
+ const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright-core')
+ const executablePath=await app.evaluate(()=>process.execPath)
+ const profile=await fs.mkdtemp(path.join(os.tmpdir(),'studio-queue-profile-'))
+ const missing=path.join(root,'previous-machine')
+ const args=['--disable-gpu','--user-data-dir='+profile,
+  ...(process.env.STUDIO_CI_LINUX||process.platform==='linux'?['--no-sandbox']:[])]
+ let desktop
+ const ready=async()=>{
+  desktop=await _electron.launch({executablePath,args})
+  const page=await desktop.firstWindow()
+  await page.context().setOffline(true)
+  await page.waitForFunction(()=>document.documentElement.dataset.batchSession==='ready')
+  return page
+ }
+ try{
+  // Exercise a profile whose prior folders no longer exist after a move.
+  await fs.writeFile(path.join(profile,'batch-session.json'),JSON.stringify({
+   version:1,directories:{input:path.join(missing,'archives'),output:path.join(missing,'reports')},expectContinuation:true
+  }))
+  let page=await ready()
+  await page.selectOption('#lang',{index:1})
+  assert.match(await page.locator('#batchQueueError').textContent(),/saved queue folder is unavailable/i)
+  await desktop.evaluate(({dialog},queue)=>{
+   dialog.showOpenDialog=async()=>({canceled:false,filePaths:[queue.shift()]})
+  },[output,input])
+  await page.locator('#batchOpenFolder').click()
+  await page.locator('#batchQueueResult').filter({hasText:'Queue restored. Processed 1 / 2'}).waitFor()
+  assert.match(await page.locator('#batchQueueResult').textContent(),/Choose the archive folder/)
+  await page.locator('#batchRunResumeOpen').press('Enter')
+  assert(await page.locator('#batchRunPreview').isDisabled())
+  await page.locator('#batchRunInput').press('Enter')
+  await page.waitForFunction(value=>document.querySelector('#batchRunInputPath').textContent===value,input)
+  await desktop.close()
+  desktop=undefined
+  const saved=JSON.parse(await fs.readFile(path.join(profile,'batch-session.json'),'utf8'))
+  assert.deepEqual(saved.directories,{input,output})
+  assert.equal(saved.expectContinuation,true)
+
+  page=await ready()
+  await page.selectOption('#lang',{index:1})
+  assert.match(await page.locator('#batchQueueResult').textContent(),/Queue restored\. Processed 1 \/ 2/)
+  await page.screenshot({path:path.join(root,'gui-restart.png'),fullPage:true})
+  await page.locator('#batchRunResumeOpen').press('Enter')
+  assert.equal(await page.locator('#batchRunInputPath').textContent(),input)
+  assert.equal(await page.locator('#batchRunOutputPath').textContent(),output)
+  assert(await page.locator('#batchRunPreview').isEnabled())
+  await check(page)
+  const finished=JSON.parse(await fs.readFile(path.join(profile,'batch-session.json'),'utf8'))
+  assert.equal(finished.expectContinuation,false)
+  assert.deepEqual(finished.directories,{input,output})
+ }finally{
+  if(desktop)await desktop.close()
+  await fs.rm(profile,{recursive:true,force:true})
+ }
+}
+
 async function checkPauseAndResume(page,app,sourceDir,dest){
  const native=path.resolve(sourceDir)===path.resolve(dest)
  if(native)await setupPauseFixture(page,app,dest)
@@ -242,34 +300,37 @@ async function checkPauseAndResume(page,app,sourceDir,dest){
  const kept=['reports/A/кольца.json','reports/контроль.json'].map(name=>path.join(output,name))
  const bytes=await Promise.all(kept.map(file=>fs.readFile(file)))
  const stamps=await Promise.all(kept.map(async file=>(await fs.stat(file)).mtimeMs))
+ // Simulate an application exit after the current report was committed
+ // and before the summary was replaced. Restoration must follow receipts.
+ const oldSummary=JSON.parse(await fs.readFile(summaryFile,'utf8'))
+ const receipt=JSON.parse(await fs.readFile(path.join(output,'batch-state','job-1','receipt.json'),'utf8'))
+ const BatchSummary=require('../batch-summary')
+ const stale=BatchSummary.summary([receipt.row,...oldSummary.projects.slice(1)],oldSummary.methods,oldSummary.appVersion)
+ await fs.writeFile(summaryFile,JSON.stringify(stale)+'\n')
  const before=await snapshot(output)
-
- await page.reload()
- await page.selectOption('#lang',{index:1})
- await page.locator('#batchNav').press('Enter')
- await page.locator('#batchSummaryFile').setInputFiles(summaryFile)
- // Resume obtains the original selection from the portable batch-state.
- await page.locator('#batchRunResumeOpen').press('Enter')
- await chooseDirectories(page,app,input,output)
- await page.locator('#batchRunPreview').press('Enter')
- await page.locator('#batchRunStart:enabled').waitFor()
- assert.match(await page.locator('#batchRunSelection').textContent(),/Already processed 1 \/ 2/)
- assert.match(await page.locator('#batchRunTotals').textContent(),/To retry 1/)
- assert.deepEqual(await page.locator('#batchRunItems li strong').allTextContents(),['Reuse completed','Retry'])
- assert.deepEqual(await snapshot(output),before)
- await page.evaluate(()=>{
-  window.studioTestProgress=[]
-  window.studioTestUnsubscribe=window.studioBatch.onProgress(event=>window.studioTestProgress.push(event))
+ let progress
+ await withRestartedQueue(app,dest,input,output,async page=>{
+  await page.locator('#batchRunPreview').press('Enter')
+  await page.locator('#batchRunStart:enabled').waitFor()
+  assert.match(await page.locator('#batchRunSelection').textContent(),/Already processed 1 \/ 2/)
+  assert.match(await page.locator('#batchRunTotals').textContent(),/To retry 1/)
+  assert.deepEqual(await page.locator('#batchRunItems li strong').allTextContents(),['Reuse completed','Retry'])
+  assert.deepEqual(await snapshot(output),before)
+  await page.evaluate(()=>{
+   window.studioTestProgress=[]
+   window.studioTestUnsubscribe=window.studioBatch.onProgress(event=>window.studioTestProgress.push(event))
+  })
+  await page.locator('#batchRunStart').press('Enter')
+  await page.waitForFunction(()=>document.querySelector('#batchQueueResult')?.dataset.state==='finished'||
+   document.querySelector('#batchRunError')?.textContent,null,{timeout:120000})
+  assert.equal(await page.locator('#batchRunError').textContent(),'')
+  assert.match(await page.locator('#batchQueueResult').textContent(),/Retry finished/)
+  progress=await page.evaluate(()=>{
+   window.studioTestUnsubscribe()
+   return window.studioTestProgress
+  })
  })
- await page.locator('#batchRunStart').press('Enter')
- await page.waitForFunction(()=>document.querySelector('#batchQueueResult')?.textContent||
-  document.querySelector('#batchRunError')?.textContent,null,{timeout:120000})
- assert.equal(await page.locator('#batchRunError').textContent(),'')
- assert.match(await page.locator('#batchQueueResult').textContent(),/Retry finished/)
- const progress=await page.evaluate(()=>{
-  window.studioTestUnsubscribe()
-  return window.studioTestProgress
- })
+ console.log('Desktop restart restored chosen folders and verified progress despite a stale summary, without starting calculations.')
  assert.deepEqual(progress.filter(event=>event.phase==='running'&&event.source).map(({source,completed,total})=>[source,completed,total]),[
   ['B/кольца.asproj',1,2],['B/кольца.asproj',2,2]
  ])
@@ -285,7 +346,7 @@ async function checkPauseAndResume(page,app,sourceDir,dest){
  const target=await app.evaluate(()=>process.platform+' '+process.arch)
  console.log(native?'Desktop resume preserved both completed reports and computed only the remaining archive.':
   'Desktop queue resume matched every report and summary byte for byte after transfer to '+target+'.')
- await page.locator('#batchClose').press('Enter')
+ if(native)await page.locator('#batchClose').press('Enter')
 }
 
 async function checkPausedFailure(app,root){

@@ -216,5 +216,10 @@ const batchRunPanel=(()=>{
   }
   return count=>{open.disabled=!count}
  }
- return {available:!!api,mount}
+ function restorePaths({paths:saved,inputMissing}){
+  if(!saved)return
+  paths.Input=inputMissing?undefined:saved.input
+  paths.Output=saved.output
+ }
+ return {available:!!api,mount,restorePaths}
 })()

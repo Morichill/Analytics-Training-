@@ -17,6 +17,10 @@ const batchViewerUI=(()=>{
  const perPage=50
  let current=null,original=null,entries=[],selected=new Set(),focus=null
  let query='',status='all',change='all',start=0,request=0,warning='',finished=false
+ let restoring=false
+ const folderLabel='Открыть папку отчётов|Open report folder|打开报告目录'
+ const missingFolder='Папка сохранённой очереди недоступна. Выберите её новое расположение.|The saved queue folder is unavailable. Open its new location.|已保存的队列目录不可用。请选择新位置。'
+ const restoreError='Не удалось открыть сохранённую очередь. Проверьте папку отчётов и контрольные точки.|The saved queue could not be opened. Check the report folder and its checkpoints.|无法打开已保存的队列。请检查报告目录和检查点。'
  function options(labels){
   return Object.entries(labels).map(([key,title])=>'<option value="'+key+'">'+t(title)+'</option>').join('')
  }
@@ -47,7 +51,8 @@ const batchViewerUI=(()=>{
   warning=''
   request++
   resetFilters()
-  renderQueue()
+  if(page===17)renderQueue()
+  else{page=17;render()}
   if(completed)$('#batchQueueResult').focus()
  }
  async function read(file,compare){
@@ -69,10 +74,56 @@ const batchViewerUI=(()=>{
    $('#batchQueueError').textContent=t(warning)
   }
  }
+ async function restore(open=false){
+  const api=window.studioBatch
+  if(!api||restoring)return
+  const serial=request
+  const canShow=()=>serial===request&&(page===17||(!open&&page===0&&!location.hash))
+  function showWarning(label){
+   warning=label
+   if(page===17)$('#batchQueueError').textContent=t(warning)
+   else{page=17;render()}
+  }
+  restoring=true
+  const button=$('#batchOpenFolder')
+  if(button)button.disabled=true
+  try{
+   if(open){
+    const choice=await api.choose('output',t(folderLabel))
+    if(choice.failure){if(canShow())showWarning(restoreError);return}
+    if(choice.canceled)return
+   }
+   const result=await api.restore(open)
+   batchRunPanel.restorePaths(result)
+   if(!canShow())return
+   if(result.restored){
+    const {summary,continuation}=result.restored
+    const saved=BatchSummary.parse(JSON.stringify(summary))
+    if(continuation){
+     const verified=BatchSummary.parse(JSON.stringify(continuation.summary))
+     const before=JSON.stringify(verified.projects)===JSON.stringify(saved.projects)?null:saved
+     setSummary(verified,before,{
+      paused:true,restored:true,completed:continuation.completed,total:continuation.total,
+      diskSummary:saved,inputMissing:result.inputMissing||!result.paths.input
+     })
+    }else if(open)setSummary(saved)
+   }else if(open||result.expected){
+    if(result.outputMissing)showWarning(missingFolder)
+    else if(result.failure)showWarning(restoreError)
+   }
+  }catch{
+   if(open&&canShow())showWarning(restoreError)
+  }finally{
+   restoring=false
+   const picker=$('#batchOpenFolder')
+   if(picker)picker.disabled=false
+  }
+ }
  function renderQueue(){
   $('.toolbar').innerHTML=`<strong>${t(nav[page])}</strong>
    <button id="batchOpen" class="primary">${t('Открыть сводку|Open summary|打开汇总')}</button>
    <input type="file" id="batchSummaryFile" accept=".json" hidden>
+   ${batchRunPanel.available?'<button id="batchOpenFolder">'+t(folderLabel)+'</button>':''}
    <button id="batchCompare">${t('Сравнить с новой|Compare with newer|与新汇总比较')}</button>
    <input type="file" id="batchQueueCompare" accept=".json" hidden>
    ${original?'<button id="batchOriginal">'+t('К исходной|Show original|查看原始汇总')+'</button>':''}
@@ -85,6 +136,11 @@ const batchViewerUI=(()=>{
   const desk=$('#batchDesk')
   $('#batchQueueError').textContent=t(warning)
   $('#batchOpen').onclick=()=>$('#batchSummaryFile').click()
+  const folderPicker=$('#batchOpenFolder')
+  if(folderPicker){
+   folderPicker.disabled=restoring
+   folderPicker.onclick=()=>restore(true)
+  }
   $('#batchCompare').onclick=()=>$('#batchQueueCompare').click()
   $('#batchClose').onclick=()=>setSummary(null)
   $('#batchCompare').disabled=$('#batchClose').disabled=!current
@@ -114,9 +170,13 @@ const batchViewerUI=(()=>{
    node(right,'p',t('Найдите проекты с ошибками и сохраните список для повтора. Откройте новую сводку для сравнения статусов.|Find failures and save a retry list. Compare statuses with a later run.|查找失败的项目并保存重试列表。打开后续汇总，比较状态变化。'))
    return
   }
+  if(finished)$('#batchQueueResult').dataset.state=finished.restored?'restored':finished.paused?'paused':'finished'
   if(finished)$('#batchQueueResult').textContent=finished.paused?
-   t('Пересчёт остановлен. Обработано|Retry paused. Processed|重算已暂停，已处理')+' '+finished.completed+' / '+finished.total+' · '+
-   t('Продолжите кнопкой «Возобновить пересчёт».|Choose Resume retry to continue.|选择继续重算以恢复任务。'):
+   (finished.restored?t('Очередь восстановлена. Обработано|Queue restored. Processed|队列已恢复，已处理'):
+    t('Пересчёт остановлен. Обработано|Retry paused. Processed|重算已暂停，已处理'))+
+   ' '+finished.completed+' / '+finished.total+' · '+(finished.inputMissing?
+    t('Укажите папку архивов при возобновлении.|Choose the archive folder when resuming.|继续时请选择项目文件目录。'):
+    t('Продолжите кнопкой «Возобновить пересчёт».|Choose Resume retry to continue.|选择继续重算以恢复任务。')):
    t('Пересчёт завершён. Открыта обновлённая сводка.|Retry finished. The updated summary is open.|重算已完成，已打开更新后的汇总。')
   for(const key of ['total','error','needs_review','match']){
    const label=key==='total'?'Всего архивов|Archives|文件总数':statuses[key]
@@ -165,7 +225,7 @@ const batchViewerUI=(()=>{
    <p class="muted">${desktop?t('Исправьте архивы перед предпросмотром.|Repair the archives before previewing.|请先修复项目文件，再预览。'):current.folder?t('Исправьте архивы и проверьте список через CLI.|Repair the archives and preview the list in the CLI.|修复文件并在命令行中预览列表。'):t('Выбор для повтора доступен в режиме --batch-dir.|Retry selection requires --batch-dir mode.|仅 --batch-dir 模式支持重试列表。')}</p>
    ${current.folder&&!desktop?'<code>--retry-errors --selection retry-selection.json --dry-run</code>':''}
    <div id="batchDetails"></div>`
-  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),current,selected,(summary,result)=>setSummary(summary,current,result)):null
+  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),finished?.diskSummary??current,selected,(summary,result)=>setSummary(summary,current,result)):null
   const search=$('#batchQueueSearch'),byStatus=$('#batchQueueStatus'),byChange=$('#batchQueueTransition')
   const rows=$('#batchQueueRows'),selectAll=$('#batchQueueSelectAll'),download=$('#batchQueueDownload')
   const csv=$('#batchQueueCsv')
@@ -305,5 +365,10 @@ const batchViewerUI=(()=>{
   csv.onclick=()=>saveProjectFile(new Blob([BatchSummary.csv(visible)],{type:'text/csv;charset=utf-8'}),'batch-reports.csv')
   refresh()
  }
- return ()=>{request++;renderQueue()}
+ return Object.assign(()=>{request++;renderQueue()},{
+  startup:async()=>{
+   try{await restore()}
+   finally{document.documentElement.dataset.batchSession='ready'}
+  }
+ })
 })()

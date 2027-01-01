@@ -1,11 +1,32 @@
-const {ipcMain,dialog,utilityProcess}=require('electron')
+const {app,ipcMain,dialog,utilityProcess}=require('electron')
 const path=require('node:path')
+const {randomUUID}=require('node:crypto')
+const {mkdir,readFile,rename,rm,stat,writeFile}=require('node:fs/promises')
 const {limit,selection}=require('./lab/batch-summary')
 
 module.exports=function attachFolderReplay(window){
  const contents=window.webContents
  const directories={}
- let prepared,busy=false,child,stopActive
+ const profile=path.join(app.getPath('userData'),'batch-session.json')
+ let prepared,busy=false,child,stopActive,expectContinuation=false
+ const ready=readFile(profile,'utf8').then(text=>{
+  const saved=JSON.parse(text)
+  if(saved?.version!==1)return
+  for(const kind of ['input','output']){
+   const directory=saved.directories?.[kind]
+   if(typeof directory==='string'&&path.isAbsolute(directory))directories[kind]=directory
+  }
+  expectContinuation=!!directories.output&&saved.expectContinuation===true
+ }).catch(()=>{})
+ async function persist(){
+  const temp=profile+'.'+randomUUID()+'.tmp'
+  await mkdir(path.dirname(profile),{recursive:true})
+  try{
+   await writeFile(temp,JSON.stringify({version:1,directories,expectContinuation})+'\n',{flag:'wx'})
+   await rename(temp,profile)
+  }finally{await rm(temp,{force:true})}
+ }
+ const available=directory=>directory?stat(directory).then(info=>info.isDirectory(),()=>false):false
  const fail=(code,message)=>({failure:{code,message}})
  const trusted=event=>{
   const frame=event.senderFrame
@@ -16,7 +37,7 @@ module.exports=function attachFolderReplay(window){
   if(!trusted(event))return fail('denied','Project queue window required.')
   if(busy)return fail('busy','A folder operation is still active.')
   busy=true
-  try{return await operation(...args)}
+  try{await ready;return await operation(...args)}
   catch(error){return fail(error.code||'batch-error',error.message)}
   finally{busy=false}
  }
@@ -62,7 +83,23 @@ module.exports=function attachFolderReplay(window){
   if(canceled||!filePaths[0])return {canceled:true}
   directories[kind]=filePaths[0]
   prepared=undefined
+  await persist()
   return {path:directories[kind]}
+ }))
+ ipcMain.handle('batch:restore',guard(async(open=false)=>{
+  const paths={...directories}
+  const inputMissing=!!paths.input&&!await available(paths.input)
+  const expected=expectContinuation
+  if(!paths.output)return {paths,inputMissing}
+  if(!await available(paths.output))return {paths,inputMissing,outputMissing:true,expected}
+  const response=await run({restore:true,output:paths.output,open:open===true})
+  if(response.failure)return {paths,inputMissing,expected,failure:response.failure}
+  const found=!!response.result?.continuation
+  if(expectContinuation!==found){
+   expectContinuation=found
+   await persist()
+  }
+  return {paths,inputMissing,expected,restored:response.result}
  }))
  ipcMain.handle('batch:preview',guard(async data=>{
   prepared=undefined
@@ -85,7 +122,16 @@ module.exports=function attachFolderReplay(window){
   if(!prepared)return fail('preview-changed','Preview the selection before starting.')
   const payload=prepared
   prepared=undefined
-  return run(payload)
+  if(!expectContinuation){
+   expectContinuation=true
+   await persist()
+  }
+  const response=await run(payload)
+  if(response.result&&!response.result.paused){
+   expectContinuation=false
+   await persist()
+  }
+  return response
  }))
  ipcMain.handle('batch:stop',event=>{
   if(!trusted(event))return fail('denied','Project queue window required.')
@@ -95,6 +141,6 @@ module.exports=function attachFolderReplay(window){
  })
  contents.once('destroyed',()=>{
   child?.kill()
-  for(const name of ['batch:choose','batch:preview','batch:start','batch:stop'])ipcMain.removeHandler(name)
+  for(const name of ['batch:choose','batch:restore','batch:preview','batch:start','batch:stop'])ipcMain.removeHandler(name)
  })
 }

@@ -303,6 +303,7 @@ function diffraction(){
  update()
 }
 render()
+batchViewerUI.startup()
 
 // Simplified teaching models for methods without the full original instrument.
 function experiment(){
