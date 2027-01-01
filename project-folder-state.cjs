@@ -212,7 +212,7 @@ async function calculate(job,slot,state,makeReport,previousHash,approvedInput){
 
 const continuationFormat='analytics-studio-desktop-retry'
 const continuationName='desktop-retry.json'
-const supportedVersions=appVersion=>['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0','0.79.1','0.80.0',appVersion]
+const supportedVersions=appVersion=>['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0','0.79.1','0.80.0','0.80.1',appVersion]
 
 async function readContinuation(filename,methods,jobs){
  if(!await optional(()=>lstat(filename)))return

@@ -237,7 +237,7 @@ async function withRestartedQueue(app,root,input,output,check){
  const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright-core')
  const executablePath=await app.evaluate(()=>process.execPath)
  const profile=await fs.mkdtemp(path.join(os.tmpdir(),'studio-queue-profile-'))
- const missing=path.join(root,'previous-machine')
+ const missing=path.resolve(root,'previous-machine')
  const args=['--disable-gpu','--user-data-dir='+profile,
   ...(process.env.STUDIO_CI_LINUX||process.platform==='linux'?['--no-sandbox']:[])]
  let desktop
