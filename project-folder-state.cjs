@@ -192,10 +192,11 @@ async function publish(job,slot,root,receipt){
  catch(error){if(await reportHash(output)!==receipt.reportHash)throw error}
 }
 
-async function calculate(job,slot,state,makeReport,previousHash){
+async function calculate(job,slot,state,makeReport,previousHash,approvedInput){
+ const input=await inputFingerprint(job.input)
+ if(approvedInput&&!equal(input,approvedInput))throw previewChanged()
  const work=await mkdtemp(path.join(state,'work-'))
  try{
-  const input=await inputFingerprint(job.input)
   const staged=path.join(work,'report.json')
   const row=await makeReport(job,staged)
   if(!equal(input,await inputFingerprint(job.input))||(!input.sha256&&row.exitCode!==2))
@@ -208,14 +209,20 @@ async function calculate(job,slot,state,makeReport,previousHash){
  }finally{await rm(work,{recursive:true,force:true})}
 }
 
-async function folderRun(directory,jobs,{appVersion,selected,methods,resume,retryErrors,only=[],dryRun,explicitMethods},makeReport){
+function previewChanged(){
+ return Object.assign(Error('The queue or an archive changed after preview.'),{code:'preview-changed'})
+}
+
+async function folderRun(directory,jobs,options,makeReport){
+ const {appVersion,selected,methods,resume,retryErrors,only=[],dryRun,explicitMethods,
+  approval,onProgress=()=>{}}=options
  if(!resume&&!retryErrors)await mkdir(directory)
  const root=await realpath(directory)
  const state=path.join(root,'batch-state')
  const planPath=path.join(state,'plan.json')
  const queue=jobs.map(({source,report})=>({source,report}))
  const plan={format:'analytics-studio-folder-batch',version:1,appVersion,methods:selected,queue}
- const versions=['0.74.1','0.75.0','0.76.0','0.77.0',appVersion]
+ const versions=['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1',appVersion]
  if(resume||retryErrors){
   await verifyDirectory(state)
   const saved=await readJson(planPath)
@@ -236,6 +243,7 @@ async function folderRun(directory,jobs,{appVersion,selected,methods,resume,retr
  const histories=await generations(state,jobs.length)
  const requested=new Set(only)
  const missing=new Set(requested)
+ onProgress({phase:'checking',completed:0,total:jobs.length})
  for(const [index,job] of jobs.entries()){
   const base=path.join(state,'job-'+(index+1))
   const history=histories[index]
@@ -245,32 +253,50 @@ async function folderRun(directory,jobs,{appVersion,selected,methods,resume,retr
   const retry=retryErrors&&receipt.row.status==='error'&&(!requested.size||requested.has(job.source))
   if(retry)missing.delete(job.source)
   entries.push({base,...checkpoint,job,receipt,history,retry,pending})
+  onProgress({phase:'checking',completed:index+1,total:jobs.length})
  }
  if(resume||retryErrors){
   const recovered=await verifySummary(root,entries,plan.methods,versions)
   for(const source of recovered)missing.delete(source)
  }
  if(missing.size)throw Error('Expected failed archive paths from summary.json: '+[...missing].join(', '))
+ let token
+ if(approval){
+  const digest=createHash('sha256')
+  digest.update(JSON.stringify(plan))
+  for(const entry of entries){
+   if(entry.retry)entry.approvedInput=await inputFingerprint(entry.job.input)
+   digest.update(JSON.stringify([entry.job.source,entry.index,entry.receipt?.reportHash,
+    entry.pending,entry.retry,entry.approvedInput]))
+  }
+  token=digest.digest('hex')
+  if(!dryRun&&token!==approval.token)throw previewChanged()
+ }
  if(dryRun){
   const projects=entries.map(({job,receipt,retry,index})=>({
    source:job.source,report:job.report,status:receipt.row.status,action:retry?'retry':'keep',
    attempts:index+1,error:receipt.row.error
   }))
   const retry=projects.filter(row=>row.action==='retry').length
-  return {preview:{format:'analytics-studio-retry-preview',version:1,appVersion,methods:plan.methods,
+  return {token,preview:{format:'analytics-studio-retry-preview',version:1,appVersion,methods:plan.methods,
    totals:{total:projects.length,retry,keep:projects.length-retry},projects}}
  }
  const projects=[]
  let reused=0,retried=0
- for(const {base,slot,index,job,receipt,retry,pending} of entries){
+ const total=entries.filter(entry=>entry.retry).length
+ const progress=(source,status)=>onProgress({phase:'running',completed:retried,total,source,status})
+ progress()
+ for(const {base,slot,index,job,receipt,retry,pending,approvedInput} of entries){
   const run=(entry,file)=>makeReport(entry,plan.methods,file)
   if(pending)await publish(job,slot,root,receipt)
   if(retry){
    const next=base+'.retry-'+(index+1)
-   const replacement=await calculate(job,next,state,run,receipt.reportHash)
+   progress(job.source)
+   const replacement=await calculate(job,next,state,run,receipt.reportHash,approvedInput)
    await publish(job,next,root,replacement)
    projects.push(replacement.row)
    retried++
+   progress(job.source,replacement.row.status)
   }else if(receipt){
    projects.push(receipt.row)
    reused++

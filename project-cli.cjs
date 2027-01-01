@@ -1,6 +1,6 @@
 const {constants,createReadStream,existsSync,openAsBlob}=require('node:fs')
 const {spawn}=require('node:child_process')
-const {randomUUID}=require('node:crypto')
+const {createHash,randomUUID}=require('node:crypto')
 const {once}=require('node:events')
 const os=require('node:os')
 const path=require('node:path')
@@ -10,7 +10,7 @@ const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
 const ProjectReplay=require('./project-replay')
 const {folderRun,withFolderLock}=require('./project-folder-state.cjs')
-const {summary:batchSummary,parseSelection,limit}=require('./batch-summary')
+const {summary:batchSummary,parse:parseSummary,selection:validateSelection,parseSelection,limit}=require('./batch-summary')
 
 const manifest=path.join(__dirname,'desktop','package.json')
 const appVersion=require(existsSync(manifest)?manifest:'../package.json').version
@@ -149,9 +149,8 @@ async function batch(jobs,selected,directory,replay){
  return finishBatch(projects,selected,directory)
 }
 
-async function finishBatch(projects,selected,directory,refresh=false){
+async function saveBatch(projects,selected,directory,refresh=false){
  const summary=batchSummary(projects,selected,appVersion)
- const {exitCode}=summary
  const json=jsonLine(summary)
  const target=path.join(directory,'summary.json')
  const previous=await readFile(target,'utf8').catch(error=>{if(error.code!=='ENOENT')throw error})
@@ -163,8 +162,52 @@ async function finishBatch(projects,selected,directory,refresh=false){
    await rename(pending,target)
   }finally{await rm(pending,{force:true})}
  }
- await print(json)
- return exitCode
+ return summary
+}
+
+async function finishBatch(projects,selected,directory,refresh=false){
+ const summary=await saveBatch(projects,selected,directory,refresh)
+ await print(jsonLine(summary))
+ return summary.exitCode
+}
+
+async function withFolder(inputDir,outputDir,lock,operation){
+ const input=await realpath(inputDir)
+ return withFolderLock(outputDir,lock,async directory=>{
+  if(path.relative(input,directory)==='')throw Error('The output directory must be separate from the input directory.')
+  const jobs=await folderJobs(input,directory)
+  if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
+  return operation(directory,jobs)
+ })
+}
+
+// Desktop uses identical checkpoints, calculations and atomic summary writes.
+async function retrySelection({input,output,request,summaryHash,token},onProgress){
+ const selected=validateSelection(request.methods,request.sources)
+ return withFolder(input,output,{
+  timeout:600,onWait:()=>onProgress({phase:'waiting'})
+ },async(directory,jobs)=>{
+  const filename=path.join(directory,'summary.json')
+  let summary
+  try{
+   const info=await stat(filename)
+   if(!info.isFile()||info.size>limit)throw Error('Invalid summary')
+   summary=parseSummary(await readFile(filename,'utf8'))
+  }catch{
+   throw Object.assign(Error('Choose the output folder containing the open summary.json.'),{code:'summary-mismatch'})
+  }
+  const normalized=batchSummary(summary.projects,summary.methods,summary.appVersion)
+  const actualHash=createHash('sha256').update(JSON.stringify(normalized)).digest('hex')
+  if(!summary.folder||actualHash!==summaryHash)
+   throw Object.assign(Error('The report folder differs from the open summary.'),{code:'summary-mismatch'})
+  const result=await folderRun(directory,jobs,{
+   appVersion,selected:selected.methods,methods,resume:false,retryErrors:true,
+   only:selected.sources,dryRun:!token,explicitMethods:true,approval:{token},onProgress
+  },processJob)
+  if(!token)return {preview:result.preview,token:result.token}
+  onProgress({phase:'saving'})
+  return {summary:await saveBatch(result.projects,result.selected,directory,result.refreshSummary)}
+ })
 }
 
 async function runFolder(values,selected,replay){
@@ -173,12 +216,8 @@ async function runFolder(values,selected,replay){
  const timeout=values['lock-timeout']??'600'
  if(!/^\d+$/.test(timeout)||!Number.isSafeInteger(Number(timeout)*1000))
   throw Error('--lock-timeout must be a non-negative whole number of seconds.')
- const input=await realpath(values['batch-dir'])
  const onWait=()=>print('Waiting for another folder batch to finish.\n',process.stderr)
- return withFolderLock(values['output-dir'],{timeout:Number(timeout),onWait},async directory=>{
-  if(path.relative(input,directory)==='')throw Error('The output directory must be separate from the input directory.')
-  const jobs=await folderJobs(input,directory)
-  if(!jobs.length)throw Error('The input directory contains no .asproj archives.')
+ return withFolder(values['batch-dir'],values['output-dir'],{timeout:Number(timeout),onWait},async(directory,jobs)=>{
   let only=values.only
   if(selection!==undefined){
    const file=await stat(selection)
@@ -252,3 +291,4 @@ async function run(args,replay){
 }
 if(require.main===module)run(process.argv.slice(2)).then(code=>{process.exitCode=code})
 module.exports=run
+module.exports.retrySelection=retrySelection
