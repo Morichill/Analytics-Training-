@@ -282,8 +282,11 @@ async function withRestartedQueue(app,root,input,output,check){
   await desktop.close()
   desktop=undefined
   const saved=JSON.parse(await fs.readFile(path.join(profile,'batch-session.json'),'utf8'))
-  assert.deepEqual(saved.directories,{input,output})
-  assert.equal(saved.expectContinuation,true)
+  assert.equal(saved.version,2)
+  assert.equal(saved.queues.length,2) // the migrated missing folder and its new location
+  const savedQueue=saved.queues.find(item=>item.id===saved.active)
+  assert.deepEqual(savedQueue.directories,{input,output})
+  assert.equal(savedQueue.expectContinuation,true)
 
   page=await ready()
   await page.selectOption('#lang',{index:1})
@@ -295,8 +298,9 @@ async function withRestartedQueue(app,root,input,output,check){
   assert(await page.locator('#batchRunPreview').isEnabled())
   await check(page)
   const finished=JSON.parse(await fs.readFile(path.join(profile,'batch-session.json'),'utf8'))
-  assert.equal(finished.expectContinuation,false)
-  assert.deepEqual(finished.directories,{input,output})
+  const finishedQueue=finished.queues.find(item=>item.id===finished.active)
+  assert.equal(finishedQueue.expectContinuation,false)
+  assert.deepEqual(finishedQueue.directories,{input,output})
  }finally{
   if(desktop)await desktop.close()
   await fs.rm(profile,{recursive:true,force:true})
@@ -400,12 +404,153 @@ async function checkPausedFailure(app,root){
  console.log('Resume skipped a completed error attempt, preserving its diagnostic and generation.')
 }
 
+async function setupSecondQueue(app,root){
+ const {createHash}=require('node:crypto')
+ const {retrySelection}=require('../project-cli.cjs')
+ const input=path.resolve(root,'gui-second-input'),output=path.resolve(root,'gui-second-output')
+ const name='эталон.asproj'
+ await fs.mkdir(input,{recursive:true})
+ await fs.writeFile(path.join(input,name),'invalid')
+ const run=launcher(await app.evaluate(()=>process.execPath))
+ const summary=JSON.parse(run(['--batch-dir',input,'--output-dir',output,'--method','camera'],2))
+ await fs.copyFile(path.resolve(__dirname,'../docs/acceptance/0.70.0/reference-project.asproj'),path.join(input,name))
+ const options={input,output,request:{methods:['camera'],sources:[name]},
+  summaryHash:createHash('sha256').update(JSON.stringify(summary)).digest('hex')}
+ const {token}=await retrySelection(options,()=>{})
+ let pause=false
+ const result=await retrySelection({...options,token},event=>{if(event.phase==='running')pause=true},()=>pause)
+ assert(result.paused)
+ assert.deepEqual([result.completed,result.total],[0,1])
+}
+
+async function checkMultipleQueues(app,sourceDir,dest){
+ const os=require('node:os')
+ const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright-core')
+ const executablePath=await app.evaluate(()=>process.execPath)
+ const native=path.resolve(sourceDir)===path.resolve(dest)
+ if(native)await setupSecondQueue(app,dest)
+ const root=path.resolve(dest,'gui-multiple')
+ const pairs=[
+  {label:'A',prefix:'gui-paused',count:'1 / 2',pending:['B/кольца.asproj',1,2]},
+  {label:'B',prefix:'gui-second',count:'0 / 1',pending:['эталон.asproj',0,1]}
+ ]
+ for(const item of pairs){
+  item.input=path.join(root,item.label,'archives')
+  item.output=path.join(root,item.label,'reports')
+  await fs.cp(path.join(sourceDir,item.prefix+'-input'),item.input,{recursive:true})
+  await fs.cp(path.join(sourceDir,item.prefix+'-output'),item.output,{recursive:true})
+  item.before=await snapshot(item.output)
+ }
+ const profile=await fs.mkdtemp(path.join(os.tmpdir(),'studio-multiple-queues-'))
+ const args=['--disable-gpu','--user-data-dir='+profile,
+  ...(process.env.STUDIO_CI_LINUX||process.platform==='linux'?['--no-sandbox']:[])]
+ let desktop
+ const ready=async()=>{
+  desktop=await _electron.launch({executablePath,args})
+  const page=await desktop.firstWindow()
+  await page.context().setOffline(true)
+  await page.waitForFunction(()=>document.documentElement.dataset.batchSession==='ready')
+  await page.selectOption('#lang',{index:1})
+  return page
+ }
+ const progressReady=(page,item)=>page.locator('#batchQueueResult[data-state=restored]')
+  .filter({hasText:'Queue restored. Processed '+item.count}).waitFor()
+ const openResume=async(page,item)=>{
+  await page.locator('#batchRunResumeOpen').press('Enter')
+  assert.equal(await page.locator('#batchRunInputPath').textContent(),item.input)
+  assert.equal(await page.locator('#batchRunOutputPath').textContent(),item.output)
+ }
+ const attach=async(page,item)=>{
+  await desktop.evaluate(({dialog},queue)=>{
+   dialog.showOpenDialog=async()=>({canceled:false,filePaths:[queue.shift()]})
+  },[item.output,item.input])
+  await page.locator('#batchOpenFolder').click()
+  await progressReady(page,item)
+  await page.locator('#batchRunResumeOpen').press('Enter')
+  assert.equal(await page.locator('#batchRunInputPath').textContent(),'Not selected')
+  await page.locator('#batchRunInput').press('Enter')
+  await page.waitForFunction(value=>document.querySelector('#batchRunInputPath').textContent===value,item.input)
+  await page.locator('#batchRunClose').press('Enter')
+  await page.locator('#batchRunDialog').waitFor({state:'hidden'})
+  item.id=await page.locator('#batchSavedQueue').inputValue()
+ }
+ const resume=async(page,item)=>{
+  await openResume(page,item)
+  await page.locator('#batchRunPreview').press('Enter')
+  await page.locator('#batchRunStart:enabled').waitFor()
+  assert.match(await page.locator('#batchRunTotals').textContent(),/To retry 1/)
+  await page.evaluate(()=>{
+   window.testRuns=[]
+   window.testCleanup=window.studioBatch.onProgress(event=>{
+    if(event.phase==='running'&&event.source&&event.status===undefined)
+     window.testRuns.push([event.source,event.completed,event.total])
+   })
+  })
+  await page.locator('#batchRunStart').press('Enter')
+  await page.locator('#batchQueueResult[data-state=finished]').waitFor({timeout:120000})
+  assert.deepEqual(await page.evaluate(()=>{window.testCleanup();return window.testRuns}),[item.pending])
+  assert.equal(await page.locator('#batchSavedQueue').inputValue(),item.id)
+ }
+ try{
+  let page=await ready()
+  await page.locator('#batchNav').press('Enter')
+  for(const item of pairs)await attach(page,item)
+  assert.notEqual(pairs[0].id,pairs[1].id)
+  const saved=JSON.parse(await fs.readFile(path.join(profile,'batch-session.json'),'utf8'))
+  assert.equal(saved.queues.length,2)
+  assert.equal(saved.active,pairs[1].id)
+  for(const item of pairs)
+   assert.deepEqual(saved.queues.find(q=>q.id===item.id).directories,{input:item.input,output:item.output})
+  await desktop.close()
+  desktop=undefined
+  page=await ready()
+  await progressReady(page,pairs[1])
+  assert.equal(await page.locator('#batchSavedQueue').inputValue(),pairs[1].id)
+  const options=await page.locator('#batchSavedQueue option[value]:not([value=""])').allTextContents()
+  assert.deepEqual(options,['B / reports · 0 / 1','A / reports · 1 / 2'])
+  await page.screenshot({path:path.resolve(dest,'gui-multiple.png'),fullPage:true})
+  for(const item of pairs)assert.deepEqual(await snapshot(item.output),item.before)
+
+  // A standalone summary must not inherit another queue's folders.
+  await page.locator('#batchSummaryFile').setInputFiles(path.join(pairs[0].output,'summary.json'))
+  await page.waitForFunction(()=>document.querySelector('#batchSavedQueue')?.value==='')
+  await page.locator('#batchRunResumeOpen').press('Enter')
+  assert.equal(await page.locator('#batchRunInputPath').textContent(),'Not selected')
+  assert.equal(await page.locator('#batchRunOutputPath').textContent(),'Not selected')
+  await page.locator('#batchRunClose').press('Enter')
+  await page.locator('#batchRunDialog').waitFor({state:'hidden'})
+
+  await page.locator('#batchSavedQueue').selectOption(pairs[0].id)
+  await progressReady(page,pairs[0])
+  await resume(page,pairs[0])
+  assert.deepEqual(await snapshot(pairs[1].output),pairs[1].before)
+  await page.locator('#batchSavedQueue').selectOption(pairs[1].id)
+  await progressReady(page,pairs[1])
+  await resume(page,pairs[1])
+  for(const item of pairs){
+   await assert.rejects(fs.stat(path.join(item.output,'batch-state','desktop-retry.json')),{code:'ENOENT'})
+   if(!native)assert.deepEqual(await snapshot(item.output),await snapshot(path.resolve(sourceDir,'gui-multiple',item.label,'reports')))
+  }
+  const done=await snapshot(pairs[1].output)
+  await page.locator('#batchForgetQueue').click()
+  await page.waitForFunction(()=>document.querySelectorAll('#batchSavedQueue option').length===2)
+  assert.deepEqual(await snapshot(pairs[1].output),done)
+  const target=await desktop.evaluate(()=>process.platform+' '+process.arch)
+  console.log(native?'Two saved queues recovered separate directories and progress after a full restart; reports survived removing a bookmark.':
+   'Both independently saved queues resumed after transfer to '+target+' with matching reports and checkpoints byte for byte.')
+ }finally{
+  if(desktop)await desktop.close()
+  await fs.rm(profile,{recursive:true,force:true,maxRetries:3})
+ }
+}
+
 module.exports=async function checkDesktopBatch(page,app,sourceDir,destination){
  try{
   await checkFolder(page,app,sourceDir,destination)
   await checkImageReplay(page,app,sourceDir,destination)
   await checkPauseAndResume(page,app,sourceDir,destination)
   await checkPausedFailure(app,destination)
+  await checkMultipleQueues(app,sourceDir,destination)
  }finally{
   await app.evaluate(({dialog})=>{
    if(globalThis.originalBatchDialog)dialog.showOpenDialog=globalThis.originalBatchDialog

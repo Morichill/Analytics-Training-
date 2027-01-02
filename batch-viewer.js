@@ -17,7 +17,7 @@ const batchViewerUI=(()=>{
  const perPage=50
  let current=null,original=null,entries=[],selected=new Set(),focus=null
  let query='',status='all',change='all',start=0,request=0,warning='',finished=false
- let restoring=false
+ let restoring=false,registry={active:null,queues:[]}
  const folderLabel='Открыть папку отчётов|Open report folder|打开报告目录'
  const missingFolder='Папка сохранённой очереди недоступна. Выберите её новое расположение.|The saved queue folder is unavailable. Open its new location.|已保存的队列目录不可用。请选择新位置。'
  const restoreError='Не удалось открыть сохранённую очередь. Проверьте папку отчётов и контрольные точки.|The saved queue could not be opened. Check the report folder and its checkpoints.|无法打开已保存的队列。请检查报告目录和检查点。'
@@ -39,7 +39,7 @@ const batchViewerUI=(()=>{
   status=change='all'
   start=0
  }
- function setSummary(summary,baseline=null,completed=false){
+ function setSummary(summary,baseline=null,completed=false,navigate=true){
   // Comparison validation must succeed before any visible state is replaced.
   const next=baseline?BatchSummary.compare(baseline,summary):summary?.projects.map(row=>({row}))||[]
   finished=completed
@@ -52,17 +52,25 @@ const batchViewerUI=(()=>{
   request++
   resetFilters()
   if(page===17)renderQueue()
-  else{page=17;render()}
-  if(completed)$('#batchQueueResult').focus()
+  else if(navigate){page=17;render()}
+  if(completed&&page===17)$('#batchQueueResult').focus()
  }
  async function read(file,compare){
-  if(!file)return
+  if(!file||restoring)return
   const serial=++request
   try{
    if(file.size>BatchSummary.limit)throw Error('limit')
    const text=await file.text()
    if(serial!==request||page!==17)return
-   setSummary(BatchSummary.parse(text),compare?(original||current):null)
+   const summary=BatchSummary.parse(text)
+   if(!compare&&window.studioBatch){
+    const detached=await window.studioBatch.detach()
+    if(detached.failure)throw Error(detached.failure.code)
+    if(serial!==request||page!==17)return
+    updateRegistry(detached.registry)
+    batchRunPanel.restorePaths(detached)
+   }
+   setSummary(summary,compare?(original||current):null)
   }catch(error){
    if(serial!==request||page!==17)return
    warning=error.message==='ambiguous'?
@@ -74,28 +82,82 @@ const batchViewerUI=(()=>{
    $('#batchQueueError').textContent=t(warning)
   }
  }
- async function restore(open=false){
+ function paintRegistry(){
+  const target=$('#batchSavedQueues')
+  if(!target)return
+  target.replaceChildren()
+  node(target,'h2',t('Сохранённые очереди|Saved queues|已保存的队列'))
+  if(!registry.queues.length){
+   node(target,'p',t('Откройте папку отчётов, чтобы сохранить очередь.|Open a report folder to save its queue.|打开报告目录以保存队列。'),'muted')
+   return
+  }
+  const pick=node(target,'select','')
+  pick.id='batchSavedQueue'
+  pick.setAttribute('aria-label',t('Сохранённые очереди|Saved queues|已保存的队列'))
+  pick.add(new Option(t('Выбрать очередь|Choose a queue|选择队列'),''))
+  const parts=folder=>folder.split(/[\\/]/)
+  function labelFor(queue){
+   const peers=registry.queues.filter(item=>item.id!==queue.id&&item.name===queue.name)
+   if(!peers.length)return queue.name
+   const pieces=parts(queue.output)
+   for(let size=2;size<=pieces.length;size++){
+    const label=pieces.slice(-size).join(' / ')
+    if(peers.every(item=>parts(item.output).slice(-size).join(' / ')!==label))return label
+   }
+   return queue.output
+  }
+  for(const queue of registry.queues){
+   const label=labelFor(queue)
+   const count=queue.progress?' · '+queue.progress.completed+' / '+queue.progress.total:
+    queue.pending?' · '+t('Приостановлена|Paused|已暂停'):''
+   const option=new Option(label+count,queue.id)
+   option.title=queue.output
+   pick.add(option)
+  }
+  if(registry.queues.length>1)pick.size=Math.min(5,registry.queues.length+1)
+  pick.value=registry.active??''
+  pick.disabled=restoring
+  pick.onchange=()=>{if(pick.value)restore('switch',pick.value);else pick.value=registry.active??''}
+  const active=registry.queues.find(queue=>queue.id===registry.active)
+  if(active){
+   const path=node(target,'p',active.output,'bq-saved-path')
+   path.title=active.output
+   const forget=node(target,'button',t('Убрать из списка|Remove from list|从列表移除'))
+   forget.id='batchForgetQueue'
+   forget.title=t('Файлы отчётов и контрольные точки сохраняются.|Report files and checkpoints are kept.|报告文件与检查点会保留。')
+   forget.disabled=restoring
+   forget.onclick=()=>restore('forget')
+  }
+  if(registry.queues.some(queue=>queue.progress))
+   node(target,'p',t('Прогресс при последней проверке|Progress when last checked|上次检查时的进度'),'muted')
+ }
+ function updateRegistry(snapshot){
+  if(snapshot)registry=snapshot
+  if(page===17)paintRegistry()
+ }
+ async function restore(mode='startup',id){
   const api=window.studioBatch
   if(!api||restoring)return
-  const serial=request
-  const canShow=()=>serial===request&&(page===17||(!open&&page===0&&!location.hash))
+  const startup=mode==='startup'
+  const navigate=()=>startup&&page===0&&!location.hash
   function showWarning(label){
    warning=label
    if(page===17)$('#batchQueueError').textContent=t(warning)
-   else{page=17;render()}
+   else if(navigate()){page=17;render()}
   }
   restoring=true
+  paintRegistry()
   const button=$('#batchOpenFolder')
   if(button)button.disabled=true
   try{
-   if(open){
-    const choice=await api.choose('output',t(folderLabel))
-    if(choice.failure){if(canShow())showWarning(restoreError);return}
-    if(choice.canceled)return
-   }
-   const result=await api.restore(open)
+   let result
+   if(mode==='open')result=await api.openFolder(t(folderLabel))
+   else if(mode==='switch')result=await api.switchQueue(id)
+   else if(mode==='forget')result=await api.forget()
+   else result=await api.restore()
+   if(result.canceled)return
+   updateRegistry(result.registry)
    batchRunPanel.restorePaths(result)
-   if(!canShow())return
    if(result.restored){
     const {summary,continuation}=result.restored
     const saved=BatchSummary.parse(JSON.stringify(summary))
@@ -105,16 +167,18 @@ const batchViewerUI=(()=>{
      setSummary(verified,before,{
       paused:true,restored:true,completed:continuation.completed,total:continuation.total,
       diskSummary:saved,inputMissing:result.inputMissing||!result.paths.input
-     })
-    }else if(open)setSummary(saved)
-   }else if(open||result.expected){
+     },navigate())
+    }else setSummary(saved,null,false,navigate())
+   }else if(mode==='forget'||mode==='switch'||result.registry?.active){
+    setSummary(null,null,false,navigate())
     if(result.outputMissing)showWarning(missingFolder)
     else if(result.failure)showWarning(restoreError)
-   }
+   }else if(!startup&&result.failure)showWarning(restoreError)
   }catch{
-   if(open&&canShow())showWarning(restoreError)
+   if(!startup)showWarning(restoreError)
   }finally{
    restoring=false
+   if(page===17)paintRegistry()
    const picker=$('#batchOpenFolder')
    if(picker)picker.disabled=false
   }
@@ -129,17 +193,18 @@ const batchViewerUI=(()=>{
    ${original?'<button id="batchOriginal">'+t('К исходной|Show original|查看原始汇总')+'</button>':''}
    <span class="space"></span>
    <button id="batchClose">${t('Закрыть сводку|Close summary|关闭汇总')}</button>`
-  left.innerHTML=`<h2>${t('Сводка|Overview|概览')}</h2><div id="batchStats"></div>
+  left.innerHTML=`${batchRunPanel.available?'<div id="batchSavedQueues"></div>':''}<h2>${t('Сводка|Overview|概览')}</h2><div id="batchStats"></div>
    <h3>${t('Методики|Methods|方法')}</h3><div id="batchMethods"></div>`
   view.innerHTML=`<div id="batchDesk"><p id="batchQueueError" role="alert"></p><p id="batchQueueResult" role="status" tabindex="-1"></p></div>`
   right.innerHTML=''
   const desk=$('#batchDesk')
   $('#batchQueueError').textContent=t(warning)
+  paintRegistry()
   $('#batchOpen').onclick=()=>$('#batchSummaryFile').click()
   const folderPicker=$('#batchOpenFolder')
   if(folderPicker){
    folderPicker.disabled=restoring
-   folderPicker.onclick=()=>restore(true)
+   folderPicker.onclick=()=>restore('open')
   }
   $('#batchCompare').onclick=()=>$('#batchQueueCompare').click()
   $('#batchClose').onclick=()=>setSummary(null)
@@ -225,7 +290,7 @@ const batchViewerUI=(()=>{
    <p class="muted">${desktop?t('Исправьте архивы перед предпросмотром.|Repair the archives before previewing.|请先修复项目文件，再预览。'):current.folder?t('Исправьте архивы и проверьте список через CLI.|Repair the archives and preview the list in the CLI.|修复文件并在命令行中预览列表。'):t('Выбор для повтора доступен в режиме --batch-dir.|Retry selection requires --batch-dir mode.|仅 --batch-dir 模式支持重试列表。')}</p>
    ${current.folder&&!desktop?'<code>--retry-errors --selection retry-selection.json --dry-run</code>':''}
    <div id="batchDetails"></div>`
-  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),finished?.diskSummary??current,selected,(summary,result)=>setSummary(summary,current,result)):null
+  const updateRetry=desktop?batchRunPanel.mount($('#batchRunPanel'),finished?.diskSummary??current,selected,(summary,result)=>setSummary(summary,current,result),updateRegistry):null
   const search=$('#batchQueueSearch'),byStatus=$('#batchQueueStatus'),byChange=$('#batchQueueTransition')
   const rows=$('#batchQueueRows'),selectAll=$('#batchQueueSelectAll'),download=$('#batchQueueDownload')
   const csv=$('#batchQueueCsv')

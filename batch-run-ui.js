@@ -23,7 +23,7 @@ const batchRunPanel=(()=>{
  }
  const buttonText='Настроить пересчёт|Set up retry|设置重算'
 
- function mount(host,summary,selection,onResult){
+ function mount(host,summary,selection,onResult,onRegistry){
   if(!api)return
   host.innerHTML=`<button class="primary" id="batchRunOpen" disabled>${t(buttonText)}</button>
    <button id="batchRunResumeOpen">${t('Возобновить пересчёт|Resume retry|继续重算')}</button>
@@ -145,6 +145,7 @@ const batchRunPanel=(()=>{
    update()
    try{
     const response=await call()
+    if(response.registry)onRegistry(response.registry)
     if(response.failure)showFailure(response.failure)
     else completed(response)
    }catch(error){showFailure({message:error.message})}
@@ -154,7 +155,7 @@ const batchRunPanel=(()=>{
    ()=>api.choose(kind.toLowerCase(),get(kind).textContent),
    response=>{
     if(response.canceled)return
-    paths[kind]=response.path
+    restorePaths(response)
     clearPlan()
    }
   )
