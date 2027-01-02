@@ -544,6 +544,135 @@ async function checkMultipleQueues(app,sourceDir,dest){
  }
 }
 
+async function checkQueueArchive(app,sourceDir,dest){
+ const os=require('node:os')
+ const {_electron}=require(process.env.STUDIO_PLAYWRIGHT||'playwright-core')
+ const executablePath=await app.evaluate(()=>process.execPath)
+ const native=path.resolve(sourceDir)===path.resolve(dest)
+ const portable=path.resolve(sourceDir,'saved-queues.asqueues')
+ const items=[
+  {label:'A',prefix:'gui-paused',count:'1 / 2',pending:'B/кольца.asproj'},
+  {label:'B',prefix:'gui-second',count:'0 / 1',pending:'эталон.asproj'}
+ ]
+ const target=path.resolve(dest,'gui-import-target')
+ await fs.mkdir(target)
+ const sentinel=path.join(target,'existing-report.txt')
+ await fs.writeFile(sentinel,'keep')
+ for(const item of items){
+  item.reference=path.resolve(sourceDir,item.prefix+'-output')
+  item.input=path.resolve(dest,'gui-import-'+item.label+'-archives')
+  await fs.cp(path.resolve(sourceDir,item.prefix+'-input'),item.input,{recursive:true})
+ }
+ let desktop,profile
+ const launch=async state=>{
+  profile=await fs.mkdtemp(path.join(os.tmpdir(),'studio-queue-exchange-'))
+  if(state)await fs.writeFile(path.join(profile,'batch-session.json'),JSON.stringify(state))
+  desktop=await _electron.launch({executablePath,args:['--disable-gpu','--user-data-dir='+profile,
+   ...(process.platform==='linux'?['--no-sandbox']:[])]})
+  const page=await desktop.firstWindow()
+  await page.context().setOffline(true)
+  await page.waitForFunction(()=>document.documentElement.dataset.batchSession==='ready')
+  await page.selectOption('#lang',{index:1})
+  await page.locator('#batchNav').press('Enter')
+  return page
+ }
+ const close=async()=>{
+  if(desktop)await desktop.close()
+  desktop=undefined
+  if(profile)await fs.rm(profile,{recursive:true,force:true,maxRetries:3})
+  profile=undefined
+ }
+ const mockChoices=(files,save)=>desktop.evaluate(({dialog},{files,save})=>{
+  dialog.showOpenDialog=async()=>({canceled:false,filePaths:[files.shift()]})
+  if(save)dialog.showSaveDialog=async()=>({canceled:false,filePath:save})
+ },{files,save})
+ const choose=async(page,index,kind,expected)=>{
+  await page.locator('#batchTransfer-'+kind+'-'+index).press('Enter')
+  await page.waitForFunction(([selector,value])=>document.querySelector(selector)?.textContent===value,
+   ['#batchTransfer-'+kind+'-'+index+'-path',await fs.realpath(expected)])
+ }
+ const openImport=async(page,file,inputA)=>{
+  await mockChoices([file,inputA,target,items[1].input,target])
+  await page.locator('#batchImportQueues').press('Enter')
+  await page.locator('#batchTransferRead').press('Enter')
+  await page.locator('#batchTransfer-input-1').waitFor()
+  const labels=await page.locator('#batchTransferRows h3').allTextContents()
+  assert.match(labels[0],/1 \/ 2/)
+  assert.match(labels[1],/0 \/ 1/)
+  assert(await page.locator('#batchTransferApply').isDisabled())
+  await choose(page,0,'input',inputA)
+  await choose(page,0,'parent',target)
+  await choose(page,1,'input',items[1].input)
+  await choose(page,1,'parent',target)
+  assert.deepEqual(await fs.readdir(target),['existing-report.txt'])
+ }
+ try{
+  if(native){
+   const page=await launch({version:2,active:null,queues:items.map(item=>({
+    id:item.label,directories:{input:item.input,output:item.reference},expectContinuation:true
+   }))})
+   await mockChoices([],portable)
+   await page.locator('#batchExportQueues').press('Enter')
+   await page.locator('#batchTransferApply').press('Enter')
+   await page.locator('#batchTransferStatus').filter({hasText:'Queues exported 2'}).waitFor()
+   assert((await fs.stat(portable)).size>100)
+   await close()
+  }
+  const page=await launch()
+  if(native){
+   const bad=path.resolve(dest,'damaged-queues.asqueues')
+   const bytes=await fs.readFile(portable)
+   bytes[24]^=1
+   await fs.writeFile(bad,bytes)
+   await openImport(page,bad,items[0].input)
+   await page.locator('#batchTransferApply').press('Enter')
+   await page.locator('#batchTransferError').filter({hasText:'damaged or unsupported'}).waitFor()
+   assert.deepEqual(await fs.readdir(target),['existing-report.txt'])
+   assert.equal(await page.locator('#batchSavedQueue').count(),0)
+   await page.locator('#batchTransferClose').press('Enter')
+  }
+  await openImport(page,portable,items[1].input)
+  await page.locator('#batchTransferApply').press('Enter')
+  await page.locator('#batchTransferError').filter({hasText:'does not match the checkpoints'}).waitFor()
+  assert.deepEqual(await fs.readdir(target),['existing-report.txt'])
+  assert.equal(await page.locator('#batchSavedQueue').count(),0)
+  await mockChoices([items[0].input])
+  await choose(page,0,'input',items[0].input)
+  await page.screenshot({path:path.resolve(dest,'gui-import-queues.png'),fullPage:true})
+  await page.locator('#batchTransferApply').press('Enter')
+  await page.locator('#batchImportedNotice').filter({hasText:'Queues imported 2'}).waitFor({timeout:120000})
+  const saved=JSON.parse(await fs.readFile(path.join(profile,'batch-session.json'),'utf8'))
+  assert.equal(saved.queues.length,2)
+  assert.equal(await fs.readFile(sentinel,'utf8'),'keep')
+  for(const item of items){
+   const binding=saved.queues.find(record=>record.directories.input===item.input)
+   assert(binding?.expectContinuation)
+   const output=binding.directories.output
+   assert.equal(path.dirname(output),await fs.realpath(target))
+   assert.deepEqual(await snapshot(output),await snapshot(item.reference))
+   await page.locator('#batchSavedQueue').selectOption(binding.id)
+   await page.locator('#batchQueueResult[data-state=restored]').filter({hasText:'Queue restored. Processed '+item.count}).waitFor()
+   await page.locator('#batchRunResumeOpen').press('Enter')
+   assert.equal(await page.locator('#batchRunInputPath').textContent(),item.input)
+   assert.equal(await page.locator('#batchRunOutputPath').textContent(),output)
+   await page.locator('#batchRunPreview').press('Enter')
+   await page.locator('#batchRunStart:enabled').waitFor()
+   await page.evaluate(()=>{
+    window.archiveRuns=[]
+    window.archiveUnsubscribe=window.studioBatch.onProgress(event=>{
+     if(event.phase==='running'&&event.source&&event.status===undefined)window.archiveRuns.push(event.source)
+    })
+   })
+   await page.locator('#batchRunStart').press('Enter')
+   await page.locator('#batchQueueResult[data-state=finished]').waitFor({timeout:120000})
+   assert.deepEqual(await page.evaluate(()=>{window.archiveUnsubscribe();return window.archiveRuns}),[item.pending])
+   assert.deepEqual(await snapshot(output),await snapshot(path.resolve(sourceDir,'gui-multiple',item.label,'reports')))
+  }
+  const targetOS=await desktop.evaluate(()=>process.platform+' '+process.arch)
+  console.log('Portable queue archive imported on '+targetOS+': two relocated input trees, preserved reports and checkpoints, only pending archives resumed, matching reference bytes.')
+ }finally{await close()}
+}
+
 module.exports=async function checkDesktopBatch(page,app,sourceDir,destination){
  try{
   await checkFolder(page,app,sourceDir,destination)
@@ -551,6 +680,7 @@ module.exports=async function checkDesktopBatch(page,app,sourceDir,destination){
   await checkPauseAndResume(page,app,sourceDir,destination)
   await checkPausedFailure(app,destination)
   await checkMultipleQueues(app,sourceDir,destination)
+  await checkQueueArchive(app,sourceDir,destination)
  }finally{
   await app.evaluate(({dialog})=>{
    if(globalThis.originalBatchDialog)dialog.showOpenDialog=globalThis.originalBatchDialog

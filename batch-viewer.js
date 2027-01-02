@@ -17,7 +17,7 @@ const batchViewerUI=(()=>{
  const perPage=50
  let current=null,original=null,entries=[],selected=new Set(),focus=null
  let query='',status='all',change='all',start=0,request=0,warning='',finished=false
- let restoring=false,registry={active:null,queues:[]}
+ let transfer,restoring=false,registry={active:null,queues:[]}
  const folderLabel='Открыть папку отчётов|Open report folder|打开报告目录'
  const missingFolder='Папка сохранённой очереди недоступна. Выберите её новое расположение.|The saved queue folder is unavailable. Open its new location.|已保存的队列目录不可用。请选择新位置。'
  const restoreError='Не удалось открыть сохранённую очередь. Проверьте папку отчётов и контрольные точки.|The saved queue could not be opened. Check the report folder and its checkpoints.|无法打开已保存的队列。请检查报告目录和检查点。'
@@ -87,6 +87,15 @@ const batchViewerUI=(()=>{
   if(!target)return
   target.replaceChildren()
   node(target,'h2',t('Сохранённые очереди|Saved queues|已保存的队列'))
+  const buttons=node(target,'div','','bq-transfer-actions')
+  const exportButton=node(buttons,'button',t(batchTransferUI.exportTitle))
+  exportButton.id='batchExportQueues'
+  exportButton.disabled=restoring||!registry.queues.length
+  exportButton.onclick=()=>transfer('export')
+  const importButton=node(buttons,'button',t(batchTransferUI.importTitle))
+  importButton.id='batchImportQueues'
+  importButton.disabled=restoring
+  importButton.onclick=()=>transfer('import')
   if(!registry.queues.length){
    node(target,'p',t('Откройте папку отчётов, чтобы сохранить очередь.|Open a report folder to save its queue.|打开报告目录以保存队列。'),'muted')
    return
@@ -135,6 +144,18 @@ const batchViewerUI=(()=>{
   if(snapshot)registry=snapshot
   if(page===17)paintRegistry()
  }
+ function showRestored(result,navigate=false){
+    const {summary,continuation}=result.restored
+    const saved=BatchSummary.parse(JSON.stringify(summary))
+    if(continuation){
+     const verified=BatchSummary.parse(JSON.stringify(continuation.summary))
+     const before=JSON.stringify(verified.projects)===JSON.stringify(saved.projects)?null:saved
+     setSummary(verified,before,{
+      paused:true,restored:true,completed:continuation.completed,total:continuation.total,
+      diskSummary:saved,inputMissing:result.inputMissing||!result.paths.input
+     },navigate)
+    }else setSummary(saved,null,false,navigate)
+ }
  async function restore(mode='startup',id){
   const api=window.studioBatch
   if(!api||restoring)return
@@ -158,18 +179,8 @@ const batchViewerUI=(()=>{
    if(result.canceled)return
    updateRegistry(result.registry)
    batchRunPanel.restorePaths(result)
-   if(result.restored){
-    const {summary,continuation}=result.restored
-    const saved=BatchSummary.parse(JSON.stringify(summary))
-    if(continuation){
-     const verified=BatchSummary.parse(JSON.stringify(continuation.summary))
-     const before=JSON.stringify(verified.projects)===JSON.stringify(saved.projects)?null:saved
-     setSummary(verified,before,{
-      paused:true,restored:true,completed:continuation.completed,total:continuation.total,
-      diskSummary:saved,inputMissing:result.inputMissing||!result.paths.input
-     },navigate())
-    }else setSummary(saved,null,false,navigate())
-   }else if(mode==='forget'||mode==='switch'||result.registry?.active){
+   if(result.restored)showRestored(result,navigate())
+else if(mode==='forget'||mode==='switch'||result.registry?.active){
     setSummary(null,null,false,navigate())
     if(result.outputMissing)showWarning(missingFolder)
     else if(result.failure)showWarning(restoreError)
@@ -193,12 +204,19 @@ const batchViewerUI=(()=>{
    ${original?'<button id="batchOriginal">'+t('К исходной|Show original|查看原始汇总')+'</button>':''}
    <span class="space"></span>
    <button id="batchClose">${t('Закрыть сводку|Close summary|关闭汇总')}</button>`
-  left.innerHTML=`${batchRunPanel.available?'<div id="batchSavedQueues"></div>':''}<h2>${t('Сводка|Overview|概览')}</h2><div id="batchStats"></div>
+  left.innerHTML=`${batchRunPanel.available?'<div id="batchSavedQueues"></div><div id="batchTransferHost"></div>':''}<h2>${t('Сводка|Overview|概览')}</h2><div id="batchStats"></div>
    <h3>${t('Методики|Methods|方法')}</h3><div id="batchMethods"></div>`
-  view.innerHTML=`<div id="batchDesk"><p id="batchQueueError" role="alert"></p><p id="batchQueueResult" role="status" tabindex="-1"></p></div>`
+  view.innerHTML=`<div id="batchDesk"><p id="batchQueueError" role="alert"></p><p id="batchQueueResult" role="status" tabindex="-1"></p><p id="batchImportedNotice" role="status"></p></div>`
   right.innerHTML=''
   const desk=$('#batchDesk')
   $('#batchQueueError').textContent=t(warning)
+  const transferHost=$('#batchTransferHost')
+  if(transferHost)transfer=batchTransferUI.mount(transferHost,()=>registry,result=>{
+   updateRegistry(result.registry)
+   batchRunPanel.restorePaths(result)
+   showRestored(result)
+   $('#batchImportedNotice').textContent=t('Импортировано очередей|Queues imported|已导入队列')+' '+result.imported
+  })
   paintRegistry()
   $('#batchOpen').onclick=()=>$('#batchSummaryFile').click()
   const folderPicker=$('#batchOpenFolder')
