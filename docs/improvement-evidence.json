@@ -563,5 +563,24 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53202367961/artifacts/18426702046",
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0802"
     ]
+  },
+  {
+    "release": "v0.81.0",
+    "steps": [
+      "REPORT-03.08",
+      "REPORT-08.06",
+      "REPORT-08.07",
+      "REPORT-08.10",
+      "REPORT-08.18",
+      "REPORT-08.21"
+    ],
+    "findings": "Профиль v0.80.2 с одной сохранённой очередью мигрировал в список. Две очереди TEM и XRD–TEM с одинаковым именем папки reports восстановили разные пути и прогресс 1 из 2 и 0 из 1. На Windows и Linux x64 и ARM64 изолированный повтор обработал только остаток выбранной очереди. Отдельно открытая сводка не унаследовала папки другой записи. Удаление записи оставило файлы и контрольные точки. После переноса обе очереди Windows x64 на Linux ARM64 дали побайтно совпадающие сводки и отчёты. Локально проверены отсутствие дубликатов, недопустимый прогресс и повреждённый профиль. Переключение с клавиатуры при 150% проверено, подписи списка прочитаны в трёх локалях.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53276451046",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53276451046/job/164991301969",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53276451046/artifacts/18457920658",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53276451046/artifacts/18456089368",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0810"
+    ]
   }
 ]
