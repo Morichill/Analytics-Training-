@@ -582,5 +582,45 @@
       "https://github.com/Morichill/Analytics-Training-/actions/runs/53276451046/artifacts/18456089368",
       "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0810"
     ]
+  },
+  {
+    "release": "v0.82.0",
+    "steps": [
+      "REPORT-19.01",
+      "REPORT-19.04",
+      "REPORT-19.05",
+      "REPORT-19.06",
+      "REPORT-19.07",
+      "REPORT-19.10",
+      "REPORT-19.11",
+      "REPORT-19.13",
+      "REPORT-19.14",
+      "REPORT-19.16",
+      "REPORT-19.18",
+      "REPORT-19.23",
+      "REPORT-19.26",
+      "REPORT-19.27",
+      "REPORT-19.31",
+      "REPORT-19.32",
+      "REPORT-19.33",
+      "REPORT-19.36",
+      "REPORT-19.37",
+      "REPORT-19.40",
+      "REPORT-19.41",
+      "REPORT-19.42",
+      "REPORT-19.43",
+      "REPORT-19.44",
+      "REPORT-19.46",
+      "REPORT-19.47"
+    ],
+    "findings": "Две папочные очереди TEM и XRD–TEM экспортированы в один .asqueues. Пакет сохраняет относительные имена, исходные байты отчётов и контрольных точек и SHA-256 каждого файла. Исходные .asproj перенесены отдельно. Ошибочная привязка и повреждённый архив оставили список и существующие файлы без изменений. На Windows и Linux x64 и ARM64 в новых папках продолжились только незавершённые архивы. Пакет Windows x64 прочитан на Linux ARM64, итоговые сводки, отчёты и контрольные точки совпали побайтно. Локально проверены контрольные точки v0.81.0, отказ при недопустимом пути внутри пакета и предпросмотр с клавиатуры на трёх языках при 150%.",
+    "proof": [
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53295817266",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53295817266/job/165052863374",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53295817266/artifacts/18465411506",
+      "https://github.com/Morichill/Analytics-Training-/actions/runs/53295817266/artifacts/18464567969",
+      "https://github.com/Morichill/Analytics-Training-/blob/main/desktop/README.md#проверка-v0820",
+      "https://github.com/Morichill/Analytics-Training-/blob/v0.82.0/desktop/batch-exchange.cjs"
+    ]
   }
 ]
