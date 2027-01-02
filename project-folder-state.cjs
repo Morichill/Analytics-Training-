@@ -212,7 +212,7 @@ async function calculate(job,slot,state,makeReport,previousHash,approvedInput){
 
 const continuationFormat='analytics-studio-desktop-retry'
 const continuationName='desktop-retry.json'
-const supportedVersions=appVersion=>['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0','0.79.1','0.80.0','0.80.1','0.80.2',appVersion]
+const supportedVersions=appVersion=>['0.74.1','0.75.0','0.76.0','0.77.0','0.77.1','0.78.0','0.79.0','0.79.1','0.80.0','0.80.1','0.80.2','0.81.0',appVersion]
 
 async function readContinuation(filename,methods,jobs){
  if(!await optional(()=>lstat(filename)))return
@@ -364,24 +364,23 @@ async function folderRun(directory,jobs,options,makeReport){
   plan.appVersion!==appVersion||retried>0||entries.some(entry=>entry.index>0)}
 }
 
-// The input tree may be on another computer. Only report-side evidence is
-// used here. Confirming a resume separately verifies all input fingerprints.
-async function inspectContinuation(root,summary,appVersion){
- if(!summary.folder)return
+// Report-side validation is also used before a portable snapshot is copied.
+// A later resume still checks the fingerprints of the actual input archives.
+async function inspectFolderReports(root,summary,appVersion,collectFiles=true){
+ if(!summary.folder)throw Error('Only folder batches have portable checkpoints.')
  const state=path.join(root,'batch-state')
- if(!await optional(()=>lstat(state)))return
  await verifyDirectory(state)
  const queue=summary.projects.map(({source,report})=>({source,report}))
  const saved=await readContinuation(path.join(state,continuationName),summary.methods,queue)
- if(!saved)return
  const plan=await readJson(path.join(state,'plan.json'))
  const versions=supportedVersions(appVersion)
  if(!versions.includes(plan?.appVersion)||!equal(plan,{
   format:'analytics-studio-folder-batch',version:1,appVersion:plan.appVersion,methods:summary.methods,queue
  }))throw Error('The saved retry belongs to a different archive tree or version.')
  const histories=await generations(state,queue.length)
- const bySource=new Map(saved.archives.map(({source,generation})=>[source,generation]))
- const entries=[]
+ const bySource=new Map(saved?.archives.map(({source,generation})=>[source,generation]))
+ const entries=[],files=['summary.json','batch-state/plan.json']
+ if(saved)files.push('batch-state/'+continuationName)
  let completed=0
  for(const [index,job] of queue.entries()){
   const history=histories[index]
@@ -394,9 +393,35 @@ async function inspectContinuation(root,summary,appVersion){
    if(generation<latest.index)completed++
   }
   entries.push({job,history,receipt})
+  if(collectFiles){
+   const visible=await reportDirectory(root,job.report,false)
+   if(visible&&await optional(()=>lstat(path.join(root,job.report))))files.push(job.report)
+   for(const entry of history){
+    const recorded=await readReceipt(job,entry.slot)
+    const slot='batch-state/'+path.basename(entry.slot)
+    files.push(slot+'/receipt.json')
+    const staged=await checkedReport(path.join(entry.slot,'report.json'))
+    if(staged){
+     if(staged.digest!==recorded.reportHash)throw Error('Staged report has changed: '+job.report)
+     validateReport(job,staged.bytes,recorded,plan.methods)
+     files.push(slot+'/report.json')
+    }
+   }
+  }
  }
  await verifySummary(root,entries,plan.methods,versions)
- return {completed,total:saved.archives.length,summary:batchSummary(entries.map(e=>e.receipt.row),plan.methods,summary.appVersion)}
+ const continuation=saved?{completed,total:saved.archives.length,
+  summary:batchSummary(entries.map(e=>e.receipt.row),plan.methods,summary.appVersion)}:undefined
+ return {files,continuation}
 }
 
-module.exports={folderRun,withFolderLock,inspectContinuation}
+async function inspectContinuation(root,summary,appVersion){
+ if(!summary.folder)return
+ const state=path.join(root,'batch-state')
+ if(!await optional(()=>lstat(state)))return
+ await verifyDirectory(state)
+ if(!await optional(()=>lstat(path.join(state,continuationName))))return
+ return (await inspectFolderReports(root,summary,appVersion,false)).continuation
+}
+
+module.exports={folderRun,withFolderLock,inspectContinuation,inspectFolderReports}

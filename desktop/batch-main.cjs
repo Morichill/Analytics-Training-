@@ -8,13 +8,13 @@ const Registry=require('./batch-registry.cjs')
 module.exports=function attachFolderReplay(window){
  const contents=window.webContents
  const profile=path.join(app.getPath('userData'),'batch-session.json')
- let state,workingId,draft={},prepared,busy=false,child,stopActive
+ let state,workingId,draft={},prepared,importPlan,busy=false,child,stopActive
  const ready=Registry.load(profile).then(saved=>{state=saved;workingId=saved.active})
  const persist=()=>Registry.persist(profile,state)
  const current=()=>state.queues.find(queue=>queue.id===workingId)
  const folders=()=>current()?.directories??draft
  const metadata=()=>({active:workingId,queues:state.queues.map(queue=>({
-  id:queue.id,name:path.basename(queue.directories.output)||queue.directories.output,
+  id:queue.id,name:queue.label||path.basename(queue.directories.output)||queue.directories.output,
   output:queue.directories.output,progress:queue.progress,pending:queue.expectContinuation
  }))})
  const available=directory=>directory?stat(directory).then(info=>info.isDirectory(),()=>false):false
@@ -158,6 +158,59 @@ module.exports=function attachFolderReplay(window){
    prepared=undefined
    await persist()
    return {paths:{},registry:metadata()}
+  }),
+  'batch:export':guard(async(ids,title)=>{
+   if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return fail('queue-missing','Choose saved queues to export.')
+   const queues=ids.map(id=>state.queues.find(item=>item.id===id))
+   if(queues.some(queue=>!queue))return fail('queue-missing','A selected queue is no longer saved.')
+   const {canceled,filePath}=await dialog.showSaveDialog(window,{
+    title:typeof title==='string'?title.slice(0,160):undefined,defaultPath:'analytics-queues.asqueues',
+    filters:[{name:'Analytics Studio queues',extensions:['asqueues']}]
+   })
+   if(canceled||!filePath)return {canceled:true}
+   const filename=filePath.toLowerCase().endsWith('.asqueues')?filePath:filePath+'.asqueues'
+   return run({exchange:'export',filename,outputs:queues.map(queue=>queue.directories.output)})
+  }),
+  'batch:import-preview':guard(async title=>{
+   importPlan=undefined
+   const {canceled,filePaths}=await dialog.showOpenDialog(window,{
+    title:typeof title==='string'?title.slice(0,160):undefined,properties:['openFile'],
+    filters:[{name:'Analytics Studio queues',extensions:['asqueues']}]
+   })
+   if(canceled||!filePaths[0])return {canceled:true}
+   const filename=filePaths[0]
+   const response=await run({exchange:'read',filename})
+   if(!response.result)return response
+   const {fingerprint,queues}=response.result
+   importPlan={filename,fingerprint,bindings:queues.map(()=>({}))}
+   return {queues}
+  }),
+  'batch:import-choose':guard(async(index,kind,title)=>{
+   const binding=Number.isSafeInteger(index)&&importPlan?.bindings[index]
+   if(!binding||!['input','parent'].includes(kind))return fail('queue-archive','Reopen the queue archive.')
+   const {canceled,filePaths}=await dialog.showOpenDialog(window,{
+    title:typeof title==='string'?title.slice(0,160):undefined,
+    defaultPath:binding[kind],properties:['openDirectory']
+   })
+   if(canceled||!filePaths[0])return {canceled:true}
+   binding[kind]=await realpath(filePaths[0])
+   return {path:binding[kind]}
+  }),
+  'batch:import-apply':guard(async()=>{
+   if(!importPlan||importPlan.bindings.some(binding=>!binding.input||!binding.parent))
+    return fail('queue-input','Choose both folders for every imported queue.')
+   const response=await run({exchange:'import',...importPlan})
+   if(!response.result)return response
+   importPlan=undefined
+   for(const item of response.result){
+    const queue=register({input:item.input,output:item.output})
+    queue.label=item.label
+    queue.expectContinuation=!!item.continuation
+    queue.progress=Registry.progress(item.continuation)
+   }
+   await persist()
+   const {summary,continuation}=response.result.at(-1)
+   return {...await restore(current(),{result:{summary,continuation}}),imported:response.result.length}
   }),
   'batch:preview':guard(async data=>{
    prepared=undefined

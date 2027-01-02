@@ -9,7 +9,7 @@ const {pipeline}=require('node:stream/promises')
 const {parseArgs}=require('node:util')
 const SampleProject=require('./project')
 const ProjectReplay=require('./project-replay')
-const {folderRun,withFolderLock,inspectContinuation}=require('./project-folder-state.cjs')
+const {folderRun,withFolderLock,inspectContinuation,inspectFolderReports}=require('./project-folder-state.cjs')
 const {summary:batchSummary,parse:parseSummary,selection:validateSelection,parseSelection,limit}=require('./batch-summary')
 
 const manifest=path.join(__dirname,'desktop','package.json')
@@ -306,3 +306,14 @@ if(require.main===module)run(process.argv.slice(2)).then(code=>{process.exitCode
 module.exports=run
 module.exports.retrySelection=retrySelection
 module.exports.restoreFolder=restoreFolder
+module.exports.inspectArchiveFolder=async directory=>{
+ const summary=await readFolderSummary(directory)
+ return {summary,...await inspectFolderReports(directory,summary,appVersion)}
+}
+module.exports.verifyArchiveBinding=async(input,output,summary)=>{
+ const directory=await realpath(input)
+ const jobs=await folderJobs(directory,output)
+ await folderRun(output,jobs,{
+  appVersion,selected:summary.methods,methods,retryErrors:true,dryRun:true,explicitMethods:true
+ },()=>{throw Error('Queue inspection must be read-only.')})
+}

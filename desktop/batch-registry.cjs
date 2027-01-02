@@ -38,7 +38,7 @@ function decode(text){
      state.queues.some(queue=>sameFolder(queue.directories.output,folders.output)))continue
   seen.add(entry.id)
   state.queues.push({id:entry.id,directories:folders,expectContinuation:entry.expectContinuation===true,
-   progress:progress(entry.progress)})
+   progress:progress(entry.progress),label:typeof entry.label==='string'&&entry.label.length<=1024?entry.label:undefined})
  }
  if(seen.has(raw.active))state.active=raw.active
  return state
