@@ -46,7 +46,7 @@ def package(t,files):
   shutil.copyfile(Path('desktop',launcher),stage/launcher)
   app=stage/'resources/app'
   app.mkdir(parents=True,exist_ok=True)
-  for f in ['main.cjs','replay.cjs','package.json','batch-main.cjs','batch-preload.cjs','batch-worker.cjs']:shutil.copyfile(Path('desktop',f),app/f)
+  for f in ['main.cjs','replay.cjs','package.json','batch-main.cjs','batch-registry.cjs','batch-preload.cjs','batch-worker.cjs']:shutil.copyfile(Path('desktop',f),app/f)
   for p in files:
    dest=app/'lab'/p
    dest.parent.mkdir(parents=True,exist_ok=True)
